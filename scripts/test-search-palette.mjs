@@ -73,13 +73,41 @@ Object.assign(pages, {
   renderCipherLetters: String, recordStateKey: () => "filed"
 });
 Object.assign(pages.state, { searchOpen: true, searchQuery: "distant" });
-vm.runInContext(declaration("static-app.js", "searchPanel"), pages);
-assert.match(pages.searchPanel(), new RegExp(`data-open-record="log" data-open-note-id="${secondId}"[^>]*>\\s*<span><strong>A distant place</strong><small>A field log . 22 / 10 / 2026</small></span>\\s*<i>NOTE</i>`));
+for (const name of ["paletteRow", "paletteGroups", "paletteResultList", "paletteStatus", "searchPanel"]) vm.runInContext(declaration("static-app.js", name), pages);
+assert.match(pages.searchPanel(), new RegExp(`data-open-record="log" data-open-note-id="${secondId}"[^>]*>\\s*<span><strong>A <mark>distant</mark> place</strong><small>A field log . 22 / 10 / 2026</small></span>\\s*<i>NOTE</i>`));
 assert.ok(pages.searchPanel().includes(`data-search-result="note:log:${secondId}"`), "The selected note can receive focus even after rebuilding the result list");
 pages.state.searchQuery = "a";
-assert.doesNotMatch(pages.searchPanel(), /palette-settings-button|<i>CMD<\/i>/, "No shortcut rows are rendered underneath Settings for a single-letter query");
+assert.doesNotMatch(pages.searchPanel().split("<footer")[0], /data-open-os-behaviour|<i>CMD<\/i>/, "No command rows for a single-letter query");
+assert.match(pages.searchPanel(), /data-palette-group="entries"/, "Results are filed under headings");
 pages.state.searchQuery = "";
-assert.equal(pages.searchPanel().match(/class="palette-settings-button"/g)?.length, 1, "Clearing the input restores exactly one Settings button");
+const home = pages.searchPanel();
+assert.equal(home.match(/data-open-os-behaviour/g)?.length, 1, "The empty palette offers Settings exactly once");
+assert.ok(home.includes('data-palette-group="goto"') && home.includes('data-palette-group="system"') && !home.includes("data-tour-start"), "The empty palette lists sections and system commands; the tour lives in Settings");
+assert.match(home, /<footer class="palette-status">[\s\S]*class="palette-settings-gear" data-open-os-behaviour[^>]*aria-label="Settings"/, "Settings is a gear in the palette's footer");
+assert.ok(!home.includes('data-palette-group="settings"'), "The empty list itself has no Settings row");
+assert.ok(home.includes("eightmouse@gestalt:~$ find") && home.includes('class="palette-status"') && home.includes("data-palette-close"), "Prompt line, status bar and close button");
+
+// Prefixes, highlighting, recents and the cursor.
+assert.ok(archiveSearch.search(records, ">", noteEntries).every((item) => item.kind === "command"), "> lists commands only");
+assert.ok(archiveSearch.search(records, ">set", noteEntries).some((item) => item.id === "cmd-os-behaviour"), "> narrows to matching commands");
+assert.ok(archiveSearch.search(records, "#distant", noteEntries).every((item) => item.kind === "note"), "# searches notes only");
+assert.ok(archiveSearch.search(records, "#distant", noteEntries).length > 0);
+assert.deepEqual(archiveSearch.highlight("Monster Hunter", "hunt"), [{ text: "Monster ", hit: false }, { text: "Hunt", hit: true }, { text: "er", hit: false }]);
+const recentStore = new Map([["gestalt.local-memory", "granted"]]);
+const recentStorage = { getItem: (key) => recentStore.get(key) ?? null, setItem: (key, value) => recentStore.set(key, value) };
+archiveSearch.rememberRecent("game", recentStorage); archiveSearch.rememberRecent("log", recentStorage); archiveSearch.rememberRecent("game", recentStorage);
+assert.deepEqual(archiveSearch.readRecent(recentStorage), ["game", "log"], "Recent is newest first, without repeats");
+const sessionOnly = new Map();
+archiveSearch.rememberRecent("plain", { getItem: (key) => sessionOnly.get(key) ?? null, setItem: (key, value) => sessionOnly.set(key, value) });
+assert.equal(sessionOnly.size, 0, "Without local memory Recent is never written");
+assert.equal(archiveSearch.home(records, ["log", "missing"])[0].items[0].record.id, "log", "Recent skips entries that no longer exist");
+const rows = [0, 1, 2].map(() => { const attributes = new Set(); return { attributes, hasAttribute: (name) => attributes.has(name), setAttribute: (name) => attributes.add(name), removeAttribute: (name) => attributes.delete(name) }; });
+const list = { querySelectorAll: () => rows, querySelector: (selector) => selector === "button[data-cursor]" ? rows.find((row) => row.attributes.has("data-cursor")) ?? null : rows[0] };
+assert.equal(archiveSearch.cursorRow(list), rows[0], "Enter opens the first row before the cursor moves");
+assert.equal(archiveSearch.moveCursor(list, 1), rows[1], "The first ↓ moves past the highlighted first row");
+assert.equal(archiveSearch.moveCursor(list, -1), rows[0]);
+assert.equal(archiveSearch.moveCursor(list, -1), rows[2], "The cursor wraps");
+assert.equal(archiveSearch.cursorRow(list), rows[2]);
 
 function findNode(file, predicate) {
   const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");

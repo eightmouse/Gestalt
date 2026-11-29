@@ -125,10 +125,9 @@ assert.ok(read("static-app.js").includes("api.createController()"));
 const renderPass = read("static-app.js").slice(read("static-app.js").indexOf("  root.innerHTML = markup;\n"));
 assert.ok(renderPass.indexOf("syncOsBehaviourDialog();") < renderPass.indexOf("syncDesktopNavigation();"), "Navigation observes the settled native-dialog state before scheduling a hint");
 assert.ok(!read("components/archive/search-panel.tsx").includes("<fieldset"));
-for (const file of ["components/archive/search-panel.tsx", "static-app.js"]) {
-  assert.ok(read(file).includes('className="palette-settings-button"') || read(file).includes('class="palette-settings-button"'));
-  assert.ok(read(file).includes('aria-haspopup="dialog"'));
-}
+assert.ok(read("static-app.js").includes(`result.action === "behaviour"
+      ? 'data-open-os-behaviour aria-haspopup="dialog"'`), "Settings opens its dialog from the Pages palette");
+assert.ok(read("components/archive/search-panel.tsx").includes('result.action === "behaviour"') && read("components/archive/search-panel.tsx").includes('"dialog"'), "Settings opens its dialog from the React palette");
 assert.match(read("app/globals.css"), /\.command-panel \{\s*inline-size: min\(420px/);
 const componentSource = read("components/archive/os-behaviour-window.tsx");
 const componentAst = ts.createSourceFile("os-behaviour-window.tsx", componentSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);

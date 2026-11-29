@@ -4,8 +4,6 @@
   else root.GestaltDesktopNavigation = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const key = "gestalt.desktop-navigation";
-  const noticesKey = "gestalt.shortcut-notices";
-  const noticesRevision = "seen-with-web-search";
   function normalizeMode(value) { return value === "terminal" || value === "auto" ? "terminal" : "fixed"; }
   // A first visit starts on Terminal navigation; a saved choice (including Legacy Mode) is kept.
   function readMode(storage) {
@@ -62,45 +60,14 @@
     let shell = null, sidebar = null, terminal = null, workspace = null;
     let workspaceWasInert = false, detach = () => {}, returnFocus = null;
     let settings = { mode: "fixed", ready: false, busy: false, palette: false, remember: false };
-    let open = false, minimized = false, maximized = false, destroyed = false, hintSeen = false;
-    let hintTimer = null, hintReady = false, hintHovered = false, hintFocused = false, noticesOpen = false;
+    let open = false, minimized = false, maximized = false, destroyed = false, noticesOpen = false;
     const enabled = () => settings.mode === "terminal" && desktop.matches && Boolean(shell) && Boolean(terminal);
     const blocked = () => !settings.ready || settings.busy || doc.hidden || Boolean(doc.querySelector("dialog[open]"));
     const noticesVisible = () => desktop.matches && Boolean(shell) && settings.ready;
     const noticesAvailable = () => noticesVisible() && !blocked() && !settings.palette && !open;
-    const canHint = () => noticesAvailable() && !noticesOpen && !minimized && !hintSeen;
-    function rememberIntroduction() {
-      if (!settings.remember) return;
-      try { host.localStorage.setItem(noticesKey, noticesRevision); }
-      catch { /* The notice still works for this visit. */ }
-    }
-    function updateHintDelay() {
-      if (!canHint()) {
-        if (hintTimer !== null) host.clearTimeout(hintTimer);
-        hintTimer = null;
-        if (hintReady) hintSeen = true;
-        hintReady = false;
-      } else if (hintReady && (hintHovered || hintFocused)) {
-        if (hintTimer !== null) host.clearTimeout(hintTimer);
-        hintTimer = null;
-      } else if (hintTimer === null) {
-        hintTimer = host.setTimeout(() => {
-          hintTimer = null;
-          if (destroyed || !canHint()) return;
-          if (hintReady) acknowledgeHint();
-          else { hintReady = true; rememberIntroduction(); }
-          paint();
-        }, hintReady ? 5000 : 1200);
-      }
-    }
-    function acknowledgeHint() {
-      hintSeen = true;
-      rememberIntroduction();
-    }
     function paint() {
       if (!shell) return;
       const wide = enabled(), shown = wide && open && !blocked(), compact = wide && minimized && !blocked();
-      updateHintDelay();
       const layoutChanged = shell.hasAttribute("data-nav-wide") !== wide;
       shell.toggleAttribute("data-desktop-nav", wide);
       shell.toggleAttribute("data-nav-wide", wide);
@@ -108,7 +75,6 @@
       shell.toggleAttribute("data-nav-minimized", compact);
       shell.toggleAttribute("data-nav-maximized", shown && maximized);
       shell.toggleAttribute("data-nav-blocked", blocked());
-      shell.toggleAttribute("data-terminal-hint", canHint() && hintReady);
       shell.toggleAttribute("data-notices-visible", noticesVisible());
       shell.toggleAttribute("data-notices-available", noticesAvailable());
       shell.toggleAttribute("data-notices-open", noticesOpen && noticesAvailable());
@@ -137,8 +103,6 @@
       const restore = shell.querySelector(".desktop-terminal-restore");
       if (restore) { restore.inert = !compact; restore.setAttribute("aria-hidden", String(!compact)); }
       if (workspace) workspace.inert = workspaceWasInert || shown;
-      const hint = shell.querySelector(".desktop-terminal-hint");
-      if (hint) { hint.inert = !shell.hasAttribute("data-terminal-hint"); hint.setAttribute("aria-hidden", String(hint.inert)); }
       if (layoutChanged) shell.dispatchEvent(new host.Event("gestalt:navigation-layout", { bubbles: true }));
     }
     function refresh() {
@@ -167,7 +131,6 @@
     function show(source = "pointer") {
       if (!enabled() || blocked() || settings.palette || windowMotion?.busy || open) return;
       if (!terminal?.contains(doc.activeElement) && !doc.activeElement?.closest?.("[data-desktop-terminal-restore]")) returnFocus = doc.activeElement;
-      acknowledgeHint();
       traceApi?.record("terminal.open", { source: minimized ? "restore" : source }, host);
       noticesOpen = false;
       terminal.toggleAttribute("data-terminal-restoring", minimized);
@@ -218,15 +181,10 @@
     }
     function click(event) {
       const target = event.target;
-      if (target.closest?.("[data-system-notices-open]")) {
+      if (target.closest?.("[data-system-notices-toggle]")) {
         event.preventDefault(); event.stopPropagation();
         if (!noticesAvailable()) return;
-        acknowledgeHint(); noticesOpen = true; paint();
-        shell.querySelector(".system-notices-panel")?.focus({ preventScroll: true });
-      } else if (target.closest?.("[data-system-notices-toggle]")) {
-        event.preventDefault(); event.stopPropagation();
-        if (!noticesAvailable()) return;
-        acknowledgeHint(); noticesOpen = !noticesOpen; paint();
+        noticesOpen = !noticesOpen; paint();
         if (noticesOpen) shell.querySelector(".system-notices-panel")?.focus({ preventScroll: true });
       } else if (target.closest?.("[data-system-notices-close]")) {
         event.preventDefault(); event.stopPropagation(); closeNotices();
@@ -283,10 +241,6 @@
         const focusAfterAttach = nextShell !== shell && workspace?.querySelector('[aria-label="Search records"]') === doc.activeElement;
         const workspaceFocusAfterAttach = nextShell !== shell && workspace === doc.activeElement;
         settings = { ...nextSettings, mode: normalizeMode(nextSettings.mode) };
-        if (settings.remember && !hintReady) {
-          try { hintSeen = hintSeen || host.localStorage.getItem(noticesKey) === noticesRevision; }
-          catch { /* Storage is optional. */ }
-        }
         if (nextShell !== shell) {
           cancelRetraction();
           detach();
@@ -303,25 +257,11 @@
           shell?.addEventListener("focusin", focusName);
           shell?.addEventListener("pointerover", focusName);
           const attachedShell = shell;
-          const attachedHint = shell?.querySelector(".desktop-terminal-hint");
-          hintHovered = false; hintFocused = false;
-          const enterHint = () => { hintHovered = true; updateHintDelay(); };
-          const leaveHint = () => { hintHovered = false; updateHintDelay(); };
-          const focusHint = () => { hintFocused = true; updateHintDelay(); };
-          const blurHint = (event) => { hintFocused = Boolean(event.relatedTarget && attachedHint?.contains(event.relatedTarget)); updateHintDelay(); };
-          attachedHint?.addEventListener("mouseenter", enterHint);
-          attachedHint?.addEventListener("mouseleave", leaveHint);
-          attachedHint?.addEventListener("focusin", focusHint);
-          attachedHint?.addEventListener("focusout", blurHint);
           detach = () => {
             attachedShell?.removeEventListener("click", click);
             attachedShell?.removeEventListener("pointerdown", settleTerminal);
             attachedShell?.removeEventListener("focusin", focusName);
             attachedShell?.removeEventListener("pointerover", focusName);
-            attachedHint?.removeEventListener("mouseenter", enterHint);
-            attachedHint?.removeEventListener("mouseleave", leaveHint);
-            attachedHint?.removeEventListener("focusin", focusHint);
-            attachedHint?.removeEventListener("focusout", blurHint);
           };
         }
         refresh();
@@ -331,8 +271,6 @@
       destroy() {
         cancelRetraction();
         destroyed = true; detach();
-        if (hintTimer !== null) host.clearTimeout(hintTimer);
-        hintTimer = null;
         desktop.removeEventListener("change", refresh);
         doc.removeEventListener("visibilitychange", refresh);
         doc.removeEventListener("keydown", keydown, true);
@@ -342,7 +280,7 @@
         if (terminal) { terminal.inert = true; terminal.setAttribute("aria-hidden", "true"); }
         const restore = shell?.querySelector(".desktop-terminal-restore");
         if (restore) { restore.inert = true; restore.setAttribute("aria-hidden", "true"); }
-        if (shell) for (const name of ["data-desktop-nav", "data-nav-wide", "data-nav-open", "data-nav-minimized", "data-nav-maximized", "data-nav-blocked", "data-terminal-hint", "data-notices-open", "data-notices-visible", "data-notices-available"]) shell.removeAttribute(name);
+        if (shell) for (const name of ["data-desktop-nav", "data-nav-wide", "data-nav-open", "data-nav-minimized", "data-nav-maximized", "data-nav-blocked", "data-notices-open", "data-notices-visible", "data-notices-available"]) shell.removeAttribute(name);
         shell = null; sidebar = null; terminal = null; workspace = null; returnFocus = null;
       }
     };

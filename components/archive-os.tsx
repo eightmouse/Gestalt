@@ -41,6 +41,7 @@ import memoryState, { type MemoryStateMode } from "@/public/memory-state.js";
 import ambientMotion from "@/public/ambient-motion.js";
 import behaviour, { type StartupMode, type PreferenceKey } from "@/public/os-behaviour.js";
 import tour from "@/public/first-tour.js";
+import archiveSearch from "@/public/archive-search.js";
 import appearance, { type AppearanceMode } from "@/public/appearance.js";
 import type { ContentKey, SearchResult } from "@/components/archive/types";
 import type { RecordEntry, RecordSection } from "@/lib/types";
@@ -172,6 +173,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   }, [activeSection, handheld]);
 
   useEffect(() => { ambientMotion.initialize(); }, []);
+  useEffect(() => { behaviour.trackKeyboardFocus(document); }, []);
 
   const changeEntryAccessMode = (value: EntryAccessMode) => {
     const mode = normalizeEntryAccessMode(value);
@@ -495,6 +497,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const openRecord = (record: RecordEntry, content: ContentKey = "overview", noteIndex?: number, noteId?: string, searchKey?: string, options: { editSetupTool?: boolean; dashboardNote?: boolean } = {}) => {
     if (inlineBusy) return;
     if (publicReader && record.section !== "system") recordLinks.open(window, record.id, noteId);
+    if (record.section !== "system") archiveSearch.rememberRecent(record.id);
     setLinkedNoteId(noteId);
     setRecordLinkMissing(false);
     recordSearchReturn.current = searchOpen && (searchKey || handheld) ? { query: searchQuery, key: searchKey } : null;
@@ -734,13 +737,6 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       return;
     }
 
-    if (result.action === "tour") {
-      setSearchOpen(false);
-      setSearchQuery("");
-      firstTour.current?.start();
-      return;
-    }
-
     if (result.action === "behaviour") {
       if (inlineBusy) return;
       setSearchOpen(false);
@@ -854,18 +850,23 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const deskBusy = hasFocusWindow || webSearchOpen || connectionsOpen || navOpen || Boolean(studioRecordId) || Boolean(inlineRecordId);
   useDesktopNavigation(shellRef, desktopNavigationMode, deskReady, deskBusy, searchOpen, localMemory === "granted");
   // The first-landing tour: once on a first desktop visit when the desk settles, and again from
-  // System Tips ("Take the tour") or the palette.
+  // Settings ("Take the tour").
   const firstTour = useRef<ReturnType<typeof tour.createTour> | null>(null);
+  const goHomeRef = useRef(openHome);
+  useEffect(() => { goHomeRef.current = openHome; });
   useEffect(() => {
-    firstTour.current = tour.createTour(window, { openSettings: () => { setSearchOpen(false); setNavOpen(false); setOsBehaviourOpen(true); } });
+    firstTour.current = tour.createTour(window, { openSettings: () => { setSearchOpen(false); setNavOpen(false); setOsBehaviourOpen(true); }, goHome: () => goHomeRef.current() });
     const replay = (event: MouseEvent) => {
-      if (!(event.target as Element | null)?.closest?.("[data-tour-start]")) return;
-      event.preventDefault();
-      document.querySelector<HTMLButtonElement>("[data-system-notices-close]")?.click();
-      firstTour.current?.start();
+      if ((event.target as Element | null)?.closest?.("[data-palette-open]")) {
+        event.preventDefault();
+        document.querySelector<HTMLButtonElement>("[data-system-notices-close]")?.click();
+        setNavOpen(false);
+        setSearchOpen(true);
+        return;
+      }
     };
     document.addEventListener("click", replay);
-    return () => { document.removeEventListener("click", replay); firstTour.current?.finish(); };
+    return () => { document.removeEventListener("click", replay); firstTour.current?.destroy(); };
   }, []);
   useEffect(() => { firstTour.current?.maybeStart(deskReady && !deskBusy && !searchOpen); }, [deskReady, deskBusy, searchOpen]);
 
@@ -965,7 +966,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
             </button>
           </div>
           {searchOpen ? (
-            <SearchPanel panelRef={searchRef} query={searchQuery} results={searchResults} onOpenResult={openSearchResult} onQueryChange={setSearchQuery} />
+            <SearchPanel panelRef={searchRef} query={searchQuery} records={archiveRecords} results={searchResults} onOpenResult={openSearchResult} onQueryChange={setSearchQuery} onClose={() => { setSearchOpen(false); setSearchQuery(""); }} />
           ) : null}
         </header>
 

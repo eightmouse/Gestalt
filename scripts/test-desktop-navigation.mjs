@@ -83,18 +83,16 @@ function fixture(saved = new Map(), withMotion = false) {
     for (const [id, timer] of [...timers]) if (timer.due <= now) { timers.delete(id); timer.fn(); }
   };
   function surface() {
-    const names = ["shell", "sidebar", "terminal", "workspace", "backdrop", "row", "close", "minimize", "maximize", "restore", "hint", "hintAction", "search", "notices", "noticeButton", "noticeClose"];
+    const names = ["shell", "sidebar", "terminal", "workspace", "backdrop", "row", "close", "minimize", "maximize", "restore", "search", "notices", "noticeButton", "noticeClose"];
     const nodes = Object.fromEntries(names.map((name) => [name, new Node()]));
     for (const node of Object.values(nodes)) node.doc = doc;
-    const { shell, sidebar, terminal, workspace, backdrop, row, close, minimize, maximize, restore, hint, hintAction, search } = nodes;
+    const { shell, sidebar, terminal, workspace, backdrop, row, close, minimize, maximize, restore, search } = nodes;
     backdrop.selectors = close.selectors = ["[data-desktop-nav-dismiss]"];
     row.selectors = ["[data-directory-section]"];
     minimize.selectors = ["[data-desktop-terminal-minimize]"];
     maximize.selectors = ["[data-desktop-terminal-maximize]"];
     restore.selectors = ["[data-desktop-terminal-restore]"];
-    hintAction.selectors = ["[data-system-notices-open]"];
-    hint.children.set("button", hintAction);
-    shell.children = new Map([[":scope > .sidebar", sidebar], [".desktop-nav-terminal", terminal], [":scope > .workspace", workspace], [".desktop-terminal-hint", hint], [".desktop-terminal-restore", restore]]);
+    shell.children = new Map([[":scope > .sidebar", sidebar], [".desktop-nav-terminal", terminal], [":scope > .workspace", workspace], [".desktop-terminal-restore", restore]]);
     shell.children.set(".system-notices-panel", nodes.notices);
     shell.children.set("[data-system-notices-toggle]", nodes.noticeButton);
     nodes.noticeButton.selectors = ["[data-system-notices-toggle]", ".system-notices-panel, [data-system-notices-toggle]"];
@@ -178,17 +176,11 @@ for (const interrupt of ["hidden", "mode", "reattach", "destroy"]) {
   const f = fixture(); const { shell, sidebar, terminal, workspace, backdrop, row, close, minimize, restore, maximize, search } = f.nodes;
   f.attach({ ready: false });
   assert.ok(shell.hasAttribute("data-nav-wide"), "Starts wide behind boot without reflow");
-  assert.ok(!shell.hasAttribute("data-terminal-hint"), "Hint waits for boot and consent");
   f.key(); assert.ok(!shell.hasAttribute("data-nav-open"));
-  f.advance(10000); assert.equal(f.timers.size, 0, "No notification timer runs during boot or consent");
-  f.attach({ ready: true }); assert.ok(!shell.hasAttribute("data-terminal-hint"));
-  f.advance(1199); assert.ok(!shell.hasAttribute("data-terminal-hint"));
-  f.attach(); assert.equal(f.timers.size, 1, "Renders do not duplicate or restart the delay");
-  f.advance(1); assert.ok(shell.hasAttribute("data-terminal-hint"));
+  f.attach({ ready: true }); assert.equal(f.timers.size, 0, "The controller keeps no timers (the landing hint is retired)");
   f.key(); assert.ok(shell.hasAttribute("data-nav-open")); assert.equal(f.doc.activeElement, row);
   assert.equal(terminal.inert, false); assert.equal(sidebar.inert, true); assert.equal(workspace.inert, true);
-  assert.ok(!shell.hasAttribute("data-terminal-hint"));
-  assert.equal(f.saved.size, 0, "Continue once must not persist the hint acknowledgement");
+  assert.equal(f.saved.size, 0, "Opening the terminal writes nothing");
   let shortcutStopped = false;
   f.key("~", { stopPropagation() { shortcutStopped = true; } }); assert.ok(shortcutStopped);
   f.key("Tab"); assert.equal(f.doc.activeElement, minimize);
@@ -251,42 +243,8 @@ for (const action of ["hidden", "busy", "dialog", "palette"]) {
   assert.equal(f.nodes.workspace.inert, true); f.controller.destroy(); assert.equal(f.nodes.workspace.inert, true);
 }
 {
-  const f = fixture(); f.attach({ remember: true }); f.advance(1200); f.click(f.nodes.hintAction);
-  assert.ok(f.nodes.shell.hasAttribute("data-notices-open"), "Clicking the landing hint opens System Tips");
-  assert.equal(f.doc.activeElement, f.nodes.notices);
-  f.click(f.nodes.noticeClose);
-  assert.ok(!f.nodes.shell.hasAttribute("data-terminal-hint")); assert.equal(f.saved.get("gestalt.shortcut-notices"), "seen-with-web-search", "Acknowledgement persists only with consent");
-  f.attach({}, f.surface().shell); f.advance(5000);
-  assert.equal(f.timers.size, 0, "Root replacement cannot replay a dismissed notification during this visit");
-  const returning = fixture(new Map([["gestalt.terminal-hint", "seen"]])); returning.attach({ remember: true });
-  assert.ok(!returning.nodes.shell.hasAttribute("data-terminal-hint")); returning.advance(3000);
-  assert.ok(returning.nodes.shell.hasAttribute("data-terminal-hint"), "A new visit ignores the obsolete permanent dismissal flag");
-  f.controller.destroy(); returning.controller.destroy();
-}
-for (const reason of ["busy", "palette", "hidden", "mobile"]) {
-  const f = fixture(); f.attach(); f.advance(800);
-  if (reason === "busy") f.attach({ busy: true });
-  if (reason === "palette") f.attach({ palette: true });
-  if (reason === "hidden") { f.doc.hidden = true; f.doc.emit("visibilitychange"); }
-  if (reason === "mobile") { f.media.matches = false; f.media.emit("change"); }
-  if (reason === "fixed") f.attach({ mode: "fixed" });
-  f.advance(5000); assert.equal(f.timers.size, 0);
-  assert.ok(!f.nodes.shell.hasAttribute("data-terminal-hint"), `${reason} cancels the pending notification`);
-  f.doc.hidden = false; f.media.matches = true;
-  f.attach({ busy: false, palette: false, mode: "terminal" });
-  f.advance(1199); assert.ok(!f.nodes.shell.hasAttribute("data-terminal-hint"));
-  f.advance(1); assert.ok(f.nodes.shell.hasAttribute("data-terminal-hint"));
-  f.controller.destroy(); assert.equal(f.timers.size, 0);
-}
-{
-  const f = fixture(); f.attach(); assert.equal(f.timers.size, 1);
-  f.controller.destroy(); assert.equal(f.timers.size, 0);
-  f.advance(5000); assert.ok(!f.nodes.shell.hasAttribute("data-terminal-hint"), "No delayed work survives unmount");
-}
-{
   const f = fixture({ get() { throw Error("blocked"); }, set() { throw Error("blocked"); } });
   assert.doesNotThrow(() => { f.attach({ remember: true }); f.key(); f.click(f.nodes.close); });
-  assert.ok(!f.nodes.shell.hasAttribute("data-terminal-hint"), "Blocked storage keeps dismissal for the visit");
   f.controller.destroy();
 }
 {
@@ -303,42 +261,13 @@ for (const reason of ["busy", "palette", "hidden", "mobile"]) {
 }
 const index = read("index.html");
 {
-  const f = fixture(); f.attach(); f.advance(1200);
-  assert.ok(f.nodes.shell.hasAttribute("data-terminal-hint"));
-  assert.equal(f.timers.size, 1, "A single dismissal deadline replaces the arrival deadline");
-  f.advance(4999); assert.ok(f.nodes.shell.hasAttribute("data-terminal-hint"));
-  f.attach(); f.advance(1);
-  assert.ok(!f.nodes.shell.hasAttribute("data-terminal-hint"), "An untouched notification leaves after five seconds, not on every render");
-  assert.equal(f.timers.size, 0);
-  f.attach(); f.advance(20000);
-  assert.ok(!f.nodes.shell.hasAttribute("data-terminal-hint"), "Expired hints do not replay within the visit");
+  const f = fixture(); f.attach();
   f.click(f.nodes.noticeButton);
   assert.ok(f.nodes.shell.hasAttribute("data-notices-open"), "The permanent shortcut reference remains available");
   f.controller.destroy();
 }
-for (const [enter, leave] of [["mouseenter", "mouseleave"], ["focusin", "focusout"]]) {
-  const f = fixture(); f.attach(); f.advance(1200);
-  f.nodes.hint.emit(enter); f.advance(10000);
-  assert.ok(f.nodes.shell.hasAttribute("data-terminal-hint"), "Reading or focusing the notification pauses auto-dismissal");
-  assert.equal(f.timers.size, 0);
-  f.nodes.hint.emit(leave); f.advance(4999);
-  assert.ok(f.nodes.shell.hasAttribute("data-terminal-hint"));
-  f.advance(1); assert.ok(!f.nodes.shell.hasAttribute("data-terminal-hint"));
-  f.controller.destroy();
-  assert.equal([...f.nodes.hint.listeners.values()].reduce((n, set) => n + set.size, 0), 0, "Hint interaction handlers are cleaned up");
-}
 {
-  const f = fixture(); f.attach({ remember: true }); f.advance(3000);
-  const returning = fixture(f.saved); returning.attach({ remember: true }); returning.advance(5000);
-  assert.ok(!returning.nodes.shell.hasAttribute("data-terminal-hint"), "Introduced shortcuts are not repeated on later visits with permission");
-  assert.equal(returning.timers.size, 0);
-  const noConsent = fixture(f.saved); noConsent.attach(); noConsent.advance(3000);
-  assert.ok(noConsent.nodes.shell.hasAttribute("data-terminal-hint"), "Stored history is ignored without memory permission");
-  f.controller.destroy(); returning.controller.destroy(); noConsent.controller.destroy();
-}
-{
-  const f = fixture(); f.attach({ mode: "fixed" }); f.advance(3000);
-  assert.ok(f.nodes.shell.hasAttribute("data-terminal-hint"), "Legacy visitors can discover the palette too");
+  const f = fixture(); f.attach({ mode: "fixed" });
   f.click(f.nodes.noticeButton);
   assert.ok(f.nodes.shell.hasAttribute("data-notices-open"));
   assert.equal(f.doc.activeElement, f.nodes.notices);
@@ -367,9 +296,8 @@ for (const [enter, leave] of [["mouseenter", "mouseleave"], ["focusin", "focusou
   f.controller.destroy();
 }
 {
-  const previous = fixture(new Map([["gestalt.shortcut-notices", "seen"]]));
-  previous.attach({ remember: true }); previous.advance(1200);
-  assert.ok(previous.nodes.shell.hasAttribute("data-terminal-hint"), "Earlier visitors are introduced to the new S shortcut once");
+  const previous = fixture();
+  previous.attach({ remember: true });
   previous.click(previous.nodes.noticeButton); previous.key("s");
   assert.ok(!previous.nodes.shell.hasAttribute("data-notices-open"), "S leaves the reference tray before web search opens");
   assert.ok(!previous.nodes.shell.hasAttribute("data-nav-open"), "S must not activate the Terminal shortcut");
@@ -408,21 +336,19 @@ assert.ok(css.includes(":not([data-terminal-restoring]):not([data-terminal-ready
 assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*desktop-nav-terminal[\s\S]*animation: none !important/);
 assert.ok(!/fetch\(|setInterval|requestAnimationFrame/.test(source));
 assert.ok(!/pointerenter|pointerleave/.test(source), "A real window needs no hover machinery");
-assert.equal((source.match(/host\.setTimeout\(/g) || []).length, 1, "One cancellable timer handles introduction and dismissal without polling");
+assert.equal((source.match(/host\.setTimeout\(/g) || []).length, 0, "No timers: the landing hint is retired");
 for (const file of ["static-app.js", "components/archive/desktop-navigation.tsx"]) {
   assert.match(read(file), /data-system-notices-toggle aria-label="System Tips"/, "The shortcut reference has its own accessible name");
-  assert.ok(read(file).includes("// SYSTEM TIPS") && read(file).includes('title="Open System Tips"'));
-  assert.ok(read(file).includes("data-system-notices-open"), "Both readers expose the clickable notification");
-  assert.ok(read(file).includes("Press <kbd>S</kbd> to search the web") && read(file).includes("<dt><kbd>S</kbd></dt><dd>Web search</dd>"), "The existing introduction and notice reference teach S in both readers");
-  assert.ok(!read(file).includes("data-desktop-terminal-hint-dismiss"), "No redundant close button remains on the landing notification");
+  assert.ok(read(file).includes("// SYSTEM TIPS"));
+  assert.ok(!read(file).includes("desktop-terminal-hint") && !read(file).includes("data-system-notices-open"), "The landing hint is retired from both readers");
+  assert.ok(read(file).includes("<dt><kbd>S</kbd></dt><dd>Web search</dd>"), "System Tips teaches S in both readers");
 }
-assert.match(css, /desktop-terminal-hint\s*\{[^}]+inset-inline-end:/, "Hint sits at the right edge, not the middle");
 assert.match(css, /--window-tray-inline: max\(var\(--window-rail-pad\), calc\(100vw - var\(--window-rail-start\) - var\(--window-rail-max-inline\)\)\)/, "Tray uses the active content rail, not a viewport corner offset");
 assert.match(css, /padding-block-end: max\([^;]+var\(--window-tray-clearance\)\)/, "Content leaves room for the tray");
-for (const selector of ["workspace-window-tray", "system-notices-panel", "desktop-terminal-hint"]) {
+for (const selector of ["workspace-window-tray", "system-notices-panel"]) {
   assert.match(css, new RegExp(`${selector}\\s*\\{[^}]+inset-inline-end: var\\(--window-tray-inline\\)`), "Tray and both notification surfaces share one right edge");
 }
-for (const selector of ["system-notices-panel", "desktop-terminal-hint"]) {
+for (const selector of ["system-notices-panel"]) {
   assert.match(css, new RegExp(`${selector}\\s*\\{[^}]+inset-block-end: calc\\(var\\(--window-tray-bottom\\) \\+ var\\(--window-tray-control\\) \\+ var\\(--window-tray-popup-gap\\)\\)`), "Both notifications clear the button using the same scaled gap");
 }
 assert.ok(!/reclaim|shifting|5500/.test(source), "No obsolete handoff code");
@@ -487,4 +413,4 @@ assert.ok(reactTray?.indexOf("<DesktopTerminalRestore") < reactTray?.indexOf("Re
 assert.ok(read("static-app.js").includes("syncDesktopNavigation();"));
 assert.ok(read("static-app.js").includes('!clickTarget.closest("[data-directory-section]")'), "The palette outside-click guard must not swallow directory navigation");
 assert.ok(read("components/archive-os.tsx").includes("useDesktopNavigation(shellRef"));
-console.log("Desktop navigation passed: T shortcut, input guards, consent-aware hint, window controls, Legacy default, real dates, static reattach, mobile fallback and packaging.");
+console.log("Desktop navigation passed: T shortcut, input guards, System Tips, window controls, Legacy default, real dates, static reattach, mobile fallback and packaging.");

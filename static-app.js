@@ -93,6 +93,7 @@ let workspaceToolsController = null;
 
 // The full welcome reports real state; the Steam line changes in place if the snapshot lands during boot.
 const bootPreviousSession = window.GestaltOsBehaviour?.readLastSession?.();
+window.GestaltOsBehaviour?.trackKeyboardFocus?.(document);
 
 function bootReadinessState() {
   return {
@@ -212,13 +213,6 @@ function syncDesktopNavigation() {
   firstTour?.maybeStart(ready && !busy && !state.searchOpen);
 }
 
-// Takes the first-landing tour again from System Tips or the command palette.
-function startFirstTour() {
-  if (state.searchOpen) { state.searchOpen = false; state.searchQuery = ""; render(); }
-  document.querySelector("[data-system-notices-close]")?.click();
-  firstTour?.start();
-}
-
 function changeDesktopNavigationMode(value) {
   const api = window.GestaltDesktopNavigation;
   if (!api) return;
@@ -308,7 +302,7 @@ const state = {
 
 const root = document.querySelector("#root");
 const desktopNavigationController = window.GestaltDesktopNavigation?.createController();
-const firstTour = window.GestaltTour?.createTour(window, { openSettings: () => openOsBehaviour() });
+const firstTour = window.GestaltTour?.createTour(window, { openSettings: () => openOsBehaviour(), goHome: () => openHome() });
 const recordMotionController = window.GestaltRecordMotion?.createController();
 let minimizedRecordWindow = null;
 let recordRenderPending = false;
@@ -340,6 +334,7 @@ function openRecord(recordId, contentKey = "overview", noteIndex = null, noteId 
   }
 
   if (record.section !== "system") window.GestaltRecordLinks?.open(window, record.id, noteId);
+  if (record.section !== "system") window.GestaltArchiveSearch?.rememberRecent?.(record.id);
   syncRecordLinkNotice(false);
   window.GestaltMemoryState?.record("record.open", { section: record.section });
 
@@ -1647,7 +1642,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v1.93.0</span>
+        <span>v1.94.0</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1661,7 +1656,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v1.93.0</span>
+        <span class="version-label">v1.94.0</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1681,7 +1676,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v1.93.0</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v1.94.0</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -3202,63 +3197,74 @@ function recordBackdrop() {
     : "";
 }
 
+// The command palette is a small terminal window: a title bar, a prompt line, results filed under
+// headings (or Recent / Go to / System when empty), a cursor moved with the arrow keys and a status bar.
+function paletteRow(result, className = "") {
+  const search = window.GestaltArchiveSearch;
+  const returnKey = result.record && search?.resultKey?.(result);
+  const returnAttr = returnKey ? ` data-search-result="${escapeHtml(returnKey)}"` : "";
+  const lit = (text) => (search?.highlight?.(text, state.searchQuery) || [{ text, hit: false }]).map((part) => part.hit ? `<mark>${escapeHtml(part.text)}</mark>` : escapeHtml(part.text)).join("");
+  if (result.kind === "command") {
+    const commandAttrs = result.action === "behaviour"
+      ? 'data-open-os-behaviour aria-haspopup="dialog"'
+      : result.record
+        ? `data-open-record="${result.record.id}" ${result.content ? `data-open-content="${result.content}"` : ""}`
+        : result.action === "timeline"
+          ? "data-open-timeline"
+          : result.action === "roadmap"
+            ? "data-open-roadmap"
+            : result.action === "connections"
+              ? 'data-open-connections aria-haspopup="dialog"'
+            : `data-open-section="${result.section}"`;
+    const stateAttr = result.record ? ` data-state="${recordStateKey(result.record.status)}"` : "";
+    return `<button type="button"${className ? ` class="${className}"` : ""} ${commandAttrs}${stateAttr}${returnAttr}>
+                <span><strong>${escapeHtml(result.title)}</strong><small class="cipher-description">${renderCipherLetters(result.detail)}</small></span>
+                <i>CMD</i>
+              </button>`;
+  }
+  const isNote = result.kind === "note";
+  const noteAttr = isNote ? ` data-open-note-id="${escapeHtml(result.noteId)}"` : "";
+  return `<button type="button" data-open-record="${escapeHtml(result.record.id)}"${noteAttr} data-state="${recordStateKey(result.record.status)}"${returnAttr}>
+            <span><strong>${lit(isNote ? result.title : result.record.title)}</strong><small>${escapeHtml(result.detail)}</small></span>
+            <i>${isNote ? "NOTE" : escapeHtml(result.record.section.toUpperCase())}</i>
+          </button>`;
+}
+
+function paletteGroups() {
+  const search = window.GestaltArchiveSearch;
+  const blank = !state.searchQuery.trim();
+  return blank ? search?.home?.(records) ?? [] : search?.group?.(searchResults()) ?? [];
+}
+
+function paletteResultList(groups = paletteGroups()) {
+  return groups.length
+    ? groups.map((group) => `${group.label ? `<p class="palette-group-label" data-palette-group="${group.id}">${group.label}</p>` : ""}${group.items.map((result) => paletteRow(result)).join("")}`).join("")
+    : `<p class="search-empty">No matching records, notes or commands.</p>`;
+}
+
+function paletteStatus(groups = paletteGroups()) {
+  const count = groups.reduce((total, group) => total + group.items.length, 0);
+  const summary = !state.searchQuery.trim() ? "&gt; commands · # notes" : `${count} ${count === 1 ? "match" : "matches"}`;
+  return `<span>↑↓ move · ↵ open · esc close</span><span data-palette-count>${summary}</span><button type="button" class="palette-settings-gear" data-open-os-behaviour aria-haspopup="dialog" aria-label="Settings" title="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></button>`;
+}
+
 function searchPanel() {
   if (!state.searchOpen) {
     return "";
   }
-
-  const results = searchResults();
-  const resultList = results.length
-    ? results
-        .map(
-          (result) => {
-            const returnKey = result.record && window.GestaltArchiveSearch?.resultKey?.(result);
-            const returnAttr = returnKey ? ` data-search-result="${escapeHtml(returnKey)}"` : "";
-            if (result.kind === "command") {
-              if (result.action === "behaviour") {
-                return `<button type="button" class="palette-settings-button" data-open-os-behaviour aria-haspopup="dialog"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg><strong>Settings</strong></button>`;
-              }
-              const commandAttrs = result.record
-                ? `data-open-record="${result.record.id}" ${result.content ? `data-open-content="${result.content}"` : ""}`
-                : result.action === "timeline"
-                  ? "data-open-timeline"
-                  : result.action === "roadmap"
-                    ? "data-open-roadmap"
-                    : result.action === "connections"
-                      ? 'data-open-connections aria-haspopup="dialog"'
-                    : result.action === "tour"
-                      ? 'data-tour-start aria-haspopup="dialog"'
-                    : `data-open-section="${result.section}"`;
-              const stateAttr = result.record ? ` data-state="${recordStateKey(result.record.status)}"` : "";
-
-              return `<button type="button" ${commandAttrs}${stateAttr}${returnAttr}>
-                <span><strong>${escapeHtml(result.title)}</strong><small class="cipher-description">${renderCipherLetters(result.detail)}</small></span>
-                <i>CMD</i>
-              </button>`;
-            }
-
-            const isNote = result.kind === "note";
-            const noteAttr = isNote ? ` data-open-note-id="${escapeHtml(result.noteId)}"` : "";
-            return `<button type="button" data-open-record="${escapeHtml(result.record.id)}"${noteAttr} data-state="${recordStateKey(result.record.status)}"${returnAttr}>
-            <span><strong>${escapeHtml(isNote ? result.title : result.record.title)}</strong><small>${escapeHtml(result.detail)}</small></span>
-            <i>${isNote ? "NOTE" : escapeHtml(result.record.section.toUpperCase())}</i>
-          </button>`
-          }
-        )
-        .join("")
-    : `<p class="search-empty">No matching records, notes or commands.</p>`;
-
+  const groups = paletteGroups();
   return `<div class="search-panel command-panel" role="search">
-    <label for="archive-search" class="cipher-on-open">~ ${renderCipherLetters("COMMAND PALETTE")}</label>
-    <input
+    <div class="palette-bar"><label for="archive-search" class="cipher-on-open">~ ${renderCipherLetters("COMMAND PALETTE")}</label><div class="window-actions"><button type="button" data-window-action="close" data-palette-close aria-label="Close command palette">close</button></div></div>
+    <div class="palette-prompt"><span class="palette-prompt-user" aria-hidden="true">eightmouse@gestalt:~$ find</span><input
       id="archive-search"
       type="search"
       value="${escapeHtml(state.searchQuery)}"
       placeholder="Find a record, note or command"
       autocomplete="off"
       data-search-input
-    />
-    <div class="search-suggestions">${resultList}</div>
+    /></div>
+    <div class="search-suggestions">${paletteResultList(groups)}</div>
+    <footer class="palette-status">${paletteStatus(groups)}</footer>
   </div>`;
 }
 
@@ -3266,14 +3272,16 @@ function syncSearchPanel(returnKey) {
   document.querySelector(".archive-shell")?.toggleAttribute("data-search-open", state.searchOpen);
   const header = document.querySelector(".workspace-header");
   if (!header) return;
-  const panel = header.querySelector(".command-panel");
+  const panel = header.querySelector(".command-panel:not([data-closing])");
   const restoreFocus = panel?.contains(document.activeElement);
   if (state.searchOpen) {
+    if (!panel) globalThis.GestaltArchiveSearch?.clearPaletteGhosts?.(document);
     const template = document.createElement("template");
     template.innerHTML = searchPanel();
     const next = template.content.querySelector(".command-panel");
     if (panel) {
       panel.querySelector(".search-suggestions").replaceChildren(...next.querySelector(".search-suggestions").childNodes);
+      panel.querySelector(".palette-status")?.replaceChildren(...(next.querySelector(".palette-status")?.childNodes ?? []));
       const input = panel.querySelector("[data-search-input]");
       if (input.value !== state.searchQuery) input.value = state.searchQuery;
     } else {
@@ -3284,6 +3292,7 @@ function syncSearchPanel(returnKey) {
       (target || (panel || next).querySelector("[data-search-input]"))?.focus();
     } else if (!panel) next.querySelector("[data-search-input]")?.focus();
   } else {
+    if (panel) globalThis.GestaltArchiveSearch?.leavePalette?.(panel);
     panel?.remove();
     if (restoreFocus) {
       const folder = state.archiveFolderWindow && root.querySelector(".archive-folder-window");
@@ -3942,7 +3951,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v1.93.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v1.94.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
@@ -3951,7 +3960,7 @@ function desktopDirectory() {
       <p class="desktop-terminal-prompt desktop-terminal-next" aria-hidden="true"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-cursor"></span></p>
     </div>
     <footer class="desktop-terminal-status" aria-hidden="true"><span>NORMAL · <b data-terminal-focus>${current?.name || ""}</b></span><span>↑↓ move · ↵ open · esc close</span><time data-terminal-clock></time></footer>
-  </section><aside class="desktop-terminal-hint" role="status" aria-hidden="true" inert><button type="button" class="desktop-terminal-hint-action" data-system-notices-open aria-controls="system-notices" title="Open System Tips"><span class="terminal-shortcut-line">Press <kbd>T</kbd> to open terminal</span><span>Press <kbd>~</kbd> to open command palette</span><span>Press <kbd>S</kbd> to search the web</span></button></aside><section class="system-notices-panel" id="system-notices" role="region" aria-label="System Tips" aria-hidden="true" tabindex="-1" inert><header><span>// SYSTEM TIPS</span><div class="window-actions"><button type="button" data-window-action="close" data-system-notices-close aria-label="Close System Tips">close</button></div></header><dl><div class="terminal-shortcut-line"><dt><kbd>T</kbd></dt><dd>Open terminal</dd></div><div><dt><kbd>~</kbd></dt><dd>Command palette</dd></div><div><dt><kbd>S</kbd></dt><dd>Web search</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close the active window</dd></div></dl><button type="button" class="system-notices-tour" data-tour-start aria-haspopup="dialog">Take the tour</button></section>`;
+  </section><section class="system-notices-panel" id="system-notices" role="region" aria-label="System Tips" aria-hidden="true" tabindex="-1" inert><header><span>// SYSTEM TIPS</span><div class="window-actions"><button type="button" data-window-action="close" data-system-notices-close aria-label="Close System Tips">close</button></div></header><dl><div class="terminal-shortcut-line"><dt><kbd>T</kbd></dt><dd>Open terminal</dd></div><div><dt><kbd>~</kbd></dt><dd><button type="button" class="system-notices-link" data-palette-open>Command palette</button></dd></div><div><dt><kbd>S</kbd></dt><dd>Web search</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close the active window</dd></div></dl></section>`;
 }
 
 // One name per section: the instrument name. The sidebar keeps the short descriptions.
@@ -4515,7 +4524,11 @@ document.addEventListener("click", (event) => {
   if (clickTarget.closest("[data-roadmap-retry]")) { void refreshPublicRoadmap(); return; }
   if (clickTarget.closest("[data-open-os-behaviour]")) { openOsBehaviour(); return; }
   if (clickTarget.closest("[data-open-connections]")) { openWorkspaceTool("connections"); return; }
-  if (clickTarget.closest("[data-tour-start]")) { startFirstTour(); return; }
+  if (clickTarget.closest("[data-palette-close]")) { state.searchOpen = false; state.searchQuery = ""; syncSearchPanel(); return; }
+  if (clickTarget.closest("[data-palette-open]")) {
+    document.querySelector("[data-system-notices-close]")?.click();
+    state.navOpen = false; state.searchOpen = true; syncSearchPanel(); return;
+  }
   if (clickTarget.closest("[data-open-full-entry]")) { openFullEntry(); return; }
   if (clickTarget.closest("[data-return-note-files]")) { showNoteFile(null); return; }
   const noteSearchToggle = clickTarget.closest("[data-record-note-search-toggle]");
@@ -4856,11 +4869,18 @@ document.addEventListener("keydown", (event) => {
     return;
   }
 
-  if (event.key === "Enter" && isPaletteInput && target.value.trim() && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.altKey) {
-    const firstResult = target.closest(".command-panel")?.querySelector(".search-suggestions button");
-    if (firstResult) {
+  if (isPaletteInput && (event.key === "ArrowDown" || event.key === "ArrowUp") && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    const list = target.closest(".command-panel")?.querySelector(".search-suggestions");
+    if (list && window.GestaltArchiveSearch?.moveCursor?.(list, event.key === "ArrowDown" ? 1 : -1)) event.preventDefault();
+    return;
+  }
+
+  if (event.key === "Enter" && isPaletteInput && !event.defaultPrevented && !event.isComposing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    const list = target.closest(".command-panel")?.querySelector(".search-suggestions");
+    const row = list && window.GestaltArchiveSearch?.cursorRow?.(list);
+    if (row) {
       event.preventDefault();
-      firstResult.click();
+      row.click();
       return;
     }
   }

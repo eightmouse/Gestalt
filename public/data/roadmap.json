@@ -25,16 +25,8 @@
           "detail": "A section between Games and Logs for movies and anime, kept apart (one above the other or similar). Layout to be discussed when we get there."
         },
         {
-          "title": "Shorter browser windows",
-          "detail": "Gestalt is mostly checked with the taskbar and browser bars hidden. Make sure it looks just as composed when a visible taskbar or toolbar leaves less height, with nothing squished. Checked on common screen sizes with the bars showing."
-        },
-        {
           "title": "Visitors leave a sign",
           "detail": "Show visits the Gestalt way, not as a counter going up: someone stumbled in and their visit left a mark. Needs a privacy-friendly way to count on a static site, with no tracking of who visited. Design and service to be discussed."
-        },
-        {
-          "title": "Command palette: make it Gestalt",
-          "detail": "The palette works but looks standard. Bring it in line with the rest of Gestalt and look for quality-of-life improvements. Design to be discussed."
         },
         {
           "title": "Retire the old Studio and tidy up",
@@ -43,6 +35,14 @@
         {
           "title": "Handheld: catch up with desktop",
           "detail": "The desktop has changed a lot; the handheld version needs its own upgrade so it doesn't look older. Design to be discussed when it comes up."
+        },
+        {
+          "title": "A Gestalt cursor",
+          "detail": "A custom pointer that belongs to the OS, with states for links, text and busy moments. It must stay crisp, never lag behind the real pointer, and step aside for touch and accessibility settings. Design to be discussed."
+        },
+        {
+          "title": "Moving between sections",
+          "detail": "Some sort of transition when switching from one section to another, so the desk changes like an OS switching workspaces instead of a page swap. Calm, quick and skipped under Reduced Motion. Design to be discussed."
         }
       ]
     },
@@ -50,6 +50,12 @@
       "id": "done",
       "title": "Filed",
       "items": [
+        {
+          "title": "A Gestalt launcher",
+          "detail": "The command palette is a narrow launcher over a dimmed desk: grouped results, an arrow-key cursor, Recent entries, > and # prefixes and a Settings gear, with a short open and close. The tour opens it, Settings keeps the tour, the focus line follows the keyboard only, and short windows keep whole rows and cards.",
+          "version": "v1.94.0",
+          "releasedOn": "2026-11-29"
+        },
         {
           "title": "A guided first visit",
           "detail": "A first desktop visit walks through the desk, the terminal, the palette and web search, and Settings, one lit part at a time. Take the tour in System Tips or the palette plays it again. It replaces the landing shortcut pop-up and the tray Settings button.",

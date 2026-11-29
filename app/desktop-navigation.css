@@ -1,7 +1,6 @@
 .desktop-terminal-restore,
 .system-notices-toggle,
 .system-notices-panel,
-.desktop-terminal-hint,
 .desktop-nav-backdrop,
 .desktop-nav-terminal { display: none; }
 .desktop-nav-terminal[hidden] { display: none !important; }
@@ -223,8 +222,6 @@
   .system-notices-panel dl > div { display: grid; grid-template-columns: calc(44px * var(--desktop-size, 1)) 1fr; gap: calc(12px * var(--desktop-size, 1)); padding-block: calc(9px * var(--desktop-size, 1)); align-items: baseline; }
   .system-notices-panel dd { margin: 0; }
   .system-notices-panel kbd { font: inherit; color: var(--text-strong); }
-  .desktop-terminal-hint-action { display: grid; gap: calc(8px * var(--desktop-size, 1)); padding: calc(10px * var(--desktop-size, 1)) calc(16px * var(--desktop-size, 1)); border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-  .desktop-terminal-hint-action:hover { background: rgba(var(--tone-ink, 217, 213, 193), 0.04); }
   .archive-shell:not([data-nav-wide]) .terminal-shortcut-line { display: none; }
   .archive-shell > .workspace:focus { outline: none; }
   .archive-shell[data-nav-maximized] > .desktop-nav-terminal {
@@ -237,27 +234,6 @@
   /* Maximized, the listing takes the room and the status bar stays on the bottom edge. */
   .archive-shell[data-nav-maximized] > .desktop-nav-terminal > .desktop-terminal-body { flex: 1 0 auto; }
   .archive-shell[data-nav-maximized] .desktop-terminal-bar [data-desktop-terminal-maximize]::before { transform: translate(2px, -2px); }
-  .desktop-terminal-hint {
-    display: flex;
-    position: fixed;
-    inset-inline-end: var(--window-tray-inline);
-    inset-block-end: calc(var(--window-tray-bottom) + var(--window-tray-control) + var(--window-tray-popup-gap));
-    max-inline-size: calc(100vw - 64px * var(--desktop-size, 1));
-    z-index: 32;
-    gap: calc(20px * var(--desktop-size, 1));
-    align-items: center;
-    border: 1px solid var(--line-strong);
-    background: rgba(var(--tone-surface, 8, 9, 8), 0.96);
-    color: var(--text);
-    font-size: calc(15px * var(--desktop-size, 1));
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(6px);
-    transition: opacity 240ms ease-out, transform 240ms ease-out, visibility 240ms;
-  }
-  .archive-shell[data-terminal-hint] > .desktop-terminal-hint { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
-  .desktop-terminal-hint kbd { padding: 0 3px; border-block-end: 1px solid var(--muted); font: inherit; color: var(--text-strong); }
   .desktop-terminal-prompt .desktop-terminal-cursor { margin-inline-start: 3px; color: var(--terminal-signal); }
   .archive-shell[data-nav-open] .desktop-terminal-cursor { animation: desktop-terminal-blink 1s steps(1, end) infinite; }
   .archive-shell[data-nav-wide] > .desktop-nav-backdrop {
@@ -346,20 +322,14 @@
   to { opacity: 1; transform: translateX(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .desktop-terminal-hint { transition: none; }
   .archive-shell[data-nav-wide] > .desktop-nav-terminal,
   .archive-shell[data-nav-wide] > .desktop-nav-backdrop { transition: none; }
   .archive-shell[data-nav-open] .desktop-terminal-cursor { animation: none; }
   .archive-shell[data-nav-open] > .desktop-nav-terminal::before,
   .archive-shell[data-nav-open] > .desktop-nav-terminal::after,
   .archive-shell[data-nav-open] > .desktop-nav-terminal :is(.desktop-terminal-bar, .desktop-terminal-prompt, .desktop-directory-heading, nav > button) { animation: none !important; }
-  .archive-shell[data-terminal-hint] > .desktop-terminal-hint,
   .archive-shell[data-notices-open] > .system-notices-panel { animation: none; }
 }
-
-/* The landing shortcut pop-up is retired: the first-visit tour teaches T, ~ and S instead, and
-   System Tips keeps the full list. */
-.archive-shell .desktop-terminal-hint { display: none !important; }
 
 /* First-landing tour: the desk dims, one real part of it stays lit inside a thin outline, and a small
    terminal card beside it explains it. Appended to <body>, above every window. */

@@ -10,8 +10,7 @@
     { kind: "command", id: "cmd-timeline", title: "Open timeline", detail: "Reconstruct recent archive activity", action: "timeline" },
     { kind: "command", id: "cmd-roadmap", title: "Open roadmap", detail: "Work in progress and filed milestones", action: "roadmap" },
     { kind: "command", id: "cmd-connections", title: "Connections", detail: "External channels and social profiles", action: "connections" },
-    { kind: "command", id: "cmd-os-behaviour", title: "Settings", detail: "Startup, navigation and display settings", action: "behaviour" },
-    { kind: "command", id: "cmd-tour", title: "Take the tour", detail: "A short walk around the desk", action: "tour" },
+    { kind: "command", id: "cmd-os-behaviour", title: "Settings", detail: "Display, motion, startup, navigation and the tour", action: "behaviour" },
     { kind: "command", id: "cmd-projects", title: "Open projects", detail: "Browse active and filed processes", section: "projects" },
     { kind: "command", id: "cmd-games", title: "Open games", detail: "Browse session and past logs", section: "games" },
     { kind: "command", id: "cmd-logs", title: "Open logs", detail: "Browse field notes", section: "logs" }
@@ -45,7 +44,24 @@
     return entries;
   }
 
+  // Prefixes narrow the palette: ">" lists commands only, "#" searches notes only.
+  function parseQuery(query) {
+    const raw = String(query ?? "").trimStart();
+    const mode = raw.startsWith(">") ? "commands" : raw.startsWith("#") ? "notes" : "all";
+    return { mode, term: normalize(mode === "all" ? raw : raw.slice(1)) };
+  }
+
   function search(records, query, notesFor, currentGame, latestLog) {
+    const { mode, term: modeTerm } = parseQuery(query);
+    if (mode !== "all") {
+      const extras = [
+        ...(currentGame ? [{ kind: "command", id: "cmd-active-game", title: "Open active game", detail: currentGame.title, record: currentGame, content: "notes" }] : []),
+        ...(latestLog ? [{ kind: "command", id: "cmd-latest-log", title: "Open latest log", detail: latestLog.title, record: latestLog }] : [])
+      ];
+      if (mode === "commands") return [...commands, ...extras].filter((command) => !modeTerm || normalize(`${command.title} ${command.detail}`).includes(modeTerm));
+      if (!modeTerm) return [];
+      return search(records, modeTerm.length === 1 ? `${modeTerm} ` : modeTerm, notesFor).filter((result) => result.kind === "note");
+    }
     const term = normalize(query);
     if (!term) return commands.slice(0, 5);
 
@@ -77,9 +93,100 @@
     return [...matchedCommands, ...matches.slice(0, 6).map(({ result }) => result)].slice(0, 8);
   }
 
+  // The palette's empty view: what you opened last, every section, and the system commands.
+  const recentKey = "gestalt.palette-recent";
+  let recentThisPage = [];
+  function readRecent(storage) {
+    try {
+      const local = storage || globalThis.localStorage;
+      if (local.getItem("gestalt.local-memory") === "granted") {
+        const saved = JSON.parse(local.getItem(recentKey) || "[]");
+        if (Array.isArray(saved)) return saved.filter((id) => typeof id === "string").slice(0, 5);
+      }
+    } catch { /* Fall back to this page's list. */ }
+    return recentThisPage.slice(0, 5);
+  }
+  function rememberRecent(id, storage) {
+    if (typeof id !== "string" || !id) return;
+    const next = [id, ...readRecent(storage).filter((entry) => entry !== id)].slice(0, 5);
+    recentThisPage = next;
+    try {
+      const local = storage || globalThis.localStorage;
+      if (local.getItem("gestalt.local-memory") === "granted") local.setItem(recentKey, JSON.stringify(next));
+    } catch { /* This page still remembers. */ }
+  }
+  function home(records, recentIds = readRecent()) {
+    const byId = new Map(records.map((record) => [record.id, record]));
+    const recent = recentIds.map((id) => byId.get(id)).filter((record) => record && record.section !== "system").slice(0, 4)
+      .map((record) => ({ kind: "record", record, detail: `${record.type} / ${record.status}` }));
+    const command = (id) => commands.find((entry) => entry.id === id);
+    return [
+      { id: "recent", label: "RECENT", items: recent },
+      { id: "goto", label: "GO TO", items: ["cmd-dashboard", "cmd-projects", "cmd-games", "cmd-logs"].map(command) },
+      { id: "system", label: "SYSTEM", items: ["cmd-timeline", "cmd-roadmap", "cmd-connections"].map(command) }
+    ].filter((group) => group.items.length);
+  }
+  // Results filed under headings, in the order the search ranked them.
+  function group(results) {
+    return [
+      { id: "commands", label: "COMMANDS", items: results.filter((result) => result.kind === "command") },
+      { id: "entries", label: "ENTRIES", items: results.filter((result) => result.kind === "record") },
+      { id: "notes", label: "NOTES", items: results.filter((result) => result.kind === "note") }
+    ].filter((entry) => entry.items.length);
+  }
+  // The first place the query appears in a title, so the matching letters can be lit.
+  function highlight(text, query) {
+    const value = String(text ?? "");
+    const { term } = parseQuery(query);
+    const at = term ? value.toLowerCase().indexOf(term) : -1;
+    if (at < 0) return [{ text: value, hit: false }];
+    return [{ text: value.slice(0, at), hit: false }, { text: value.slice(at, at + term.length), hit: true }, { text: value.slice(at + term.length), hit: false }].filter((part) => part.text);
+  }
+
+  // The palette's cursor: ↑↓ move it over the rows (wrapping), Enter opens the row under it. With
+  // no cursor yet, the first row is the one Enter opens, and the first ↓ moves to the second.
+  function moveCursor(list, delta) {
+    const rows = [...list.querySelectorAll("button")];
+    if (!rows.length) return null;
+    const at = rows.findIndex((row) => row.hasAttribute("data-cursor"));
+    const next = at < 0 ? (delta > 0 ? 1 : rows.length - 1) % rows.length : (at + delta + rows.length) % rows.length;
+    for (const row of rows) row.removeAttribute("data-cursor");
+    rows[next].setAttribute("data-cursor", "");
+    rows[next].scrollIntoView?.({ block: "nearest" });
+    return rows[next];
+  }
+  function cursorRow(list) {
+    return list.querySelector("button[data-cursor]") || list.querySelector("button");
+  }
+
+  // Closing: both readers drop the palette at once, so a still copy of it (inert, without ids) stays
+  // in its place for one beat to lift and fade with the scrim. Desktop only, and not under Reduced
+  // Motion. Opening again clears any copy that is still leaving.
+  const leaveMs = 170;
+  function leavePalette(panel, host = globalThis.window) {
+    const parent = panel?.parentNode;
+    if (!parent || typeof panel.cloneNode !== "function" || !host?.matchMedia) return null;
+    if (!host.matchMedia("(min-width: 761px)").matches || host.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+    const ghost = panel.cloneNode(true);
+    const value = panel.querySelector?.("input")?.value;
+    ghost.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+    ghost.removeAttribute("id");
+    const input = ghost.querySelector("input");
+    if (input && value != null) input.value = value;
+    ghost.setAttribute("data-closing", "");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.inert = true;
+    parent.appendChild(ghost);
+    host.setTimeout(() => ghost.remove(), leaveMs);
+    return ghost;
+  }
+  function clearPaletteGhosts(doc = globalThis.document) {
+    doc?.querySelectorAll?.(".command-panel[data-closing]").forEach((node) => node.remove());
+  }
+
   function resultKey(result) {
     return `${result.kind}:${result.kind === "record" ? result.record.id : result.id}`;
   }
 
-  return Object.freeze({ search, resultKey });
+  return Object.freeze({ search, resultKey, parseQuery, home, group, highlight, readRecent, rememberRecent, moveCursor, cursorRow, leavePalette, clearPaletteGhosts });
 });

@@ -127,11 +127,12 @@ assert.match(reactSource, /motionQuery\.removeEventListener\("change", onMotionC
 const panelSource = readFileSync(new URL("../components/archive/search-panel.tsx", import.meta.url), "utf8");
 const panelAst = ts.createSourceFile("search-panel.tsx", panelSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const panel = panelAst.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === "SearchPanel");
-const panelContext = vm.createContext({ exports: {}, require: createRequire(import.meta.url), renderCipherLetters: (text) => text });
-vm.runInContext(ts.transpileModule(panel.getText(panelAst), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, panelContext);
+const panelContext = vm.createContext({ exports: {}, require: createRequire(import.meta.url), renderCipherLetters: (text) => text, archiveSearch: createRequire(import.meta.url)("../public/archive-search.js"), Fragment: createRequire(import.meta.url)("react").Fragment, useLayoutEffect: () => {}, Settings: () => null });
+const panelHelpers = panelAst.statements.filter((node) => ts.isFunctionDeclaration(node) && node.name?.text === "searchResultStateKey").map((node) => node.getText(panelAst)).join("\n");
+vm.runInContext(ts.transpileModule(panel.getText(panelAst) + "\n" + panelHelpers, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, panelContext);
 Object.assign(staticLifecycle.context, { searchResults: () => [], renderCipherLetters: (text) => text });
 vm.runInContext(staticFunction("escapeHtml"), staticLifecycle.context);
-vm.runInContext(staticFunction("searchPanel"), staticLifecycle.context);
+for (const name of ["paletteRow", "paletteGroups", "paletteResultList", "paletteStatus", "searchPanel"]) vm.runInContext(staticFunction(name), staticLifecycle.context);
 for (const mode of ["first", "always", "off"]) {
   staticLifecycle.context.state.searchOpen = true;
   staticLifecycle.context.state.searchQuery = "";

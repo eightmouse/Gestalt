@@ -12,6 +12,7 @@ assert.equal(tour.steps.at(-1).title, "Customize your experience");
 assert.equal(tour.steps.find((step) => step.id === "terminal").key, "T");
 assert.equal(tour.steps.find((step) => step.id === "palette").key, "~");
 assert.match(tour.steps.find((step) => step.id === "palette").body, /S to search the web/);
+assert.match(tour.steps.find((step) => step.id === "palette").target, /command-panel/, "The palette step lights the real palette");
 
 // Done is remembered only with local memory.
 const store = (values) => ({ values, getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) });
@@ -39,19 +40,21 @@ assert.ok(below.left >= 16 && below.left + card.width <= viewport.width - 16);
 const corner = tour.placeCard(rect(1464, 68, 48, 48), card, viewport);
 assert.ok(corner.top >= 16 && corner.left + card.width <= viewport.width - 16, "A corner button keeps the card on screen");
 
-// Both readers start it when the desk settles, replay it from System Tips and the palette, and the
-// old landing pop-up and tray Settings button are gone.
+// Both readers start it when the desk settles; Settings replays it; System Tips is for the first
+// visit only; the old landing pop-up and tray Settings button are gone.
 const staticApp = read("static-app.js"), react = read("components/archive-os.tsx"), chrome = read("components/archive/desktop-navigation.tsx");
 assert.match(staticApp, /firstTour\?\.maybeStart\(ready && !busy && !state\.searchOpen\)/);
-assert.match(staticApp, /closest\("\[data-tour-start\]"\)\) \{ startFirstTour\(\); return; \}/);
-assert.match(staticApp, /class="system-notices-tour" data-tour-start/);
-assert.match(staticApp, /result\.action === "tour"/);
 assert.match(react, /firstTour\.current\?\.maybeStart\(deskReady && !deskBusy && !searchOpen\)/);
-assert.match(react, /result\.action === "tour"/);
-assert.match(chrome, /className="system-notices-tour" data-tour-start/);
-assert.match(read("public/archive-search.js"), /id: "cmd-tour", title: "Take the tour"/);
+assert.match(react, /firstTour\.current\?\.destroy\(\)/, "React removes the replay listener when the shell unmounts");
+for (const source of [staticApp, react, chrome, read("public/archive-search.js")]) assert.ok(!source.includes("data-tour-start") && !source.includes("cmd-tour"), "The tour lives in Settings, not System Tips or the palette");
+const behaviourSource = read("public/os-behaviour.js");
+assert.match(behaviourSource, /<button type="button" data-os-tour>Take the tour<\/button>/);
+assert.match(behaviourSource, /new host\.CustomEvent\("gestalt:tour"\)/);
+assert.match(read("public/first-tour.js"), /host\.addEventListener\?\.\("gestalt:tour", replay\)/);
+assert.match(read("public/first-tour.js"), /setAttribute\("data-first-visit", ""\)/);
+assert.match(read("app/globals.css"), /:root:not\(\[data-first-visit\]\) :is\(\.system-notices-toggle, \.system-notices-panel\) \{ display: none !important; \}/);
 for (const source of [staticApp, react, chrome]) assert.ok(!source.includes("settings-tray-button"), "The tray Settings button is retired");
-assert.match(read("app/desktop-navigation.css"), /\.archive-shell \.desktop-terminal-hint \{ display: none !important; \}/);
+assert.ok(!read("app/desktop-navigation.css").includes("desktop-terminal-hint"), "The landing hint's styles are gone with it");
 assert.match(read("index.html"), /<script src="public\/first-tour\.js\?v=[^"]+"><\/script>/);
 assert.match(read("scripts/prepare-pages.mjs"), /"public\/first-tour\.js"/);
 console.log("First tour passed: five steps, memory-gated once, card placement, both readers, replay paths and the retired hint.");

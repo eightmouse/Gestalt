@@ -17,6 +17,19 @@
     if (typeof lastSession === "string" && lastSession) lines.push({ key: "session", label: "LAST SESSION", value: lastSession });
     return lines;
   }
+  // The focus mark (the accent underline) is for people moving with the keyboard. Tab or an arrow
+  // key turns it on (<html data-keyboard-nav>); a click or tap turns it off. Esc and focus that a
+  // window hands back when it closes don't count, so closing things never leaves a line behind.
+  function trackKeyboardFocus(doc = globalThis.document) {
+    const root = doc?.documentElement;
+    if (!root || root.hasAttribute("data-focus-tracking")) return false;
+    root.setAttribute("data-focus-tracking", "");
+    doc.addEventListener("keydown", (event) => {
+      if (event.key === "Tab" || event.key?.startsWith?.("Arrow")) root.setAttribute("data-keyboard-nav", "");
+    }, true);
+    doc.addEventListener("pointerdown", () => root.removeAttribute("data-keyboard-nav"), true);
+    return true;
+  }
   // The last visit is remembered only with local memory, only on this device: one timestamp.
   const lastSessionKey = "gestalt.last-session";
   function readLastSession(storage) {
@@ -123,6 +136,13 @@
   function renderGroup(group, selected, remember) {
     return `<fieldset class="os-preference" data-os-group="${group.key}"><legend>${group.title}</legend><div class="os-preference-options" data-options="${group.options.length}">${group.options.map(([value, label]) => `<label><input type="radio" name="os-${group.key}" data-os-preference="${group.key}" value="${value}"${selected[group.key] === value ? " checked" : ""}${needsLocalMemory(group.key) && !remember ? " disabled" : ""}><span class="os-option">${previewed.has(group.key) ? `<i class="os-preview" data-preview="${group.key}-${value}" aria-hidden="true"></i>` : ""}<b>${label}</b><small>${optionDetails[group.key]?.[value] || ""}</small></span></label>`).join("")}</div>${preferenceNote(group.key, remember)}</fieldset>`;
   }
+  function renderGuide() {
+    return `<section class="os-guide" aria-label="Guide">
+      <h3>Guide</h3>
+      <p>A short walk around the desk, the terminal, the palette and Settings.</p>
+      <button type="button" data-os-tour>Take the tour</button>
+    </section>`;
+  }
   function renderPrivacy() {
     return `<section class="os-privacy" aria-label="Privacy">
       <h3>Local memory</h3>
@@ -136,7 +156,7 @@
     return `<article class="os-behaviour-frame"><header class="window-bar"><span>// SETTINGS</span><div class="window-actions"><button type="button" data-window-action="close" data-os-close aria-label="Close Settings">close</button></div></header>
       <div class="os-behaviour-layout">
         <nav class="os-tabs" role="tablist" aria-label="Settings sections">${settingsTabs.map((tab, index) => `<button type="button" role="tab" id="os-tab-${tab.id}" aria-controls="os-panel-${tab.id}" aria-selected="${index === 0}" data-os-tab="${tab.id}"><span aria-hidden="true">&gt;</span>${tab.title}</button>`).join("")}</nav>
-        <div class="os-behaviour-body">${settingsTabs.map((tab, index) => `<section class="os-panel" role="tabpanel" id="os-panel-${tab.id}" aria-labelledby="os-tab-${tab.id}" data-os-panel="${tab.id}"${index === 0 ? " data-active" : ""}>${tab.keys.map((key) => renderGroup(groups.find((group) => group.key === key), selected, remember)).join("")}${tab.id === "privacy" ? renderPrivacy() : ""}</section>`).join("")}
+        <div class="os-behaviour-body">${settingsTabs.map((tab, index) => `<section class="os-panel" role="tabpanel" id="os-panel-${tab.id}" aria-labelledby="os-tab-${tab.id}" data-os-panel="${tab.id}"${index === 0 ? " data-active" : ""}>${tab.keys.map((key) => renderGroup(groups.find((group) => group.key === key), selected, remember)).join("")}${tab.id === "navigation" ? renderGuide() : ""}${tab.id === "privacy" ? renderPrivacy() : ""}</section>`).join("")}
           <footer class="os-behaviour-footnote">LOCAL MEMORY <span data-os-memory>${remember ? "ENABLED" : "SESSION ONLY"}</span></footer></div>
       </div></article>`;
   }
@@ -193,6 +213,11 @@
       dialog.addEventListener("click", (event) => {
         event.stopPropagation();
         if (event.target === dialog || event.target.closest?.("[data-os-close]")) { dismiss(); return; }
+        if (event.target.closest?.("[data-os-tour]")) {
+          dismiss();
+          if (typeof host.CustomEvent === "function") host.dispatchEvent(new host.CustomEvent("gestalt:tour"));
+          return;
+        }
         const tab = event.target.closest?.("[data-os-tab]");
         if (tab) selectTab(tab.dataset.osTab);
       });
@@ -212,5 +237,5 @@
     }
     return { open, update, close, destroy: close };
   }
-  return { bootProfiles, bootReadiness, readLastSession, saveLastSession, lastSessionLabel, bootModules, initializeBootPresentation, normalizeStartupMode, readStartupMode, saveStartupMode, normalizeValues, renderContent, createController };
+  return { bootProfiles, bootReadiness, trackKeyboardFocus, readLastSession, saveLastSession, lastSessionLabel, bootModules, initializeBootPresentation, normalizeStartupMode, readStartupMode, saveStartupMode, normalizeValues, renderContent, createController };
 });

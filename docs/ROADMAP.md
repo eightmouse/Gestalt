@@ -1,5 +1,7 @@
 # Gestalt Roadmap
 
+29 November, v1.94.0: The command palette becomes a Gestalt launcher with groups, a cursor, Recent and a Settings gear. The tour opens it, Settings keeps the tour, the focus line follows the keyboard only, and short windows stop clipping.
+
 29 November, v1.93.0: A first visit gets a short guided tour of the desk, terminal, palette and Settings, replayable from System Tips and the palette. It replaces the landing shortcut pop-up and the tray Settings button.
 
 28 November, v1.92.0: In-place editing gets one tidy Overview for every kind of entry and a save bar with Ctrl+S. New visitors start on Auto and Terminal, with Settings in the window tray.
