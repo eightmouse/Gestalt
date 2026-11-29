@@ -482,6 +482,108 @@
     ], host);
   }
 
+  // Section transitions (desktop), chosen in Settings > Motion:
+  //   slide (default): the old section drifts out and the new one drifts in, sideways, in the order of
+  //     the sidebar (further down the list comes in from the right), both clipped to the bay;
+  //   sweep: a scan line runs down the bay, the new section above it and the old below, as a monitor
+  //     redraws;
+  //   off: sections switch at once.
+  // Call before swapping the content; the returned function plays it once the new section is in place.
+  // The old copy is inert, without ids, and gone when the motion ends.
+  const transitionKey = "gestalt.section-transition";
+  const transitionModes = ["slide", "sweep", "off"];
+  const sectionOrder = ["system", "projects", "games", "logs", "setup", "archive"];
+  function normalizeTransition(value) { return transitionModes.includes(value) ? value : "slide"; }
+  function readTransition(storage) {
+    try {
+      const local = storage || globalThis.localStorage;
+      return local.getItem("gestalt.local-memory") === "granted" ? normalizeTransition(local.getItem(transitionKey)) : "slide";
+    } catch { return "slide"; }
+  }
+  function saveTransition(value, storage) {
+    try {
+      const local = storage || globalThis.localStorage;
+      if (local.getItem("gestalt.local-memory") !== "granted") return false;
+      local.setItem(transitionKey, normalizeTransition(value));
+      return true;
+    } catch { return false; }
+  }
+  function transitionDirection(from, to) {
+    return sectionOrder.indexOf(to) < sectionOrder.indexOf(from) ? -1 : 1;
+  }
+  function prepareSectionTransition(workspace, { mode = "slide", from, to } = {}, host = globalThis.window) {
+    const kind = normalizeTransition(mode);
+    if (kind === "off") return () => {};
+    return kind === "sweep" ? prepareSectionSweep(workspace, host) : prepareSectionSlide(workspace, transitionDirection(from, to), host);
+  }
+  const sweepContent = ":scope > :is(.dashboard-grid, .section-page, .archive-folder-page)";
+  const sweepMs = 380, slideMs = 340, slideDistance = 36;
+  function sectionGhost(workspace, host) {
+    const old = workspace?.querySelector(sweepContent);
+    if (!old || !motionAllowed(host) || !host.matchMedia("(min-width: 761px)").matches) return null;
+    const rect = old.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const ghost = old.cloneNode(true);
+    ghost.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+    ghost.removeAttribute("id");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.setAttribute("data-section-sweep", "");
+    ghost.inert = true;
+    for (const media of ghost.querySelectorAll("video")) media.removeAttribute("autoplay");
+    return { ghost, rect };
+  }
+  function pinGhost(ghost, rect) {
+    Object.assign(ghost.style, { position: "fixed", insetInlineStart: `${rect.left}px`, insetBlockStart: `${rect.top}px`, inlineSize: `${rect.width}px`, blockSize: `${rect.height}px`, margin: "0", zIndex: "4", pointerEvents: "none" });
+  }
+  // No clipping: shadows and shelf edges that reach past a section's own box stay whole while it
+  // moves. The distance is short and the leaving copy is gone before it travels far.
+  function prepareSectionSlide(workspace, direction, host = globalThis.window) {
+    const prepared = sectionGhost(workspace, host);
+    if (!prepared) return () => {};
+    const { ghost, rect } = prepared;
+    const d = slideDistance, ahead = direction > 0;
+    return () => {
+      const next = workspace.querySelector(sweepContent);
+      if (!next?.animate || !workspace.isConnected) return;
+      pinGhost(ghost, rect);
+      workspace.append(ghost);
+      const easing = "cubic-bezier(.3, 0, .15, 1)";
+      const enter = next.animate([
+        { transform: `translateX(${ahead ? d : -d}px)`, opacity: 0 },
+        { transform: "translateX(0)", opacity: 1 }
+      ], { duration: slideMs, easing });
+      const leave = ghost.animate([
+        { transform: "translateX(0)", opacity: 1 },
+        { transform: `translateX(${ahead ? -d : d}px)`, opacity: 0 }
+      ], { duration: slideMs * .8, easing, fill: "forwards" });
+      const done = () => ghost.remove();
+      leave.finished.then(done, done);
+      return () => { enter.cancel(); leave.cancel(); done(); };
+    };
+  }
+  function prepareSectionSweep(workspace, host = globalThis.window) {
+    const prepared = sectionGhost(workspace, host);
+    if (!prepared) return () => {};
+    const { ghost, rect } = prepared;
+    return () => {
+      const next = workspace.querySelector(sweepContent);
+      if (!next?.animate || !workspace.isConnected) return;
+      pinGhost(ghost, rect);
+      const line = host.document.createElement("i");
+      line.className = "section-sweep-line";
+      line.setAttribute("aria-hidden", "true");
+      Object.assign(line.style, { insetInlineStart: `${rect.left}px`, inlineSize: `${rect.width}px`, insetBlockStart: `${rect.top}px` });
+      workspace.append(ghost, line);
+      const easing = "cubic-bezier(.45, 0, .2, 1)";
+      const reveal = next.animate([{ clipPath: "inset(-80px -80px 100% -80px)" }, { clipPath: "inset(-80px -80px -80px -80px)" }], { duration: sweepMs, easing });
+      const leave = ghost.animate([{ clipPath: "inset(-80px -80px -80px -80px)" }, { clipPath: "inset(100% -80px -80px -80px)" }], { duration: sweepMs, easing, fill: "forwards" });
+      const scan = line.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: `translateY(${rect.height}px)`, opacity: 1, offset: .92 }, { transform: `translateY(${rect.height}px)`, opacity: 0 }], { duration: sweepMs + 40, easing });
+      const done = () => { ghost.remove(); line.remove(); };
+      Promise.allSettled([leave.finished, scan.finished]).then(done);
+      return () => { reveal.cancel(); leave.cancel(); scan.cancel(); done(); };
+    };
+  }
+
   function bindSectionStandby(section, kind, host = globalThis.window) {
     if (!section || (kind !== "games" && kind !== "projects")) return () => {};
     const shell = section.closest(".archive-shell");
@@ -550,5 +652,5 @@
     };
   }
 
-  return Object.freeze({ preparePlateTurn, openProjectPlate, bindPocketGroupSwipe, bindProjectRotation, bindInstrumentShelf, openInstrumentSleeve, revealInstrumentShelf, revealProjectReader, bindSectionStandby });
+  return Object.freeze({ normalizeTransition, readTransition, saveTransition, transitionDirection, prepareSectionTransition, prepareSectionSlide, prepareSectionSweep, preparePlateTurn, openProjectPlate, bindPocketGroupSwipe, bindProjectRotation, bindInstrumentShelf, openInstrumentSleeve, revealInstrumentShelf, revealProjectReader, bindSectionStandby });
 });

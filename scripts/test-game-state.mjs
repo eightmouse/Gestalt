@@ -30,7 +30,7 @@ const policy = compile(read("lib/game-state.ts")).exports;
 const names = ["gameLogPlacement", "gameActivityValue", "gameActivityLabel"];
 const staticContext = compile(functions("static-app.js", [...names, "splitSectionRecords", "renderSelectorTiles", "gameDiskWindow", "recordStateKey", "recordTraceId", "escapeHtml"]), { window: { GestaltRecordLinks: recordLinks }, pocket: { diskWear: () => "--wear-x: 50%" } });
 const react = compile(`${functions("components/archive/section-page.tsx", ["splitSectionRecords", "RecordSelectorTile", "GameDiskWindow", "recordStateKey"])}\nexports.split = splitSectionRecords; exports.Card = RecordSelectorTile;`, { ...policy, recordLinks, pocket: { gameDiskArt: () => "", diskWear: () => "--wear-x: 50%" } });
-const studio = compile(`${functions("components/studio-client.tsx", ["splitStudioSectionRecords", "toRecordPreview", "readStudioDrafts"])}\nexports.split = splitStudioSectionRecords; exports.preview = toRecordPreview; exports.drafts = readStudioDrafts;`, {
+const studio = compile(`${functions("components/studio-client.tsx", ["toRecordPreview", "readStudioDrafts"])}\nexports.preview = toRecordPreview; exports.drafts = readStudioDrafts;`, {
   ...policy, imageFraming, studioDraftStorageKey: "fixture-drafts", mediaListFromText: () => []
 });
 for (const status of ["Playing", "Active", "In Progress", "Paused", "On Hold", "Planning", "Completed", "Filed", "Draft", "Inactive"]) {
@@ -62,7 +62,6 @@ const expected = [
   { title: "PAST LOGS", ids: ["quit-online", "legacy-finished"] }
 ];
 assert.deepEqual(groups(react.exports.split("games", records)), expected);
-assert.deepEqual(groups(studio.exports.split("games", records)), expected);
 staticContext.records = records.map(({ meta, ...record }) => ({ ...record, ...meta }));
 assert.deepEqual(groups(vm.runInContext('splitSectionRecords("games", records)', staticContext)), expected);
 const inactiveCard = { ...records[0], priority: 50, updated: "2026-10-21", type: "Play Log", title: "Online Game", summary: "Original notes" };
@@ -103,8 +102,8 @@ assert.equal(drafts["record:legacy"].form.gameActivity, "");
 assert.equal(drafts["record:legacy"].body, "Keep draft");
 assert.equal(drafts["record:new"].form.gamePlacement, "session");
 assert.equal(drafts["record:new"].form.gameActivity, "inactive");
-const inspector = functions("components/studio-client.tsx", ["Inspector"]);
-assert.ok(!inspector.includes('onUpdate("status"'), "Placement/activity controls must not overwrite authored status");
+const shelf = functions("components/studio-client.tsx", ["GameShelfControls"]);
+assert.ok(!shelf.includes('onUpdate("status"'), "The shelf control must not overwrite authored status");
 const steamSync = read("scripts/sync-steam.mjs");
 for (const match of steamSync.matchAll(/nextFields\.(\w+)\s*=/g)) {
   assert.ok(["playtime", "lastPlayed", "achievementCount", "progress"].includes(match[1]), "Steam record sync cannot rewrite placement, activity or authored status");

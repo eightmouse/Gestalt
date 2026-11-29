@@ -23,7 +23,7 @@ export default function RootLayout({
       <head>
         <script src="/appearance.js" data-backdrop-night="/images/archive-backdrop.webp" data-backdrop-day="/images/archive-backdrop-day.webp" />
         <script src="/os-behaviour.js" />
-        <link rel="preload" as="image" href="/images/eightmouse-avatar.png" media="(min-width: 761px)" />
+        <link rel="preload" as="image" href="/images/eightmouse-avatar.webp" media="(min-width: 761px)" />
       </head>
       <body>{children}</body>
     </html>

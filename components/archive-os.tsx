@@ -3,11 +3,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import {
-  Clock,
   Square,
-  Terminal,
 } from "lucide-react";
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { create } from "zustand";
 import { BootScreen } from "@/components/archive/boot-screen";
 import { scheduleBootCompletion } from "@/lib/boot";
@@ -17,8 +15,6 @@ import { PocketBoot, PocketHeader, PocketIndex } from "@/components/archive/pock
 import pocket, { type PocketBootMode } from "@/public/pocket-index.js";
 import { RecordWindow } from "@/components/archive/record-window";
 import {
-  formatClock,
-  formatDate,
   getArchiveMetrics,
   noteEntries,
   recentActivity,
@@ -41,13 +37,16 @@ import memoryState, { type MemoryStateMode } from "@/public/memory-state.js";
 import ambientMotion from "@/public/ambient-motion.js";
 import behaviour, { type StartupMode, type PreferenceKey } from "@/public/os-behaviour.js";
 import tour from "@/public/first-tour.js";
+import chromeClock from "@/public/chrome-clock.js";
+import waymarks from "@/public/waymarks.js";
+import sectionMotion, { type SectionTransition } from "@/public/section-motion.js";
 import archiveSearch from "@/public/archive-search.js";
 import appearance, { type AppearanceMode } from "@/public/appearance.js";
 import type { ContentKey, SearchResult } from "@/components/archive/types";
 import type { RecordEntry, RecordSection } from "@/lib/types";
 import { createSteamSnapshotLoader, loadSteamSnapshot, resolveCurrentGame, steamRecordSeed, type SteamRecordSeed, type SteamSnapshot } from "@/public/steam-display.mjs";
 import { normalizeEntryAccessMode, readEntryAccessMode, saveEntryAccessMode, shouldPlayEntryAccess, type EntryAccessMode } from "@/lib/entry-access";
-import { inlineNoteIndex, newInlineRecord, supportsInlineEditing, type InlineNoteFile } from "@/lib/inline-editing";
+import { inlineNoteIndex, newInlineRecord, supportsInlineEditing, type InlineNoteFile, type InlineSection } from "@/lib/inline-editing";
 import seasonal, { type SeasonalMode } from "@/public/seasonal.js";
 import desktopNavigation, { type DesktopNavigationMode } from "@/public/desktop-navigation.js";
 import { DesktopNavigationChrome, DesktopTerminalRestore, SystemTipsButton, useDesktopNavigation } from "@/components/archive/desktop-navigation";
@@ -110,6 +109,9 @@ function subscribeHandheld(onChange: () => void) {
 export function ArchiveOS({ records }: ArchiveOSProps) {
   const handheld = useSyncExternalStore(subscribeHandheld, () => pocket.isHandheld(), () => false);
   const { selectedId, activeSection, setSelectedId, setActiveSection } = useArchiveStore();
+  // The refresh sweep is prepared just before the section changes and played once the new one is drawn.
+  const pendingSweep = useRef<(() => (() => void) | void) | null>(null);
+  useLayoutEffect(() => { const play = pendingSweep.current; pendingSweep.current = null; play?.(); }, [activeSection]);
   const [archiveRecords, setArchiveRecords] = useState(records);
   const [steamSnapshot, setSteamSnapshot] = useState<SteamSnapshot | null>(null);
   const [steamReady, setSteamReady] = useState(false);
@@ -135,16 +137,13 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const [headlineAnimating, setHeadlineAnimating] = useState(true);
   const [localMemory, setLocalMemory] = useState<LocalMemoryState>("checking");
   const [bootComplete, setBootComplete] = useState(false);
-  const [studioRecordId, setStudioRecordId] = useState<string | null>(null);
-  const [studioCreateSection, setStudioCreateSection] = useState<Exclude<RecordSection, "system"> | null>(null);
-  const [studioSetupGroup, setStudioSetupGroup] = useState<SetupGroupId | undefined>();
   const [studioSteamGame, setStudioSteamGame] = useState<SteamRecordSeed | undefined>();
   const [inlineRecordId, setInlineRecordId] = useState<string | null>(null);
   const [inlineNoteFile, setInlineNoteFile] = useState<InlineNoteFile | null>(null);
   const [inlineBusy, setInlineBusy] = useState(false);
   const [inlineDraftWindow, setInlineDraftWindow] = useState<RecordEntry | null>(null);
   const webSearchState = useRef({ ready: false, busy: true });
-  const webSearchAvailable = !panelOpen && !timelineOpen && !roadmapOpen && !osBehaviourOpen && !webSearchOpen && !connectionsOpen && !studioRecordId && !inlineRecordId;
+  const webSearchAvailable = !panelOpen && !timelineOpen && !roadmapOpen && !osBehaviourOpen && !webSearchOpen && !connectionsOpen && !inlineRecordId;
   webSearchState.current = { ready: bootComplete && (localMemory === "granted" || localMemory === "session"), busy: !webSearchAvailable || searchOpen || navOpen };
   const searchRef = useRef<HTMLDivElement | null>(null);
   const recordAccessTimerRef = useRef<number | null>(null);
@@ -152,6 +151,8 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const recordAccessPlayedRef = useRef(false);
   const [entryAccessMode, setEntryAccessMode] = useState<EntryAccessMode>("first");
   const [seasonalMode, setSeasonalMode] = useState<SeasonalMode>("auto");
+  const [sectionTransition, setSectionTransition] = useState<SectionTransition>("slide");
+  const [cursorMode, setCursorMode] = useState<"gestalt" | "system">("gestalt");
   const [desktopNavigationMode, setDesktopNavigationMode] = useState<DesktopNavigationMode>("terminal");
   const [startupMode, setStartupMode] = useState<StartupMode>("full");
   const [pocketBootMode, setPocketBootMode] = useState<PocketBootMode>("once");
@@ -229,6 +230,8 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
     appearance.initialize(window);
     setAppearanceMode(appearance.getMode(document));
     setMemoryMode(memoryState.readMode());
+    setSectionTransition(sectionMotion.readTransition());
+    setCursorMode(behaviour.applyCursor(behaviour.readCursor(), document));
     entryAccessModeRef.current = mode;
     setEntryAccessMode(mode);
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -567,12 +570,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
         setInlineRecordId(recordWindowKey!);
       }
       setSearchOpen(false);
-      return;
     }
-    setStudioSteamGame(undefined);
-    setStudioCreateSection(null);
-    setStudioSetupGroup(undefined);
-    setStudioRecordId(recordId);
   };
 
   const finishInlineEditing = () => {
@@ -591,10 +589,10 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
     }
   };
 
-  const createLocalRecord = (section: Exclude<RecordSection, "system">, setupGroup?: SetupGroupId, steamGame?: SteamRecordSeed) => {
+  const createLocalRecord = (section: InlineSection, setupGroup?: SetupGroupId, steamGame?: SteamRecordSeed) => {
     if (inlineBusy) return;
     setStudioSteamGame(steamGame);
-    if (supportsInlineEditing(section)) {
+    {
       const draft = newInlineRecord(section, steamGame, undefined, setupGroup);
       stopRecordAccess();
       setRecordAccessComplete(true);
@@ -612,11 +610,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       setTimelineOpen(false);
       setRoadmapOpen(false);
       setNavOpen(false);
-      return;
     }
-    setStudioCreateSection(section);
-    setStudioSetupGroup(setupGroup);
-    setStudioRecordId("__new");
   };
 
   const createCurrentGameRecord = () => {
@@ -638,6 +632,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
     setInlineDraftWindow(null);
     const sectionChanged = activeSection !== section;
     if (sectionChanged) memoryState.record("section.enter", { section });
+    if (sectionChanged) pendingSweep.current = sectionMotion.prepareSectionTransition(document.querySelector(".archive-shell > .workspace"), { mode: sectionTransition, from: activeSection, to: section }, window);
 
     setActiveSection(section);
     stopRecordAccess();
@@ -689,6 +684,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
     setInlineDraftWindow(null);
     const sectionChanged = activeSection !== "system";
     if (sectionChanged) memoryState.record("section.enter", { section: "system" });
+    if (sectionChanged) pendingSweep.current = sectionMotion.prepareSectionTransition(document.querySelector(".archive-shell > .workspace"), { mode: sectionTransition, from: activeSection, to: "system" }, window);
 
     stopRecordAccess();
     setActiveSection("system");
@@ -766,19 +762,12 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   };
 
   const searchResults = useMemo(() => searchOpen ? getSearchResults(archiveRecords, searchQuery, currentGame, latestLog) : [], [searchOpen, archiveRecords, searchQuery, currentGame, latestLog]);
-  const applyStudioRecords = (updatedRecords: RecordEntry[], currentId?: string | null, options?: { keepEditorOpen?: boolean }) => {
+  const applyStudioRecords = (updatedRecords: RecordEntry[], currentId?: string | null) => {
     setInitialNoteIndex(undefined);
     setArchiveRecords((current) => [...current.filter((record) => record.section === "system"), ...updatedRecords]);
     if (currentId) {
       setSelectedId(currentId);
-      if (studioRecordId === "__new") {
-        setInitialContent("overview");
-        setPanelOpen(true);
-        setPanelMinimized(false);
-        setPanelMaximized(false);
-      }
     } else if (currentId === null) {
-      if (!options?.keepEditorOpen) setStudioRecordId(null);
       setPanelOpen(false);
       setPanelMinimized(false);
       stopRecordAccess();
@@ -807,6 +796,16 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       const mode = pocket.normalizeBootMode(value);
       if (localMemory === "granted" && !pocket.saveBootMode(mode)) return false;
       setPocketBootMode(mode);
+    }
+    if (key === "cursor") {
+      const mode = behaviour.applyCursor(value, document);
+      setCursorMode(mode);
+      if (localMemory === "granted") behaviour.saveCursor(mode);
+    }
+    if (key === "transition") {
+      const mode = sectionMotion.normalizeTransition(value);
+      setSectionTransition(mode);
+      if (localMemory === "granted") sectionMotion.saveTransition(mode);
     }
     if (key === "memory") {
       const mode = memoryState.normalizeMode(value);
@@ -847,7 +846,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   };
   const showBoot = !bootComplete;
   const deskReady = bootComplete && (localMemory === "granted" || localMemory === "session");
-  const deskBusy = hasFocusWindow || webSearchOpen || connectionsOpen || navOpen || Boolean(studioRecordId) || Boolean(inlineRecordId);
+  const deskBusy = hasFocusWindow || webSearchOpen || connectionsOpen || navOpen || Boolean(inlineRecordId);
   useDesktopNavigation(shellRef, desktopNavigationMode, deskReady, deskBusy, searchOpen, localMemory === "granted");
   // The first-landing tour: once on a first desktop visit when the desk settles, and again from
   // Settings ("Take the tour").
@@ -875,7 +874,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       <DesktopNavigationChrome records={archiveRecords} filedLogs={fieldLogs.archived} activeSection={activeSection} lastSession={lastSession} onOpenSection={openSection} />
       {showBoot ? <BootScreen startupMode={startupMode} readiness={{ records: archiveRecords.length, appearance: appearance.resolveMode(appearanceMode), steam: steamReady ? (steamSnapshot ? "ready" : "offline") : "reading", lastSession }} /> : null}
       {showBoot ? <PocketBoot /> : null}
-      {process.env.NODE_ENV === "development" ? <LocalChangeReview busy={inlineBusy || Boolean(studioRecordId)} onReviewNotebook={openRoadmap} onReview={(id) => {
+      {process.env.NODE_ENV === "development" ? <LocalChangeReview busy={inlineBusy} onReviewNotebook={openRoadmap} onReview={(id) => {
         const record = archiveRecords.find((entry) => entry.id === id);
         if (!record || inlineBusy) return false;
         openRecord(record, record.section === "setup" ? "overview" : "notes");
@@ -883,7 +882,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       }} /> : null}
       {roadmapOpen ? <RoadmapWindow onClose={() => setRoadmapOpen(false)} /> : null}
       {webSearchOpen || connectionsOpen ? <WorkspaceToolWindow mode={connectionsOpen ? "connections" : "search"} remember={localMemory === "granted"} onClose={() => { setWebSearchOpen(false); setConnectionsOpen(false); }} /> : null}
-      {osBehaviourOpen ? <OsBehaviourWindow values={{ entry: entryAccessMode, startup: startupMode, pocketBoot: pocketBootMode, seasonal: seasonalMode, navigation: desktopNavigationMode, appearance: appearanceMode, memory: memoryMode }} remember={localMemory === "granted"} onChange={changeOsPreference} onClose={() => setOsBehaviourOpen(false)} /> : null}
+      {osBehaviourOpen ? <OsBehaviourWindow values={{ entry: entryAccessMode, startup: startupMode, pocketBoot: pocketBootMode, seasonal: seasonalMode, navigation: desktopNavigationMode, appearance: appearanceMode, memory: memoryMode, transition: sectionTransition, cursor: cursorMode }} remember={localMemory === "granted"} onChange={changeOsPreference} onClose={() => setOsBehaviourOpen(false)} /> : null}
       {localMemory === "prompt" && bootComplete ? <LocalMemoryPrompt onAllow={grantLocalMemory} onContinue={continueOnce} /> : null}
       <div className="grain-layer" />
       <div className="scanline-layer" />
@@ -933,7 +932,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
               onAnimationEnd={(event) => {
                 if (event.animationName === "cipher-ink-lock" && event.target instanceof HTMLElement && event.target.classList.contains("cipher-ink")) setHeadlineAnimating(false);
               }}
-              className={headlineAnimating ? "headline-decode-text is-resolving" : "headline-decode-text"}
+              className={`headline-decode-text${activeSection === "system" ? " is-signal-lock" : ""}${headlineAnimating ? " is-resolving" : ""}`}
               key={activeSection}
             >
               <span>{renderCipherLetters(headline)}</span>
@@ -950,10 +949,11 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
           <MastheadCounter value={sectionIndex} />
           <div className="masthead-actions" data-masthead-actions="" />
           <div className="time-block" aria-label="Local time">
-            <Clock size={15} />
-            <span>{formatClock(now)}</span>
-            <span className="dot">.</span>
-            <span>{formatDate(now)}</span>
+            <div className="holo-clock" style={{ "--holo-second": now ? chromeClock.secondsDelay(now) : "0s" } as CSSProperties}>
+              <span className="holo-time">{now ? chromeClock.timeText(now) : "--:--"}</span>
+              <span className="holo-date">{now ? chromeClock.dateLine(now) : "--- · -- --- ----"}</span>
+              <span className="holo-sweep" aria-hidden="true" />
+            </div>
             {process.env.NODE_ENV === "development" ? <LocalReviewButton /> : null}
             <button
               className={searchOpen ? "icon-button is-active" : "icon-button"}
@@ -999,7 +999,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
             onOpenRecord={openRecord}
             filedLogCount={activeSection === "logs" ? fieldLogs.archived.length : undefined}
             currentGame={activeSection === "games" ? { ready: steamReady, display: currentGameDisplay } : undefined}
-            onCreateRecord={process.env.NODE_ENV === "development" ? () => createLocalRecord(activeSection as Exclude<RecordSection, "system">) : undefined}
+            onCreateRecord={process.env.NODE_ENV === "development" && supportsInlineEditing(activeSection) ? () => createLocalRecord(activeSection) : undefined}
             onCreateSetupRecord={process.env.NODE_ENV === "development" ? (group) => createLocalRecord("setup", group) : undefined}
             onEditSetupTool={process.env.NODE_ENV === "development" ? (record) => openRecord(record, "overview", undefined, undefined, undefined, { editSetupTool: true }) : undefined}
           />
@@ -1007,8 +1007,10 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
 
         <footer className="workspace-footer">
           <p>// FOOTER</p>
-          <span>All memories are fragments. We build, thus we are.</span>
-          <Terminal size={16} />
+          <FooterMotto ready={deskReady} />
+          <button className="waymark-trigger" type="button" aria-label="Waymarks: signs left by those who passed through" title="Waymarks" onClick={() => waymarks.open(window)}>
+            <svg viewBox="-3 -3 26 30" width="14" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M10 0L10 24M10 12L0 24M10 12L20 0M0 12L10 12" /></svg>
+          </button>
         </footer>
 
         <AnimatePresence>
@@ -1038,7 +1040,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
             shareable={publicReader && selectedRecord.section !== "system"}
             onEdit={process.env.NODE_ENV === "development" && selectedRecord.section !== "system" ? (content, file) => openLocalEditor(selectedRecord.id, content, file) : undefined}
             editorBusy={inlineBusy}
-            escapeBlocked={searchOpen || navOpen || Boolean(studioRecordId)}
+            escapeBlocked={searchOpen || navOpen}
             editor={process.env.NODE_ENV === "development" && editingInline ? (
               <LocalStudioEditor embedded inline initialRecordId={unsavedInline ? undefined : selectedRecord.id}
                 initialSection={supportsInlineEditing(selectedRecord.section) ? selectedRecord.section : undefined}
@@ -1102,33 +1104,19 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
           ) : null}
         </AnimatePresence>
       </section>
-      <AnimatePresence>
-        {studioRecordId ? (
-          <motion.div
-            className="local-studio-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Local archive record editor"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-          >
-            <LocalStudioEditor
-              embedded
-              initialRecordId={studioRecordId === "__new" ? undefined : studioRecordId}
-              initialSection={studioCreateSection ?? undefined}
-              initialSetupGroup={studioSetupGroup}
-              initialSteamGame={studioSteamGame}
-              records={archiveRecords.filter((record) => record.section !== "system")}
-              onExit={() => setStudioRecordId(null)}
-              onRecordsChange={applyStudioRecords}
-            />
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
     </main>
   );
+}
+
+// The footer line recalls itself once per page: letters fill in out of order after the boot.
+const footerMottoText = "All memories are fragments. We build, thus we are.";
+function FooterMotto({ ready }: { ready: boolean }) {
+  const [recalled, setRecalled] = useState(false);
+  useEffect(() => { if (!ready) return; const timer = window.setTimeout(() => setRecalled(true), 2600); return () => window.clearTimeout(timer); }, [ready]);
+  if (recalled) return <span className="footer-motto">{footerMottoText}</span>;
+  return <span className="footer-motto is-recalling"><span className="footer-motto-text">{footerMottoText}</span><span className="footer-motto-recall" aria-hidden="true">
+    {chromeClock.recallLetters(footerMottoText).map(({ char, delay }, index) => delay === null ? char : <span key={index} style={{ "--recall-delay": `${delay}ms` } as CSSProperties}>{char}</span>)}
+  </span></span>;
 }
 
 function LocalMemoryPrompt({ onAllow, onContinue }: { onAllow: () => void; onContinue: () => void }) {

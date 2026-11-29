@@ -354,11 +354,9 @@ for (const selector of ["system-notices-panel"]) {
 assert.ok(!/reclaim|shifting|5500/.test(source), "No obsolete handoff code");
 assert.ok(!/backdrop-filter|\bfilter:|transition:.*(?:width|grid)/.test(css));
 assert.match(css, /prefers-reduced-motion/);
-assert.match(css, /max-width: 1180px/);
 assert.match(css, /data-nav-wide\] > \.workspace[^}]+--sidebar-width: 0px/);
 assert.match(css, /workspace > \.section-page\s*\{[^}]+max-inline-size: var\(--dashboard-max-inline\)/);
 assert.ok(!css.includes("workspace:has(> .section-page)"));
-assert.match(css, /section-split-grid\s*\{[^}]+1180px/);
 assert.match(css, /archive-manager\s*\{[^}]+240px/);
 assert.match(css, /workspace > \.workspace-footer\s*\{[^}]+max-inline-size: var\(--dashboard-max-inline\)/);
 assert.ok(!css.includes("desktop-nav-shutter"));

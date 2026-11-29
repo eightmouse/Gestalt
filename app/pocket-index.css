@@ -52,7 +52,7 @@
     padding: calc(9px + var(--pocket-safe-top)) 12px 9px 16px;
     border-block-end: 1px solid var(--pocket-line);
   }
-  .pocket-brand { display: grid; align-content: center; gap: 3px; min-block-size: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: start; cursor: pointer; }
+  .pocket-brand { display: grid; align-content: center; gap: 3px; min-block-size: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: start; cursor: var(--cursor-link, pointer); }
   .pocket-brand:active { color: var(--pocket-signal); }
   .pocket-brand:focus-visible { box-shadow: inset 0 -2px 0 var(--pocket-signal); }
   .pocket-brand strong { font: 500 21px/1 var(--pocket-mono); }
@@ -95,7 +95,6 @@
   .pocket-directory .nav-mark[data-icon="archive"]::before { inset-block-start: 5px; }
   .pocket-directory .nav-mark[data-icon="archive"]::after { inset-block-start: 9px; }
   .pocket-directory :is(svg, .pocket-chevron, .nav-mark) { color: var(--pocket-muted); }
-  .pocket-chevron { font: 400 20px/1 var(--pocket-mono); }
   .pocket-directory strong, .pocket-dispatch strong { font-weight: 500; overflow-wrap: anywhere; }
   .pocket-dispatch { grid-template-columns: minmax(0, 1fr) 16px; min-block-size: 58px; margin-block-start: 18px; padding: 8px 10px; border-block-end: 0; border-inline-start: 2px solid var(--pocket-signal); background: var(--pocket-plate); }
   .pocket-dispatch > span:first-child { display: grid; gap: 4px; }
@@ -115,7 +114,7 @@
     background: transparent;
     color: inherit;
     text-align: start;
-    cursor: pointer;
+    cursor: var(--cursor-link, pointer);
   }
   .pocket-dispatch-row :is(time, svg) { color: var(--pocket-muted); }
   .pocket-dispatch-row time { font: 500 11px/1.35 var(--pocket-mono); }
@@ -125,12 +124,10 @@
 
   .workspace[data-pocket-section] .section-page { margin-block-start: 0; }
   .workspace[data-pocket-section] .section-page-readout { display: none; }
-  .workspace[data-pocket-section] .section-record-column .section-record-grid { grid-auto-rows: auto; }
   .workspace[data-pocket-section] .section-record { block-size: auto; min-block-size: 66px; padding: 10px 12px; grid-template-areas: "title" "date"; grid-template-rows: auto auto; row-gap: 5px; }
   .workspace[data-pocket-section] .section-record > span { display: none; }
   .workspace[data-pocket-section] .section-record > strong { font-size: 16px; overflow-wrap: anywhere; }
   .workspace[data-pocket-section] .section-record > i { padding-block-start: 0; }
-  .workspace[data-pocket-section] .section-record-column { block-size: auto; max-block-size: none; }
   .workspace[data-pocket-section] .section-record-grid { max-block-size: none; overflow: visible; }
 
   .workspace[data-pocket-section]:is([data-pocket-section="games"], [data-pocket-section="projects"]) > .pocket-context { display: none; }

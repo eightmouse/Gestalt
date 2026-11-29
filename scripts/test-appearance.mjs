@@ -155,7 +155,7 @@ for (const level of ["panel", "popover", "window"]) {
   assert.ok(variables.has(`--elevation-${level}`), "Day uses a shared depth hierarchy");
   assert.match(variables.get(`--elevation-${level}`), /-\d+px rgba/, "Negative spread keeps shadows from flooding neighbouring surfaces");
 }
-for (const [selector, level] of [[".studio-section-copy", "panel"], [".search-panel", "popover"], [".studio-notification-panel", "popover"], [".record-window", "window"], [".timeline-window", "window"], [".archive-folder-window", "window"], [".studio-record-copy", "window"]]) {
+for (const [selector, level] of [[".search-panel", "popover"], [".studio-notification-panel", "popover"], [".record-window", "window"], [".timeline-window", "window"], [".archive-folder-window", "window"]]) {
   assert.ok([...shadowRoles].some(([rule, value]) => rule.includes(selector) && value === `var(--elevation-${level})`), `${selector} must not inherit a broad Night shadow`);
 }
 assert.equal(shadowRoles.get(':root[data-appearance="day"] .workspace::before'), "none", "The scenery is not buried under the old inset vignette");
@@ -321,7 +321,6 @@ for (const pixel of [0, 64, 128, 192, 255]) {
     for (const role of ["--text", "--text-strong", "--reading-muted"]) assert.ok(contrast(night.get(role), surface) >= 4.5, `${role} retains modeled Night contrast over dark/bright scenery`);
   }
 }
-assert.ok(read("app/studio/studio.css").includes(':root:not([data-appearance="day"]) .studio-inspector :is('), "Night inspector labels share the reading role without affecting Day");
 for (const [name, tokens] of [["Night", night], ["Day", variables]]) {
   for (const role of ["--window-outline", "--window-bar-fill", "--window-bar-muted", "--window-bar-edge", "--window-bar-contact", "--record-focus-scrim", "--terminal-focus-scrim", "--control-top-light", "--control-press-fill", "--control-press-shadow"]) assert.ok(tokens.has(role), `${name} defines ${role}`);
   assert.ok(postcss.list.comma(tokens.get("--window-bar-contact")).every((shadow) => shadow.startsWith("inset ")), "Title-bar shading stays inside its box, with no outward overhang");

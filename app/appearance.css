@@ -64,10 +64,8 @@
 :root[data-appearance="day"] .archive-shell { background: linear-gradient(180deg, transparent, rgba(70, 86, 73, 0.08)); }
 /* Keep nearby panels close to the surface; reserve a wider lift for windows. */
 :root[data-appearance="day"] .workspace::before { box-shadow: none; }
-:root[data-appearance="day"] :is(.studio-panel, .studio-nav-copy, .studio-section-copy) { box-shadow: var(--elevation-panel); }
 :root[data-appearance="day"] :is(.search-panel, .command-panel, .latin-tooltip > span, .studio-notification-panel) { box-shadow: var(--elevation-popover); }
 :root[data-appearance="day"] :is(.record-window, .timeline-window, .roadmap-note, .os-behaviour-frame, .archive-folder-window, .archive-nav-panel, .update-history-window, .studio-record-copy, .static-data-error, .local-memory-consent > div) { box-shadow: var(--elevation-window); }
-:root[data-appearance="day"] .studio-panel :is(.studio-nav-copy, .studio-section-copy) { box-shadow: none; }
 /* Reuse existing borders: no extra frame, changing dimensions or stacked shadow. */
 :root[data-appearance="day"] :is(.section-record-column, .setup-group, .studio-panel, .studio-nav-copy, .studio-section-copy) {
   border-block-start-color: var(--surface-edge-light);
@@ -115,7 +113,6 @@
 /* Media viewers and labels laid directly on photographs keep their dark backing. */
 :root[data-appearance="day"] :is(.note-image-lightbox, .setup-inspection-photo span, .setup-tile--peripherals i) { --text: #d8d2bf; --text-strong: #ece6d3; --muted: #b7b2a4; }
 :root[data-appearance="day"] .note-image-lightbox { background: rgba(18, 24, 20, 0.88); }
-:root[data-appearance="day"] :is(.studio-header-button, .studio-thumbnail-button, .studio-editable-input) { background: rgba(221, 224, 217, 0.88); }
 :root[data-appearance="day"] .studio-danger-action { background: #e3cdc7; }
 :root[data-appearance="day"] .studio-danger-action:hover { background: #ddbeb7; }
 :root[data-appearance="day"] .seasonal-decoration img:not(.seasonal-glow) { filter: brightness(0.65); }

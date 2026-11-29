@@ -11,6 +11,8 @@ declare const noteInline: {
   safeNoteHref(value: unknown): string | null;
   tokenizeNoteInline(value: string): NoteInlineToken[];
   validNoteId(id: unknown): id is string;
+  isVideoSource(source: unknown): boolean;
+  videoAutoplay(host?: { matchMedia?: (query: string) => MediaQueryList }): boolean;
   noteHeading(line: string, fallback?: string): Pick<ArchiveNote, "id" | "title"> | null;
   parseNotes(body: string): ArchiveNote[];
   addNoteIds(body: string, createId: () => string): string;

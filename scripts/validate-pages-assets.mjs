@@ -95,7 +95,7 @@ export async function validatePagesAssets(destination) {
   if (preloads.some((link) => /\/archive-(?:banner\.png|backdrop(?:-day)?\.webp)$/.test(new URL(link.href, base).pathname))) {
     throw new Error("Only the active appearance may preload the backdrop.");
   }
-  if (!preloads.some((link) => link.href === "public/images/eightmouse-avatar.png")) throw new Error("The local welcome portrait preload is missing.");
+  if (!preloads.some((link) => link.href === "public/images/eightmouse-avatar.webp")) throw new Error("The local welcome portrait preload is missing.");
   for (const link of preloads) await asset(link.href);
   for (const icon of ["prev", "next", "index"]) await asset(`public/images/ui/notebook-${icon}.svg`);
   for (let month = 0; month < 12; month++) {

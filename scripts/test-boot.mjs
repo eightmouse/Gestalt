@@ -183,15 +183,13 @@ for (const source of [reactScreen, staticSource]) {
   assert.ok(source.includes("// SESSION READY"));
   assert.ok(source.includes("Opening the archive"));
 }
-assert.match(reactScreen, /src="\/images\/eightmouse-avatar.png" width="120" height="120" alt=""/);
-assert.match(staticSource, /src="public\/images\/eightmouse-avatar.png" width="120" height="120" alt=""/);
-const avatar = readFileSync(new URL("../public/images/eightmouse-avatar.png", import.meta.url));
-assert.equal(avatar.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "The local avatar is a PNG, not a downloaded error page");
-assert.equal(avatar.readUInt32BE(16), 256);
-assert.equal(avatar.readUInt32BE(20), 256);
-assert.ok(avatar.length < 128 * 1024, "The profile image stays small");
-assert.match(read("index.html"), /rel="preload" as="image" href="public\/images\/eightmouse-avatar.png"/);
-assert.match(read("app/layout.tsx"), /rel="preload" as="image" href="\/images\/eightmouse-avatar.png"/);
+assert.match(reactScreen, /src="\/images\/eightmouse-avatar.webp" width="120" height="120" alt=""/);
+assert.match(staticSource, /src="public\/images\/eightmouse-avatar.webp" width="120" height="120" alt=""/);
+const avatar = readFileSync(new URL("../public/images/eightmouse-avatar.webp", import.meta.url));
+assert.equal(avatar.subarray(0, 4).toString("ascii") + avatar.subarray(8, 12).toString("ascii"), "RIFFWEBP", "The local avatar is a WebP image, not a downloaded error page");
+assert.ok(avatar.length < 32 * 1024, "The profile image stays small");
+assert.match(read("index.html"), /rel="preload" as="image" href="public\/images\/eightmouse-avatar.webp"/);
+assert.match(read("app/layout.tsx"), /rel="preload" as="image" href="\/images\/eightmouse-avatar.webp"/);
 assert.match(read("app/layout.tsx"), /data-backdrop-night="\/images\/archive-backdrop\.webp" data-backdrop-day="\/images\/archive-backdrop-day\.webp"/);
 assert.match(css, /--archive-image: url\("\/images\/archive-backdrop\.webp"\)/, "The launcher preload matches its rendered backdrop");
 assert.match(css, /--archive-day-image: url\("\/images\/archive-backdrop-day\.webp"\)/, "Day has its own launcher backdrop");
@@ -208,7 +206,7 @@ const dayBackdrop = readFileSync(new URL("../public/images/archive-backdrop-day.
 assert.equal(dayBackdrop.toString("ascii", 0, 4) + dayBackdrop.toString("ascii", 8, 12), "RIFFWEBP");
 assert.ok(!dayBackdrop.equals(backdrop) && dayBackdrop.length < 300 * 1024, "The alternate backdrop stays distinct and sized for startup");
 assert.ok(read("lib/publish-paths.mjs").includes('"public/images/archive-backdrop-day.webp"'));
-assert.ok(read("lib/publish-paths.mjs").includes('"public/images/eightmouse-avatar.png"'), "Content-only publishing cannot omit a changed profile asset");
+assert.ok(read("lib/publish-paths.mjs").includes('"public/images/eightmouse-avatar.webp"'), "Content-only publishing cannot omit a changed profile asset");
 assert.match(reactSource, /if \(!bootComplete \|\| localMemory === "prompt"/);
 assert.match(staticSource, /if \(!state.bootDismissed \|\| state.localMemory === "prompt"\) return;/);
 assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.boot-screen \{\s*display: none;/, "Reduced Motion skips the whole power-on");
@@ -245,7 +243,7 @@ assert.equal(behaviour.bootReadiness({ steam: "offline" }).at(-1).value, "Offlin
 assert.match(staticSource, /const readiness = document\.querySelector\("\.boot-readiness"\);\s*if \(readiness\) readiness\.innerHTML = bootReadinessLines\(\);/, "The Steam line updates in place when the snapshot lands during boot");
 assert.match(reactSource, /steam: steamReady \? \(steamSnapshot \? "ready" : "offline"\) : "reading"/);
 for (const source of [reactScreen, staticSource]) assert.ok(source.includes("boot-tube"), "Both readers render the tube");
-const sessionMarkup = (markup) => markup.slice(markup.indexOf('<div class="boot-session">'), markup.indexOf("</div>", markup.indexOf('<div class="boot-session">')) + 6).replace(/\s+</g, "<").replaceAll('src="public/images/eightmouse-avatar.png"', 'src="/images/eightmouse-avatar.png"').replaceAll("/>", ">");
+const sessionMarkup = (markup) => markup.slice(markup.indexOf('<div class="boot-session">'), markup.indexOf("</div>", markup.indexOf('<div class="boot-session">')) + 6).replace(/\s+</g, "<").replaceAll('src="public/images/eightmouse-avatar.webp"', 'src="/images/eightmouse-avatar.webp"').replaceAll("/>", ">");
 assert.equal(sessionMarkup(reactMarkup), sessionMarkup(staticSource), "Both readers render the same welcome with their own public asset paths");
 assert.ok(reactMarkup.includes('<span class="boot-session-user">Eightmouse</span>'), "The operator name has no cipher layer");
 assert.doesNotMatch(css, /boot-user-(?:cipher|readable|jitter|duration)|data-boot-interference/);

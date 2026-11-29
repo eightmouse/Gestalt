@@ -8,10 +8,11 @@ const postcss = createRequire(require.resolve("next/package.json"))("postcss");
 const css = read("app/globals.css"), navigation = read("app/desktop-navigation.css");
 const sheet = postcss.parse(css), navSheet = postcss.parse(navigation);
 const declarations = (rule) => Object.fromEntries(rule.nodes.filter((node) => node.type === "decl").map((node) => [node.prop, node.value]));
+// Top-level rules for one selector, merged in file order: later declarations win, as in the cascade.
 const rule = (selector) => {
-  const found = sheet.nodes.find((node) => node.selector?.replace(/\s+/g, " ") === selector.replace(/\s+/g, " "));
-  assert.ok(found, selector);
-  return declarations(found);
+  const found = sheet.nodes.filter((node) => node.selector?.replace(/\s+/g, " ") === selector.replace(/\s+/g, " "));
+  assert.ok(found.length, selector);
+  return Object.assign({}, ...found.map(declarations));
 };
 const pointsFor = (name) => {
   const frames = sheet.nodes.find((node) => node.name === "keyframes" && node.params === name);
@@ -49,14 +50,9 @@ titleFrames.walkDecls((decl) => assert.notEqual(decl.prop, "clip-path", "Title b
 const plate = rule(".dashboard-panel");
 assert.equal(plate["border-block-start-color"], "var(--dashboard-plate-rim)");
 assert.match(plate["box-shadow"], /-4px var\(--dashboard-plate-contact\), inset/);
-const plateMotion = sheet.nodes.find((node) => node.name === "media" && node.params.includes("(pointer: fine)") && node.nodes.some((rule) => rule.selector === ".dashboard-grid > .dashboard-panel"));
-assert.ok(plateMotion.params.includes("(prefers-reduced-motion: no-preference)"));
-const seated = declarations(plateMotion.nodes.find((rule) => rule.selector === ".dashboard-grid > .dashboard-panel"));
-const hovered = declarations(plateMotion.nodes.find((rule) => rule.selector.endsWith(".dashboard-panel[data-plate-hover]")));
-assert.equal(seated.transform, "translate(var(--plate-shift-x, 0px), var(--plate-shift-y, 0px))", "The entire plate slides without perspective, rotation or scaling the text");
-assert.match(seated.transition, /^transform 420ms /, "The neutral pose retains an eased return");
-assert.equal(hovered.transform, undefined, "Changing pose only changes the transform's inputs");
-assert.equal(hovered["transition-duration"], "220ms");
+// Plates are still under the pointer (2.0): no shift, no hover dressing.
+assert.ok(!/\.dashboard-panel(\[data-plate-hover\]|:hover)/.test(css), "Dashboard plates have no hover state");
+assert.ok(!css.includes("--plate-shift-x"), "The plate shift is gone");
 for (const selector of [".active-projects-panel", ".activity-panel", ".memory-panel", ".weather-panel", ".latest-log-panel"]) {
   const face = rule(selector);
   assert.ok(face["--dashboard-plate-grain"], `${selector} defines its own face texture`);
@@ -113,7 +109,6 @@ const ambientPause = sheet.nodes.find((node) => node.selector?.includes("[data-n
 assert.ok(ambientPause.nodes.some((node) => node.prop === "animation-play-state" && node.important), "Explicit ambient pause wins against more-specific animation shorthands such as NEW overlays");
 assert.ok(!/\[data-(nav|search)-open\]/.test(ambientPause.selector), "Neither Terminal nor the command palette freezes Dashboard animations");
 assert.ok(!navSheet.nodes.some((node) => node.selector?.includes("[data-nav-open]") && declarations(node)["animation-play-state"] === "paused"), "The Terminal stylesheet leaves legacy Memory State and seasonal ambient effects running");
-assert.ok(plateMotion.nodes.some((node) => node.selector?.includes("[data-nav-open]") && node.selector.endsWith("[data-plate-hover]")), "The interactive plate response stays guarded while the workspace is inert");
 assert.ok(sheet.nodes.some((node) => node.name === "media" && node.params === "(max-width: 760px)" && node.nodes.some((child) => child.selector?.includes(".active-projects-panel .record-list button::after") && declarations(child).animation === "none")), "Mobile still has no travelling project light");
 const frozen = rule(':is(.record-window, .desktop-nav-terminal)[data-record-retracting] *,\n:is(.record-window, .desktop-nav-terminal)[data-record-retracting]::before,\n:is(.record-window, .desktop-nav-terminal)[data-record-retracting]::after,\n:is(.record-window, .desktop-nav-terminal)[data-record-retracting] *::before,\n:is(.record-window, .desktop-nav-terminal)[data-record-retracting] *::after');
 assert.equal(frozen["animation-play-state"], "paused", "Exits retain the current construction frame, not animation:none jumps");
@@ -136,11 +131,11 @@ assert.ok(unfold.toString().includes("scaleY(0.02)") && !unfold.toString().inclu
 const track = rule(".latest-log-signal"), light = rule(".latest-log-signal::before");
 assert.equal(track.position, "absolute");
 assert.equal(track.inset, "0", "Percentage translation follows the whole rail and excerpt, not the marker");
-assert.equal(light["inline-size"], "2px");
+assert.equal(light["inline-size"], "1px", "The marker is a hairline");
 assert.equal(track.animation, "dashboard-log-tick 48s linear -2.1s infinite");
 assert.equal(light["block-size"], "var(--dashboard-log-tick-size)");
 assert.equal(light["inset-block-start"], "calc(-1 * var(--dashboard-log-tick-size))", "Leading edge meets the rail at both ends");
-assert.match(light.background, /2px 2px no-repeat,[\s\S]*1px calc\(100% - 2px\) no-repeat/, "A short reader head tracks the exact rail width");
+assert.match(light.background, /^linear-gradient\(180deg, transparent, rgba\(var\(--tone-accent/, "The marker is a soft accent line fading in from above");
 assert.equal(light["box-shadow"], undefined);
 const readerBand = rule(".latest-log-signal::after");
 assert.equal(readerBand["inset-block-start"], light["inset-block-start"]);

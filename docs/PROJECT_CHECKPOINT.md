@@ -615,7 +615,7 @@ Studio uploads go under `public/media/records/`. Eligible large raster note imag
 ### Save, Review, Publish
 
 1. Launch with the local `Gestalt` shortcut or `Gestalt.cmd`. The launcher looks for an existing Gestalt server on ports 3000-3010, otherwise starts one on loopback and opens the archive. It performs no dependency install or publish. Closing its console is intended to stop its server tree; browser-tab closure is not the shutdown signal. The machine-specific shortcut is ignored by Git.
-2. Edit through the archive's local gear/+ controls or `/studio`. Drafts persist in browser local storage, including while moving between records. Drafts are not saved MDX and are not publishable until saved.
+2. Edit through the archive's local gear/+ controls (the standalone `/studio` page was retired in 2.0). Drafts persist in browser local storage, including while moving between records. Drafts are not saved MDX and are not publishable until saved.
 3. `Save Record` calls `/api/studio/entry`, writes/renames the local MDX record, regenerates static data, and updates the local archive preview. Deletion also regenerates static data. Several records can be saved before publishing.
 4. Change review uses `/api/studio/changes` to inspect saved Git changes. The notification/review panel can review pending records/media and publish them together. `/api/studio/media` handles uploads.
 5. `/api/studio/publish` runs `scripts/publish-site.mjs`. It can sync Steam if configured, exports data, refreshes the static cache tokens, validates, scans for obvious private material, commits scoped paths, synchronizes the remote branch, and pushes. GitHub Pages deployment happens afterward; a successful push does not mean deployment has finished.

@@ -25,7 +25,7 @@ function compile(source, globals = {}) {
   return context;
 }
 const common = ["getRecordContents", "recordMediaSources", "hasRecordAttachments", "contentOrdinal"];
-const react = compile(`${functions("components/archive/record-utils.ts", ["metaText", "decodeTextBlock"])}\n${functions("components/archive/record-content.tsx", [...common, "getTextList", "SampleGrid", "AttachmentGrid", "RecordContentPanel", "RecordOverviewPage"])}\nexports.samples = SampleGrid; exports.attachments = AttachmentGrid; exports.overview = RecordOverviewPage;`);
+const react = compile(`${functions("components/archive/record-utils.ts", ["metaText", "decodeTextBlock"])}\n${functions("components/archive/record-content.tsx", [...common, "getTextList", "SampleGrid", "AttachmentGrid", "RecordContentPanel", "RecordOverviewPage", "InlineVideo"])}\nexports.samples = SampleGrid; exports.attachments = AttachmentGrid; exports.overview = RecordOverviewPage;`, { noteInline: require("../public/note-inline.js") });
 const staticContext = compile(functions("static-app.js", [...common, "textList", "textBlock", "escapeHtml", "normalizeContentKey", "renderSamplePage", "renderMediaPage", "renderTechnicalPage", "renderOverviewPage"]), { state: { activeContent: "overview" } });
 const base = { id: "fixture", title: "Fixture", section: "projects", banner: "/media/header.png", body: "", meta: {} };
 const staticRecord = (record) => ({ ...record, ...record.meta });

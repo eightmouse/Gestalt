@@ -12,7 +12,6 @@
     const sync = () => doc.documentElement.toggleAttribute("data-archive-hidden", doc.hidden);
     sync();
     doc.addEventListener("visibilitychange", sync);
-    if (doc.defaultView?.matchMedia) bindDashboardHover(doc, doc.defaultView);
     if (doc.defaultView?.ResizeObserver && doc.defaultView.MutationObserver && doc.body) {
       bindScreenLight(doc, doc.defaultView);
       bindBenchScreens(doc);
@@ -160,84 +159,6 @@
     doc.addEventListener("load", (event) => { if (event.target?.closest?.(screen)) schedule(); }, true);
     doc.addEventListener("gestalt:navigation-layout", schedule);
     schedule();
-  }
-
-  function bindDashboardHover(doc, host) {
-    const input = host.matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
-    let plate, shell, bounds, point, signature = null, frame = null;
-    const paused = () => !input.matches || doc.hidden || !plate?.isConnected || shell?.matches(covered);
-    const invalidate = () => { bounds = null; };
-    const inSeat = (x, y) => bounds && x >= bounds.left && x <= bounds.left + bounds.width && y >= bounds.top && y <= bounds.top + bounds.height;
-    const clear = () => {
-      if (frame !== null) host.cancelAnimationFrame(frame);
-      frame = null;
-      plate?.removeEventListener("pointerleave", leave);
-      plate?.removeAttribute("data-plate-hover");
-      plate = shell = bounds = point = signature = null;
-    };
-    function leave(event) {
-      if (!event?.relatedTarget || !inSeat(event.clientX, event.clientY)) clear();
-    }
-    function travelRoom(offset, size, limit, cap) {
-      const after = Math.max(0, limit - offset - size - 1);
-      const before = Math.max(0, offset - 1);
-      // Keep the usual direction unless a grid edge makes the opposite direction safer.
-      return after >= cap || after >= before ? Math.min(after, cap) : -Math.min(before, cap);
-    }
-    function measureSeat() {
-      const grid = plate.offsetParent;
-      if (!grid) return null;
-      const { left, top } = grid.getBoundingClientRect();
-      // Read the fixed layout offsets, not the moving plate's painted rectangle.
-      const x = plate.offsetLeft - grid.scrollLeft, y = plate.offsetTop - grid.scrollTop;
-      const width = plate.offsetWidth, height = plate.offsetHeight;
-      return {
-        left: left + grid.clientLeft + x,
-        top: top + grid.clientTop + y,
-        width,
-        height,
-        roomX: travelRoom(x, width, grid.clientWidth, 2),
-        roomY: travelRoom(y, height, grid.clientHeight, 3)
-      };
-    }
-    function move(event) {
-      if (paused()) return clear();
-      point = { x: event.clientX, y: event.clientY };
-      if (frame !== null) return;
-      frame = host.requestAnimationFrame(() => {
-        frame = null;
-        if (paused()) return clear();
-        bounds ??= measureSeat();
-        if (!bounds?.width || !bounds.height || !inSeat(point.x, point.y)) return clear();
-        const x = Math.sign(bounds.roomX) * Math.min(Math.abs(bounds.roomX), Math.round(2 * (point.x - bounds.left) / bounds.width));
-        const y = Math.sign(bounds.roomY) * Math.min(Math.abs(bounds.roomY), 1 + Math.round(2 * (point.y - bounds.top) / bounds.height));
-        const next = `${x},${y}`;
-        if (next === signature) return;
-        plate.style.setProperty("--plate-hover-x", `${x}px`);
-        plate.style.setProperty("--plate-hover-y", `${y}px`);
-        if (signature === null) plate.setAttribute("data-plate-hover", "");
-        signature = next;
-      });
-    }
-    doc.addEventListener("pointermove", (event) => {
-      if (!input.matches || event.pointerType !== "mouse" || doc.hidden) return;
-      if (plate && (inSeat(event.clientX, event.clientY) || (!bounds && plate.contains(event.target)))) return move(event);
-      const next = event.target?.closest?.(".dashboard-grid > .dashboard-panel");
-      if (plate && next === plate) return clear();
-      if (plate) clear();
-      if (!next) return;
-      plate = next;
-      shell = next.closest(".archive-shell");
-      if (paused()) return clear();
-      plate.addEventListener("pointerleave", leave);
-      move(event);
-    }, { passive: true });
-    host.addEventListener("resize", invalidate, { passive: true });
-    host.addEventListener("blur", clear);
-    doc.addEventListener("scroll", invalidate, { capture: true, passive: true });
-    doc.addEventListener("gestalt:navigation-layout", invalidate);
-    doc.addEventListener("visibilitychange", clear);
-    input.addEventListener("change", clear);
   }
 
   function watchMemory(node, host = globalThis.window) {

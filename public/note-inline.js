@@ -168,5 +168,13 @@
     return index >= 0 && !notes.slice(index + 1).some((note) => note.id === id) ? index : -1;
   }
 
-  return { safeNoteHref, tokenizeNoteInline, validNoteId, noteHeading, parseNotes, addNoteIds, noteIndexById };
+  // Videos (mp4/webm) sit wherever pictures do. They play muted on a loop like a GIF; with Reduced
+  // Motion they wait, with controls, until someone presses play.
+  function isVideoSource(source) {
+    return /\.(mp4|webm)(?:[?#].*)?$/i.test(String(source || "").trim());
+  }
+  function videoAutoplay(host = globalThis) {
+    try { return !host.matchMedia?.("(prefers-reduced-motion: reduce)").matches; } catch { return true; }
+  }
+  return { isVideoSource, videoAutoplay, safeNoteHref, tokenizeNoteInline, validNoteId, noteHeading, parseNotes, addNoteIds, noteIndexById };
 });

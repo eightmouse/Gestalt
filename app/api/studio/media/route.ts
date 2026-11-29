@@ -3,6 +3,7 @@ import path from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
 import { isLocalStudioRequest, sanitizeFilename, slugify } from "@/lib/studio";
 import { verifiedMediaExtension } from "@/lib/studio-media";
+import { stripImageMetadata } from "@/lib/media-metadata.mjs";
 import { beginStudioOperation } from "@/lib/studio-operation";
 
 const maxBytes = 12 * 1024 * 1024;
@@ -54,15 +55,15 @@ export async function POST(request: NextRequest) {
     const filePath = path.join(publicDir, filename);
 
     await mkdir(publicDir, { recursive: true });
-    await writeFile(filePath, bytes);
+    // Photos lose camera, time, place and software metadata before they reach the repo.
+    await writeFile(filePath, stripImageMetadata(bytes, extension).bytes);
 
     const publicPath = `/media/records/${recordId}/${filename}`;
 
     return NextResponse.json({
       path: publicPath,
-      markdown: file.type.startsWith("image/")
-        ? `![](${publicPath})`
-        : `<video src="${publicPath}" controls></video>`
+      // Pictures and videos are written the same way; both readers play mp4/webm inline.
+      markdown: `![](${publicPath})`
     });
   } finally {
     release();

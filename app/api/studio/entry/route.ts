@@ -1,6 +1,7 @@
 import { access, mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { validImageSource, validLocalMedia } from "@/lib/media-paths";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   escapeFrontmatter,
@@ -107,6 +108,12 @@ async function saveEntry(request: NextRequest) {
 
   if (started && !/^\d{4}-\d{2}-\d{2}$/.test(started)) {
     return NextResponse.json({ error: "Started date must use YYYY-MM-DD." }, { status: 400 });
+  }
+
+  for (const field of ["banner", "headerImage", "iconImage"] as const) {
+    if (clean(payload[field]) && !validImageSource(clean(payload[field]))) {
+      return NextResponse.json({ error: `${field === "banner" ? "Cover" : field === "headerImage" ? "Header" : "Icon"} image must be a file under /media/ or /images/, or a Steam image.` }, { status: 400 });
+    }
   }
 
   const progress = clampNumber(payload.progress, 0, 100, 0);
@@ -310,7 +317,7 @@ function normalizeMediaList(value: unknown): string[] {
   return [...new Set(
     list
       .map((item) => item.trim())
-      .filter((item) => item.startsWith("/media/") || item.startsWith("/images/") || item.startsWith("public/media/") || item.startsWith("public/images/"))
+      .filter((item) => validLocalMedia(item.replace(/^public\//, "/")))
   )];
 }
 

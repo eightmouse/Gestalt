@@ -211,6 +211,7 @@ function syncDesktopNavigation() {
     remember: state.localMemory === "granted"
   });
   firstTour?.maybeStart(ready && !busy && !state.searchOpen);
+  if (ready && !footerRecallTimer) footerRecallTimer = window.setTimeout(() => { footerRecalled = true; }, 2600);
 }
 
 function changeDesktopNavigationMode(value) {
@@ -257,6 +258,8 @@ const state = {
   recordAccessPlayed: false,
   entryAccessMode: readEntryAccessMode(),
   seasonalMode: window.GestaltSeasonal?.readMode() || "auto",
+  sectionTransition: window.GestaltSectionMotion?.readTransition() || "slide",
+  cursorMode: window.GestaltOsBehaviour?.readCursor() || "gestalt",
   desktopNavigationMode: window.GestaltDesktopNavigation?.readMode() || "terminal",
   startupMode: window.GestaltOsBehaviour?.readStartupMode() || "full",
   pocketBootMode: pocket?.readBootMode() || "once",
@@ -735,6 +738,26 @@ function formatClock() {
   }).format(now);
 }
 
+// The projected clock: time, a date line and a sweep that crosses once a minute.
+function holoClock(date = new Date()) {
+  const clock = window.GestaltChromeClock;
+  if (!clock) return `<span data-time-clock>${formatClock()}</span>`;
+  return `<div class="holo-clock" style="--holo-second: ${clock.secondsDelay(date)}">
+            <span class="holo-time" data-holo-time>${clock.timeText(date)}</span>
+            <span class="holo-date" data-holo-date>${clock.dateLine(date)}</span>
+            <span class="holo-sweep" aria-hidden="true"></span>
+          </div>`;
+}
+
+// The footer line recalls itself once, after the boot: letters fill in out of order.
+let footerRecalled = false, footerRecallTimer = 0;
+function footerMotto() {
+  const text = "All memories are fragments. We build, thus we are.";
+  const letters = window.GestaltChromeClock?.recallLetters(text);
+  if (footerRecalled || !letters) return `<span class="footer-motto">${escapeHtml(text)}</span>`;
+  return `<span class="footer-motto is-recalling"><span class="footer-motto-text">${escapeHtml(text)}</span><span class="footer-motto-recall" aria-hidden="true">${letters.map(({ char, delay }) => delay === null ? escapeHtml(char) : `<span style="--recall-delay: ${delay}ms">${escapeHtml(char)}</span>`).join("")}</span></span>`;
+}
+
 function formatDate() {
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
@@ -1159,6 +1182,13 @@ function markdownBody(body) {
     if (imageMatch) {
       const media = parseNoteMediaOptions(imageMatch[1]);
       const expandedSrc = media.full || imageMatch[2];
+      if (globalThis.GestaltNoteInline?.isVideoSource?.(imageMatch[2])) {
+        output.push(`<figure class="${noteMediaClassName(media)} note-media--video" ${key}>
+        ${staticVideo(imageMatch[2], media.caption)}
+        ${media.caption ? `<figcaption>${escapeHtml(media.caption)}</figcaption>` : ""}
+      </figure>`);
+        continue;
+      }
       output.push(`<figure class="${noteMediaClassName(media)}" ${key}>
         <button class="note-media-button" type="button" data-expand-image="${escapeHtml(expandedSrc)}" data-expand-alt="${escapeHtml(media.caption)}">
           <img src="${escapeHtml(imageMatch[2])}" alt="${escapeHtml(media.caption)}" decoding="async" loading="lazy" />
@@ -1219,6 +1249,13 @@ function isNoteMediaToken(value) {
   const normalized = value.toLowerCase();
 
   return normalized.startsWith("full=") || ["wide", "banner", "small", "left", "right", "center", "top", "bottom", "crop", "contain", "no-caption"].includes(normalized);
+}
+
+// A video in a note, a sample or on the project screen: muted, looping and inline like a GIF, with
+// controls when it can't play by itself (Reduced Motion) or when asked for.
+function staticVideo(source, label = "", { controls = false, className = "" } = {}) {
+  const autoplay = globalThis.GestaltNoteInline?.videoAutoplay?.(globalThis) !== false;
+  return `<video${className ? ` class="${className}"` : ""} src="${escapeHtml(source)}" muted loop playsinline preload="metadata"${autoplay && !controls ? " autoplay" : ""}${controls || !autoplay ? " controls" : ""}${label ? ` aria-label="${escapeHtml(label)}"` : ' aria-hidden="true"'}></video>`;
 }
 
 function noteMediaClassName(media) {
@@ -1301,6 +1338,13 @@ function renderSamplePage(record) {
       ${mediaSources
         .map((mediaSource, index) => {
           const slot = index + 1;
+          if (globalThis.GestaltNoteInline?.isVideoSource?.(mediaSource)) {
+            return `<div class="sample-terminal sample-terminal--video">
+            <span>MEDIA_${String(slot).padStart(2, "0")}</span>
+            <div class="sample-frame">${staticVideo(mediaSource, `${record.title} sample ${slot}`, { controls: true })}</div>
+            <i>Sample ${String(slot).padStart(2, "0")}</i>
+          </div>`;
+          }
 
           return `<button class="sample-terminal" type="button" data-expand-image="${escapeHtml(mediaSource)}" data-expand-alt="${escapeHtml(`${record.title} sample ${slot}`)}">
             <span>MEDIA_${String(slot).padStart(2, "0")}</span>
@@ -2270,7 +2314,7 @@ function renderProjectStage({ record, brief, progress, stops, more, nextStop }, 
         <p>No notes filed yet.</p>
       </section>`}
       <figure class="project-screen"${bench.screen ? " data-lit" : " data-empty"}>
-        <div class="project-screen-glass">${bench.screen ? `<img src="${escapeHtml(bench.screen)}" alt="" decoding="async" loading="lazy" /><img class="screen-bloom" src="${escapeHtml(bench.screen)}" alt="" aria-hidden="true" decoding="async" loading="lazy" />` : '<span class="project-screen-empty">No sample filed</span>'}</div>
+        <div class="project-screen-glass">${bench.screen ? globalThis.GestaltNoteInline?.isVideoSource?.(bench.screen) ? staticVideo(bench.screen) : `<img src="${escapeHtml(bench.screen)}" alt="" decoding="async" loading="lazy" /><img class="screen-bloom" src="${escapeHtml(bench.screen)}" alt="" aria-hidden="true" decoding="async" loading="lazy" />` : '<span class="project-screen-empty">No sample filed</span>'}</div>
         <figcaption><span class="project-bench-label">Build sheet</span>${bench.stack.length ? `${escapeHtml(bench.stack.join(" · "))}${bench.moreStack ? ` · +${bench.moreStack}` : ""}` : "Not filed yet"}</figcaption>
       </figure>
     </div>` : "";
@@ -3353,7 +3397,7 @@ function syncOsBehaviourDialog() {
     return;
   }
   osBehaviourController ??= api.createController();
-  osBehaviourController.open({ entry: state.entryAccessMode, startup: state.startupMode, pocketBoot: state.pocketBootMode, seasonal: state.seasonalMode, navigation: state.desktopNavigationMode, appearance: window.GestaltAppearance?.getMode() || "night", memory: state.memoryMode }, {
+  osBehaviourController.open({ entry: state.entryAccessMode, startup: state.startupMode, pocketBoot: state.pocketBootMode, seasonal: state.seasonalMode, navigation: state.desktopNavigationMode, appearance: window.GestaltAppearance?.getMode() || "night", memory: state.memoryMode, transition: state.sectionTransition, cursor: state.cursorMode }, {
     onClose() {
       state.osBehaviourOpen = false;
       syncOsBehaviourDialog();
@@ -3372,6 +3416,14 @@ function syncOsBehaviourDialog() {
       if (key === "seasonal") changeSeasonalMode(value);
       if (key === "navigation") changeDesktopNavigationMode(value);
       if (key === "memory") changeMemoryMode(value);
+      if (key === "cursor") {
+        state.cursorMode = api.applyCursor(value);
+        if (state.localMemory === "granted") api.saveCursor(state.cursorMode);
+      }
+      if (key === "transition" && window.GestaltSectionMotion) {
+        state.sectionTransition = window.GestaltSectionMotion.normalizeTransition(value);
+        if (state.localMemory === "granted") window.GestaltSectionMotion.saveTransition(state.sectionTransition);
+      }
       if (key === "startup") {
         if (!api.saveStartupMode(value)) return false;
         state.startupMode = api.normalizeStartupMode(value);
@@ -3970,7 +4022,7 @@ function workspaceHeading() {
   const headline = dashboard ? greeting() : sectionRegistryLabels[section.id] || section.label;
   const resolving = state.headlineAnimating || !state.bootDismissed;
   return `<div class="masthead-title">
-    <h1 class="headline-decode-text${resolving ? " is-resolving" : ""}" aria-label="${escapeHtml(headline)}"><span>${renderCipherLetters(headline)}</span><span class="cursor headline-cursor${resolving ? " is-delayed" : ""}" aria-hidden="true">_</span></h1>
+    <h1 class="headline-decode-text${dashboard ? " is-signal-lock" : ""}${resolving ? " is-resolving" : ""}" aria-label="${escapeHtml(headline)}"><span>${renderCipherLetters(headline)}</span><span class="cursor headline-cursor${resolving ? " is-delayed" : ""}" aria-hidden="true">_</span></h1>
     ${dashboard ? `<p class="subtle">${dashboardSubtext()}</p>` : '<div class="masthead-readout" data-masthead-readout></div>'}
   </div>`;
 }
@@ -4010,9 +4062,11 @@ function syncSection() {
 
   const previousFocus = document.activeElement;
   const previousSection = workspace.dataset.pocketSection;
+  const playSweep = previousSection && previousSection !== state.activeSection ? window.GestaltSectionMotion?.prepareSectionTransition?.(workspace, { mode: state.sectionTransition, from: previousSection, to: state.activeSection }) : null;
   workspace.dataset.pocketSection = state.activeSection;
   heading.outerHTML = workspaceHeading();
   content.outerHTML = workspaceContent();
+  playSweep?.();
   syncInstrumentShelf(previousSection !== state.activeSection);
   syncMasthead();
   removeReadingWindows(workspace);
@@ -4094,7 +4148,7 @@ function render() {
       </div>
       <div class="boot-session">
         <span class="boot-session-label">// SESSION READY</span>
-        <img class="boot-session-mark" src="public/images/eightmouse-avatar.png" width="120" height="120" alt="" decoding="async">
+        <img class="boot-session-mark" src="public/images/eightmouse-avatar.webp" width="120" height="120" alt="" decoding="async">
         <span class="boot-session-user">Eightmouse</span>
         <span class="boot-session-detail">Opening the archive</span>
       </div>
@@ -4113,10 +4167,7 @@ function render() {
         ${mastheadCounter()}
         <div class="masthead-actions" data-masthead-actions></div>
         <div class="time-block" aria-label="Local time">
-          <span>◷</span>
-          <span data-time-clock>${formatClock()}</span>
-          <span class="dot">.</span>
-          <span data-time-date>${formatDate()}</span>
+          ${holoClock()}
           <button class="icon-button ${state.searchOpen ? "is-active" : ""}" type="button" aria-label="Search records" data-search-toggle><span class="search-icon" aria-hidden="true"></span></button>
         </div>
         ${searchPanel()}
@@ -4126,8 +4177,8 @@ function render() {
 
       <footer class="workspace-footer">
         <p>// FOOTER</p>
-        <span>All memories are fragments. We build, thus we are.</span>
-        <span>⌁</span>
+        ${footerMotto()}
+        <button class="waymark-trigger" type="button" data-open-waymarks aria-label="Waymarks: signs left by those who passed through" title="Waymarks"><svg viewBox="-3 -3 26 30" width="14" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 0L10 24M10 12L0 24M10 12L20 0M0 12L10 12"/></svg></button>
       </footer>
 
       ${recordBackdrop()}
@@ -4225,6 +4276,13 @@ function syncTime() {
   window.GestaltAppearance?.sync(document);
   syncSeasonalAccent();
   syncDashboardGreeting();
+  const now = new Date();
+  const holoTime = document.querySelector("[data-holo-time]"), holoDate = document.querySelector("[data-holo-date]");
+  if (holoTime && window.GestaltChromeClock) {
+    holoTime.textContent = window.GestaltChromeClock.timeText(now);
+    if (holoDate) holoDate.textContent = window.GestaltChromeClock.dateLine(now);
+    holoTime.closest(".holo-clock")?.style.setProperty("--holo-second", window.GestaltChromeClock.secondsDelay(now));
+  }
   const clockTarget = document.querySelector("[data-time-clock]");
   const dateTarget = document.querySelector("[data-time-date]");
 
@@ -4458,7 +4516,7 @@ async function requestWeather() {
     weatherState.temp = Number.isFinite(current.temperature_2m) ? `${Math.round(current.temperature_2m)}C` : "--";
     weatherState.condition = weatherCodeLabel(Number(current.weather_code));
     weatherState.meta = `Humidity ${current.relative_humidity_2m ?? "--"}% / Wind ${current.wind_speed_10m ?? "--"} kmh`;
-    weatherState.note = `Approximate sky: ${location.label}. Nothing is saved by Gestalt.`;
+    weatherState.note = `${location.label}, approximate: found from your connection by ipapi.co. Gestalt keeps nothing.`;
     weatherState.trace = Array.isArray(data.hourly?.temperature_2m) ? data.hourly.temperature_2m : [];
   } catch {
     weatherState.temp = "--";
@@ -4523,6 +4581,7 @@ document.addEventListener("click", (event) => {
   if (clickTarget.closest("[data-roadmap-close]")) { closeRoadmap(); return; }
   if (clickTarget.closest("[data-roadmap-retry]")) { void refreshPublicRoadmap(); return; }
   if (clickTarget.closest("[data-open-os-behaviour]")) { openOsBehaviour(); return; }
+  if (clickTarget.closest("[data-open-waymarks]")) { window.GestaltWaymarks?.open(window); return; }
   if (clickTarget.closest("[data-open-connections]")) { openWorkspaceTool("connections"); return; }
   if (clickTarget.closest("[data-palette-close]")) { state.searchOpen = false; state.searchQuery = ""; syncSearchPanel(); return; }
   if (clickTarget.closest("[data-palette-open]")) {

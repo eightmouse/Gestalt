@@ -238,6 +238,15 @@ function AttachmentGrid({ prefix, record, title }: { prefix: string; record: Rec
       <div className="sample-grid" aria-label={`${record.title} attachments`}>
         {mediaSources.map((imageSource, index) => {
           const slot = index + 1;
+          if (noteInline.isVideoSource(imageSource)) {
+            return (
+              <div className="sample-terminal sample-terminal--video" key={`${record.id}-sample-${slot}`}>
+                <span>MEDIA_{String(slot).padStart(2, "0")}</span>
+                <div className="sample-frame"><InlineVideo source={imageSource} label={`${record.title} sample ${slot}`} controls /></div>
+                <i>Sample {String(slot).padStart(2, "0")}</i>
+              </div>
+            );
+          }
 
           return (
             <button
@@ -260,6 +269,14 @@ function AttachmentGrid({ prefix, record, title }: { prefix: string; record: Rec
       ) : null}
     </section>
   );
+}
+
+// A video in a note, a sample or on the project screen: muted, looping and inline like a GIF, with
+// controls when it can't play by itself (Reduced Motion) or when asked for.
+export function InlineVideo({ source, label = "", controls = false, className }: { source: string; label?: string; controls?: boolean; className?: string }) {
+  const autoplay = typeof window === "undefined" ? false : noteInline.videoAutoplay(window);
+  return <video className={className} src={source} muted loop playsInline preload="metadata" autoPlay={autoplay && !controls} controls={controls || !autoplay}
+    aria-label={label || undefined} aria-hidden={label ? undefined : true} />;
 }
 
 function SampleGrid({ record }: { record: RecordEntry }) {
@@ -635,6 +652,16 @@ export function RecordBody({ body }: { body: string }) {
     if (imageMatch) {
       const media = parseNoteMediaOptions(imageMatch[1]);
       const expandedSrc = media.full || imageMatch[2];
+
+      if (noteInline.isVideoSource(imageMatch[2])) {
+        nodes.push(
+          <figure className={`${noteMediaClassName(media)} note-media--video`} key={key}>
+            <InlineVideo source={imageMatch[2]} label={media.caption} />
+            {media.caption ? <figcaption>{media.caption}</figcaption> : null}
+          </figure>
+        );
+        continue;
+      }
 
       nodes.push(
         <figure className={noteMediaClassName(media)} key={key}>

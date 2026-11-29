@@ -1,7 +1,7 @@
 (function (root, factory) {
   const api = root.GestaltOsBehaviour || factory();
   if (typeof module === "object" && module.exports) module.exports = api;
-  else { root.GestaltOsBehaviour = api; api.initializeBootPresentation(); }
+  else { root.GestaltOsBehaviour = api; api.initializeBootPresentation(); api.applyCursor(api.readCursor()); }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const startupKey = "gestalt.startup";
   const bootProfiles = Object.freeze(["staged", "probe", "stream", "verify"]);
@@ -85,10 +85,35 @@
     { key: "entry", title: "ENTRY ANIMATION", options: [["first", "First entry only"], ["always", "Every entry"], ["off", "Off"]] },
     { key: "startup", title: "NEXT STARTUP", options: [["full", "Full welcome"], ["quick", "Quick start"]] },
     { key: "pocketBoot", title: "HANDHELD BOOT", options: [["once", "Play once"], ["always", "Always"]] },
+    { key: "transition", title: "SECTION TRANSITION", options: [["slide", "Slide"], ["sweep", "Sweep"], ["off", "Off"]] },
     { key: "seasonal", title: "SEASONAL DETAILS", options: [["auto", "By calendar"], ["off", "Off"]] },
     { key: "navigation", title: "DESKTOP NAVIGATION", options: [["fixed", "Legacy Mode"], ["terminal", "Terminal"]] },
+    { key: "cursor", title: "CURSOR", options: [["gestalt", "Gestalt"], ["system", "System"]] },
     { key: "memory", title: "MEMORY STATE", defaultValue: "trace", options: [["legacy", "Legacy Visual"], ["trace", "Code Surface"]] }
   ];
+  // The cursor choice lives on <html data-cursor>; Gestalt is the default and needs no attribute.
+  const cursorKey = "gestalt.cursor";
+  function normalizeCursor(value) { return value === "system" ? "system" : "gestalt"; }
+  function readCursor(storage) {
+    try {
+      const local = storage || globalThis.localStorage;
+      return local.getItem("gestalt.local-memory") === "granted" ? normalizeCursor(local.getItem(cursorKey)) : "gestalt";
+    } catch { return "gestalt"; }
+  }
+  function saveCursor(value, storage) {
+    try {
+      const local = storage || globalThis.localStorage;
+      if (local.getItem("gestalt.local-memory") !== "granted") return false;
+      local.setItem(cursorKey, normalizeCursor(value));
+      return true;
+    } catch { return false; }
+  }
+  function applyCursor(value, doc = globalThis.document) {
+    const mode = normalizeCursor(value);
+    if (mode === "system") doc?.documentElement?.setAttribute?.("data-cursor", "system");
+    else doc?.documentElement?.removeAttribute?.("data-cursor");
+    return mode;
+  }
   function normalizeStartupMode(value) { return value === "quick" ? "quick" : "full"; }
   function readStartupMode(storage) {
     try {
@@ -122,14 +147,16 @@
     entry: { first: "The open beat plays once per visit", always: "Every record opens on the beat", off: "Records open instantly" },
     startup: { full: "Power-on, readiness and login", quick: "A short boot, straight to work" },
     pocketBoot: { once: "Boots once per session", always: "Boots on every visit" },
+    transition: { slide: "Sections drift in, in sidebar order", sweep: "A scan line redraws the bay", off: "Sections switch at once" },
     seasonal: { auto: "Small touches on days that matter", off: "No seasonal touches" },
     navigation: { fixed: "The archive list stays on the left", terminal: "A full-width desk; T opens the terminal" },
-    memory: { legacy: "The original drifting visual", trace: "Live code from your session" }
+    memory: { legacy: "The original drifting visual", trace: "Live code from your session" },
+    cursor: { gestalt: "Ink arrow, block caret, busy dots", system: "Your device's own cursor" }
   };
-  const previewed = new Set(["appearance", "navigation", "memory"]);
+  const previewed = new Set(["appearance", "navigation", "memory", "cursor"]);
   const settingsTabs = [
-    { id: "display", title: "Display", keys: ["appearance", "memory"] },
-    { id: "motion", title: "Motion", keys: ["entry", "startup", "pocketBoot", "seasonal"] },
+    { id: "display", title: "Display", keys: ["appearance", "cursor", "memory"] },
+    { id: "motion", title: "Motion", keys: ["entry", "transition", "startup", "pocketBoot", "seasonal"] },
     { id: "navigation", title: "Navigation", keys: ["navigation"] },
     { id: "privacy", title: "Privacy", keys: [] }
   ];
@@ -149,6 +176,8 @@
       <p>When you allow it, Gestalt remembers a few choices on this device only: your settings, the startup you picked and when you were last here. Nothing leaves your browser, and clearing site data forgets it.</p>
       <h3>Auto Weather</h3>
       <p>The weather plate asks ipapi.co for an approximate city from your connection's IP address, then reads that city's forecast from Open-Meteo. It is never your exact place, and Gestalt does not keep it.</p>
+      <h3>Waymarks</h3>
+      <p>Each visit to the public archive is counted once per session by GoatCounter, which sets no cookies and keeps nothing about who you are; the Waymarks wall only shows totals. With Do Not Track or Global Privacy Control on, you pass through without a mark.</p>
     </section>`;
   }
   function renderContent(values, remember) {
@@ -237,5 +266,5 @@
     }
     return { open, update, close, destroy: close };
   }
-  return { bootProfiles, bootReadiness, trackKeyboardFocus, readLastSession, saveLastSession, lastSessionLabel, bootModules, initializeBootPresentation, normalizeStartupMode, readStartupMode, saveStartupMode, normalizeValues, renderContent, createController };
+  return { normalizeCursor, readCursor, saveCursor, applyCursor, bootProfiles, bootReadiness, trackKeyboardFocus, readLastSession, saveLastSession, lastSessionLabel, bootModules, initializeBootPresentation, normalizeStartupMode, readStartupMode, saveStartupMode, normalizeValues, renderContent, createController };
 });

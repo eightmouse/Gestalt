@@ -13,6 +13,8 @@ import pocket from "@/public/pocket-index.js";
 import { currentGameCover, steamBannerImage, type CurrentGameDisplay } from "@/public/steam-display.mjs";
 import recordLinks from "@/public/record-links.js";
 import sectionMotion from "@/public/section-motion.js";
+import noteInline from "@/public/note-inline.js";
+import { InlineVideo } from "@/components/archive/record-content";
 
 type ArchiveSectionConfig = {
   id: RecordSection;
@@ -382,7 +384,7 @@ function ProjectWorkprint({ workbench, bench, other, compact = false, onOpenReco
         <p>No notes filed yet.</p>
       </section>}
       <figure className="project-screen" data-lit={bench.screen ? "" : undefined} data-empty={bench.screen ? undefined : ""}>
-        <div className="project-screen-glass">{bench.screen ? <><img src={bench.screen} alt="" decoding="async" loading="lazy" /><img className="screen-bloom" src={bench.screen} alt="" aria-hidden="true" decoding="async" loading="lazy" /></> : <span className="project-screen-empty">No sample filed</span>}</div>
+        <div className="project-screen-glass">{bench.screen ? noteInline.isVideoSource(bench.screen) ? <InlineVideo source={bench.screen} /> : <><img src={bench.screen} alt="" decoding="async" loading="lazy" /><img className="screen-bloom" src={bench.screen} alt="" aria-hidden="true" decoding="async" loading="lazy" /></> : <span className="project-screen-empty">No sample filed</span>}</div>
         <figcaption><span className="project-bench-label">Build sheet</span>{bench.stack.length ? <>{bench.stack.join(" · ")}{bench.moreStack ? ` · +${bench.moreStack}` : ""}</> : "Not filed yet"}</figcaption>
       </figure>
     </div> : null}

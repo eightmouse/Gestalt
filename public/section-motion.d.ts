@@ -1,4 +1,12 @@
+export type SectionTransition = "slide" | "sweep" | "off";
 declare const sectionMotion: {
+  normalizeTransition(value: unknown): SectionTransition;
+  readTransition(storage?: Pick<Storage, "getItem">): SectionTransition;
+  saveTransition(value: string, storage?: Pick<Storage, "getItem" | "setItem">): boolean;
+  transitionDirection(from: string, to: string): -1 | 1;
+  prepareSectionTransition(workspace: Element | null, options: { mode?: string; from: string; to: string }, host?: Window): () => (() => void) | void;
+  prepareSectionSlide(workspace: Element | null, direction: -1 | 1, host?: Window): () => (() => void) | void;
+  prepareSectionSweep(workspace: Element | null, host?: Window): () => (() => void) | void;
   preparePlateTurn(node: HTMLElement | null, direction: -1 | 1, host?: Window): () => void;
   openProjectPlate(node: HTMLButtonElement, onOpen: () => void, host?: Window): void;
   bindPocketGroupSwipe(node: HTMLElement | null, onStep: (direction: -1 | 1) => void, host?: Window): () => void;

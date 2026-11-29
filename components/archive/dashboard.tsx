@@ -302,7 +302,7 @@ function WeatherPanel() {
         temp: Number.isFinite(current.temperature_2m) ? `${Math.round(current.temperature_2m)}C` : "--",
         condition: weatherCodeLabel(Number(current.weather_code)),
         meta: `Humidity ${current.relative_humidity_2m ?? "--"}% / Wind ${current.wind_speed_10m ?? "--"} kmh`,
-        note: `Approximate sky: ${location.label}. Nothing is saved by Gestalt.`,
+        note: `${location.label}, approximate: found from your connection by ipapi.co. Gestalt keeps nothing.`,
         loading: false,
         trace: Array.isArray(data.hourly?.temperature_2m) ? data.hourly.temperature_2m : []
       });

@@ -54,7 +54,7 @@ async function fixture({ fail = false, exported = true, inline = true, section =
     window: { confirm: () => true, localStorage: { getItem: () => storage, setItem: (_key, value) => { storage = value; }, removeItem: () => { storage = null; } } },
     imageFraming: require("../public/image-framing.js"),
     gameLogPlacement: (form) => form.gamePlacement || form.meta?.gamePlacement || "session", gameActivityValue: (form) => form.gameActivity || form.meta?.gameActivity || "", compareSectionRecords: () => 0,
-    supportsInlineEditing, inlineNoteIndex, setupSpecDraft, validSetupShortcut, setupGroupFor: (record) => record.meta.setupGroup || "systems", InlineSetupLayout() {}, InlineRecordLayout() {}, NoteFileSearch() {}, HeaderFraming() {}, ArtworkFraming() {}, StudioSaveState() {}, PublishNotificationPanel() {}, Bell: "svg", Type: "svg", ImagePlus: require("lucide-react").ImagePlus, ChevronDown: require("lucide-react").ChevronDown,
+    supportsInlineEditing, inlineNoteIndex, setupSpecDraft, validSetupShortcut, setupGroupFor: (record) => record.meta.setupGroup || "systems", InlineSetupLayout() {}, InlineRecordLayout() {}, NoteFileSearch() {}, HeaderFraming() {}, ArtworkFraming() {}, Type: "svg", ImagePlus: require("lucide-react").ImagePlus, ChevronDown: require("lucide-react").ChevronDown,
     readStudioResponse: api.exports.readStudioResponse, StudioRequestError: api.exports.StudioRequestError,
     fetch: async (url, options) => {
       calls.push({ url, method: options.method, payload: JSON.parse(options.body || "{}") });
@@ -79,11 +79,6 @@ async function fixture({ fail = false, exported = true, inline = true, section =
   const render = () => { stateIndex = 0; refIndex = 0; return context.exports.StudioClient(props); };
   const find = (node, predicate) => !node || typeof node !== "object" ? null : predicate(node) ? node : [node.props?.children].flat(Infinity).map((child) => find(child, predicate)).find(Boolean);
   const layout = () => find(render(), (node) => node.type === (section === "setup" ? context.InlineSetupLayout : context.InlineRecordLayout));
-  if (!inline) return { calls, changes, states,
-    heading: () => find(render(), (node) => node.type === context.EditableHeading),
-    content: () => find(render(), (node) => node.type === context.StudioContent),
-    saveState: () => find(render(), (node) => node.type === context.StudioSaveState).props.state,
-    save: () => find(render(), (node) => node.type === "button" && node.props.children === "Save Record").props.onClick() };
   if (manual) return { calls, changes, states, layout, storedDrafts: () => JSON.parse(storage || "{}"), suggest: context.suggestedLogTitle, isDirty: context.studioHasUnsavedChanges };
   assert.equal(layout().props.activeContent, "notes", "Entry content is retained when editing starts");
   layout().props.onUpdate("title", "Edited in place");
@@ -118,9 +113,8 @@ assert.equal(pendingExport.changes.length, 1, "A saved source with failed export
 assert.equal(pendingExport.layout.props.exportRequired, true);
 assert.match(pendingExport.layout.props.message, /Refresh the archive/);
 assert.equal(pendingExport.layout.props.saveState, "saved", "A successful source write is saved locally even if export needs a retry");
-const legacy = await fixture({ inline: false });
-await legacy.save();
-assert.equal(legacy.calls.filter((call) => call.url === "/api/studio/entry").length, 2, "The existing full-Studio batch-save behavior is unchanged");
+const retired = await fixture({ inline: false, manual: true });
+assert.equal(retired.layout(), null, "The standalone Studio screens are retired: only in-place editing renders");
 
 const legacyHardware = ":::note Specs {#n-ffffffffffffffffffffffffffffffff}\nGPU: First GPU\nGPU: Second GPU\nSerial: keep untouched\n:::\n\n# Setup diary\nWritten as prose.\n\n\x60\x60\x60\nLabel: fenced sample\n\x60\x60\x60";
 const spec = setupSpecDraft("", legacyHardware);
@@ -231,12 +225,6 @@ for (const section of ["logs", "games", "projects"]) {
   const fresh = await fixture({ section, create: true, manual: true });
   assert.equal(fresh.layout().props.saveState, "new");
 }
-const legacyDirty = await fixture({ inline: false, manual: true });
-assert.equal(legacyDirty.saveState(), "saved");
-legacyDirty.heading().props.onDraftChange(true);
-assert.equal(legacyDirty.saveState(), "unsaved", "The full Studio header reports buffered title edits");
-legacyDirty.heading().props.onDraftChange(false);
-assert.equal(legacyDirty.saveState(), "saved");
 const compare = (await fixture({ manual: true })).isDirty;
 const baseline = { title: "Saved title", originalId: "fixture", id: "fixture", body: "Saved note", headerImage: "", banner: "", bannerZoom: 100 };
 assert.equal(compare({ ...baseline }, baseline), false);
@@ -348,20 +336,6 @@ milestones.effects.at(-1)();
 assert.equal(progressRows()[0].props.children[0].props.value, "External update", "Real external updates still replace the editing rows");
 console.log("Progress-row checks passed: stable keys, typing/space preservation, unchanged serialization, add/remove and external updates.");
 
-const titleFlags = [], titleCommits = [];
-const editable = bufferedFixture("EditableText", { label: "Title", value: "Saved title", onChange: (value) => titleCommits.push(value), onDraftChange: (value) => titleFlags.push(value) });
-editable.render().props.onClick();
-editable.render().props.onChange({ target: { value: "A cancelled edit" } });
-assert.equal(titleFlags.at(-1), true);
-editable.render().props.onKeyDown({ key: "Escape", preventDefault() {}, stopPropagation() {} });
-assert.equal(titleFlags.at(-1), false);
-assert.equal(titleCommits.length, 0, "Escape must not commit a buffered title");
-editable.render().props.onClick();
-editable.render().props.onChange({ target: { value: "A committed edit" } });
-editable.render().props.onBlur();
-assert.equal(titleCommits.at(-1), "A committed edit");
-assert.equal(titleFlags.at(-1), false);
-
 const saveStateModule = vm.createContext({ exports: {}, require });
 vm.runInContext(ts.transpileModule(read("components/studio/save-state.tsx"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, saveStateModule);
 for (const [state, label] of [["new", "New draft"], ["unsaved", "Unsaved changes"], ["saved", "Saved locally"], ["saving", "Saving locally..."]]) {
@@ -417,13 +391,6 @@ assert.equal(untitled.suggest({ ...draft, body: "# An arbitrary body heading\nBo
 assert.equal(untitled.suggest({ ...draft, body: `${draft.body}\n\n:::note Second heading\nBody.\n:::` }), null, "Multi-note logs have no ambiguous suggestion");
 assert.equal(untitled.suggest({ ...draft, body: ":::note 27 / 10 / 2026 - A  spaced   title\r\nBody.\r\n:::\r\n\r\n## Update Index\r\n- Old activity" }), "A spaced title");
 
-const fullStudio = await fixture({ create: true, inline: false, manual: true });
-assert.equal(fullStudio.heading().props.form.title, "", "New Logs also have an empty title in the legacy editor");
-await fullStudio.save();
-assert.equal(fullStudio.calls.length, 0, "Legacy new Logs also require a deliberate title before any write");
-fullStudio.content().props.onBodyCommit(":::note 27 / 10 / 2026 - The same shortcut\nFixture body.\n:::");
-fullStudio.heading().props.titleAction.props.onClick({ currentTarget: { closest: () => null } });
-assert.equal(fullStudio.heading().props.form.title, "The same shortcut", "Both local editing views share the same explicit action");
 console.log("Log title suggestions: explicit acceptance, date/placeholder handling, single-note scope, draft retention, stale callbacks, saved/manual title protection and editor parity passed.");
 
 const gameControls = await fixture({ section: "games", manual: true });
@@ -448,7 +415,6 @@ const placementWrite = gameControls.calls.find((call) => call.url === "/api/stud
 assert.equal(placementWrite.gamePlacement, "past");
 assert.equal(placementWrite.gameActivity, "", "Past Logs clears session activity");
 assert.equal(placementWrite.steamAppId, "123");
-assert.match(source, /Setup folder\s*<span className="studio-select-control">\s*<select/);
 const editorCss = read("app/studio/studio.css");
 assert.match(editorCss, /\.studio-select-control > select:not\(\[multiple\]\)\s*\{/);
 assert.match(editorCss, /appearance: none; -webkit-appearance: none/);

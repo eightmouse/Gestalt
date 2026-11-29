@@ -5,10 +5,6 @@
 .desktop-nav-terminal { display: none; }
 .desktop-nav-terminal[hidden] { display: none !important; }
 .workspace-window-tray { display: contents; }
-.command-preferences--desktop-nav .command-preference-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 1180px), (max-height: 699px), (hover: none), (pointer: coarse) {
-  .command-preferences--desktop-nav { display: none; }
-}
 
 @media (min-width: 761px) {
   .archive-shell {
@@ -84,10 +80,6 @@
     inline-size: calc(100% - var(--workspace-pad-inline) * 2);
     max-inline-size: var(--dashboard-max-inline);
     align-items: center;
-  }
-  .archive-shell[data-nav-wide] > .workspace > .section-page .section-split-grid {
-    inline-size: 100%;
-    max-inline-size: calc(1180px * var(--desktop-size, 1));
   }
   .archive-shell[data-nav-wide] > .workspace > .section-page .archive-manager {
     grid-template-columns: calc(240px * var(--desktop-size, 1)) minmax(0, 1fr);
@@ -166,7 +158,7 @@
   .desktop-terminal-prompt span { color: var(--terminal-dim); }
   .desktop-directory-heading { display: flex; justify-content: space-between; gap: 16px; color: var(--terminal-dim); margin-block-end: calc(6px * var(--desktop-size, 1)); font-size: calc(13px * var(--desktop-size, 1)); }
   .desktop-terminal-body nav { display: grid; }
-  .desktop-terminal-body nav button { display: grid; grid-template-columns: calc(16px * var(--desktop-size, 1)) 11ch 4ch 7ch minmax(0, 1fr); align-items: baseline; gap: 0 calc(14px * var(--desktop-size, 1)); min-block-size: calc(32px * var(--desktop-size, 1)); padding: calc(6px * var(--desktop-size, 1)); border: 0; background: transparent; color: var(--terminal-ink); font: inherit; text-align: start; cursor: pointer; }
+  .desktop-terminal-body nav button { display: grid; grid-template-columns: calc(16px * var(--desktop-size, 1)) 11ch 4ch 7ch minmax(0, 1fr); align-items: baseline; gap: 0 calc(14px * var(--desktop-size, 1)); min-block-size: calc(32px * var(--desktop-size, 1)); padding: calc(6px * var(--desktop-size, 1)); border: 0; background: transparent; color: var(--terminal-ink); font: inherit; text-align: start; cursor: var(--cursor-link, pointer); }
   .desktop-terminal-body nav button:hover, .desktop-terminal-body nav button[aria-current="page"] { background: rgb(156 212 177 / .12); color: var(--terminal-signal); }
   .desktop-directory-marker { color: var(--terminal-dim); }
   .desktop-terminal-body nav time { color: var(--terminal-dim); font-size: calc(13px * var(--desktop-size, 1)); white-space: nowrap; }
@@ -179,7 +171,7 @@
     border: 1px solid var(--line);
     background: rgba(var(--tone-surface, 8, 9, 8), 0.88);
     color: var(--text);
-    cursor: pointer;
+    cursor: var(--cursor-link, pointer);
   }
   .archive-shell[data-nav-retracting] .desktop-terminal-restore { visibility: hidden; }
   .desktop-terminal-restore svg { inline-size: calc(18px * var(--desktop-size, 1)); block-size: calc(18px * var(--desktop-size, 1)); }
@@ -193,11 +185,11 @@
     border: 1px solid var(--line);
     background: rgba(var(--tone-surface, 8, 9, 8), 0.88);
     color: var(--text);
-    cursor: pointer;
+    cursor: var(--cursor-link, pointer);
   }
   .system-notices-toggle svg { inline-size: calc(18px * var(--desktop-size, 1)); block-size: calc(18px * var(--desktop-size, 1)); }
   .system-notices-toggle:hover, .system-notices-toggle[aria-expanded="true"] { color: var(--text-strong); border-color: var(--line-strong); }
-  .system-notices-toggle:disabled { cursor: default; }
+  .system-notices-toggle:disabled { cursor: var(--cursor-default, default); }
   .system-notices-panel {
     position: fixed;
     inset-inline-end: var(--window-tray-inline);
@@ -358,7 +350,7 @@
 .gestalt-tour-card footer > span { display: flex; gap: 8px; }
 .gestalt-tour-card button {
   min-block-size: 34px; padding: 6px 12px; border: 1px solid var(--line); background: transparent;
-  color: var(--text); font: 14px/1.3 var(--mono); cursor: pointer;
+  color: var(--text); font: 14px/1.3 var(--mono); cursor: var(--cursor-link, pointer);
 }
 .gestalt-tour-card button:is(:hover, :focus-visible) { border-color: var(--line-strong); color: var(--text-strong); outline: none; }
 .gestalt-tour-card button[data-tour-primary] { border-color: var(--accent); color: var(--text-strong); }

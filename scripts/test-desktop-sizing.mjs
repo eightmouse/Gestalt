@@ -75,7 +75,7 @@ assert.match(sharedFrame, /\.section-page--selector \.record-selector \{ align-s
 const shelves = css.slice(css.indexOf("/* Tall desktop bays: both shelves share"), css.indexOf(".game-shelf-track:has([data-shelf-prev]"));
 assert.ok(shelves.includes("@media (min-width: 761px) and (min-height: 851px)"), "Only tall desktop bays resize the disks; short ones keep their fixed shelf");
 assert.ok(shelves.includes("grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);"), "Session and Past Logs share the cabinet height equally");
-assert.match(shelves, /--cabinet-cover: min\(calc\(178px \* var\(--selector-scale\)\), max\(calc\(110px \* var\(--selector-scale\)\), calc\(\(100cqh/, "Disks grow with their shelf, between a readable floor and the existing ceiling");
+assert.match(css, /--cabinet-cover: min\(calc\(191px \* var\(--selector-scale\)\), max\(calc\(84px \* var\(--selector-scale\)\), calc\(\(100cqh - 57px \* var\(--selector-scale\)\) \* 0\.6\)\)\)/, "Disks grow with their shelf, between a readable floor and a ceiling, keeping the slim case");
 assert.ok(!shelves.includes("grid-auto-flow: row"), "Shelves stay single side-scrolling rows");
 for (const source of ["../components/archive/section-page.tsx", "../static-app.js"]) assert.ok(!readFileSync(new URL(source, import.meta.url), "utf8").includes("--rack-columns"));
 // Masthead: one header per section on desktop.

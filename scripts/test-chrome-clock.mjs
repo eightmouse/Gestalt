@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const clock = require("../public/chrome-clock.js");
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+
+const date = new Date(2026, 10, 29, 7, 5, 30, 500);
+assert.equal(clock.timeText(date), "07:05");
+assert.equal(clock.dateLine(date), "SUN · 29 NOV 2026");
+assert.equal(clock.secondsDelay(date), "-30.50s", "The sweep starts where the minute already is");
+
+const text = "All memories are fragments. We build, thus we are.";
+const letters = clock.recallLetters(text);
+assert.equal(letters.map((l) => l.char).join(""), text, "Recall keeps every character in place");
+assert.ok(letters.filter((l) => l.char === " ").every((l) => l.delay === null), "Spaces are never gaps");
+const delays = letters.filter((l) => l.delay !== null).map((l) => l.delay);
+assert.equal(new Set(delays).size, delays.length, "Every letter arrives at its own moment");
+assert.equal(Math.min(...delays), 0); assert.equal(Math.max(...delays), 1400);
+assert.notDeepEqual(delays, [...delays].sort((a, b) => a - b), "Out of order, not left to right");
+assert.deepEqual(clock.recallLetters(text), letters, "The same order every time, in both readers");
+
+const css = read("app/globals.css"), staticApp = read("static-app.js"), react = read("components/archive-os.tsx");
+assert.match(css, /var\(--recall-delay, 0ms\) backwards;/, "Letters hold only their gap; a rounding error can never leave one hidden");
+assert.match(css, /\.archive-shell:is\(\.is-booting, :has\(> \.local-memory-consent\)\) \.footer-motto-recall > span \{ animation-play-state: paused; \}/);
+assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.footer-motto\.is-recalling \.footer-motto-text/);
+for (const source of [staticApp, react]) {
+  assert.ok(source.includes("holo-clock") && source.includes("holo-sweep") && source.includes("is-signal-lock") && source.includes("footer-motto-recall"), "Both readers draw the same chrome");
+}
+
+// Runtime files stay listed everywhere they must be: Pages packaging and the publish safety check.
+const prepare = read("scripts/prepare-pages.mjs"), publish = read("lib/publish-paths.mjs");
+const pagesScripts = [...new Set([...prepare.matchAll(/"(public\/[\w-]+\.js)"/g)].map((m) => m[1]))];
+for (const file of pagesScripts) assert.ok(publish.includes(`"${file}"`), `${file} is guarded by the publish check`);
+assert.ok(read("index.html").includes('src="public/chrome-clock.js'));
+console.log("Chrome clock passed: time, date line, sweep offset, seeded out-of-order recall, safe fill, boot/prompt pause, Reduced Motion, both readers, packaging lists in step.");

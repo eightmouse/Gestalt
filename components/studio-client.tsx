@@ -1,12 +1,11 @@
 "use client";
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { ArrowLeft, Bell, Bold, Check, ChevronDown, Code, Heading1, Heading2, Heading3, ImagePlus, Italic, Link, List, Plus, Quote, Trash2, Type, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Bold, Check, ChevronDown, Code, Heading1, Heading2, Heading3, ImagePlus, Italic, Link, List, Plus, Quote, Trash2, Type, X } from "lucide-react";
 import "@/app/studio/studio.css";
 import { recordDisplaySummary } from "@/components/archive/record-utils";
 import { NoteFileSearch, RecordNoteFiles } from "@/components/archive/record-content";
-import { compareSectionRecords } from "@/lib/log-archive";
-import { gameActivityLabel, gameActivityValue, gameLogPlacement } from "@/lib/game-state";
+import { gameActivityValue, gameLogPlacement } from "@/lib/game-state";
 import { formatNoteSelection, insertNoteLink, type NoteFormat } from "@/lib/note-formatting";
 import noteInline, { type ArchiveNote } from "@/public/note-inline.js";
 import type { RecordEntry, RecordSection } from "@/lib/types";
@@ -16,13 +15,12 @@ import { ArtworkFraming } from "@/components/studio/artwork-framing";
 import { HeaderFraming } from "@/components/studio/header-framing";
 import { InlineRecordLayout, type InlinePicture } from "@/components/studio/inline-record-layout";
 import { InlineSetupLayout } from "@/components/studio/inline-setup-layout";
-import { StudioSaveState, type SaveState } from "@/components/studio/save-state";
+import type { SaveState } from "@/components/studio/save-state";
 import { inlineNoteIndex, supportsInlineEditing, type InlineNoteFile } from "@/lib/inline-editing";
 import { setupSpecDraft, validSetupShortcut } from "@/lib/setup-editing";
 import { setupGroupFor } from "@/components/archive/setup-utils";
 import { readStudioResponse, StudioRequestError } from "@/lib/studio-client-api";
 import { useStudioPublishing } from "@/components/studio/publishing-store";
-import { PublishNotificationPanel } from "@/components/studio/change-review-panel";
 
 type StudioSection = Exclude<RecordSection, "system">;
 type StudioContentKey = "overview" | "technical" | "notes" | "samples" | "recommendation" | "hardware" | "attachments";
@@ -100,20 +98,6 @@ type StudioDraft = {
 };
 type StudioDraftMap = Record<string, StudioDraft>;
 
-const studioSections: Array<{
-  id: StudioSection;
-  code: string;
-  label: string;
-  icon: string;
-}> = [
-  { id: "projects", code: "02_PROJECTS", label: "Active Processes", icon: "projects" },
-  { id: "games", code: "03_GAMES", label: "Session Logs", icon: "games" },
-  { id: "logs", code: "04_LOGS", label: "Field Notes", icon: "logs" },
-  { id: "setup", code: "05_SETUP", label: "Hardware & Software", icon: "setup" },
-  { id: "archive", code: "06_ARCHIVE", label: "Archive", icon: "archive" }
-];
-
-const sections = studioSections.map((section) => section.id);
 const studioDraftStorageKey = "gestalt-studio-drafts-v1";
 const noteDisplayMaxWidth = 1600;
 const noteDisplayMinBytes = 900 * 1024;
@@ -173,7 +157,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
   const [studioRecords, setStudioRecords] = useState<RecordEntry[]>(records);
   const [selectedId, setSelectedId] = useState(firstRecord?.id ?? "__new");
   const [activeSection, setActiveSection] = useState<StudioSection>(initialForm.section);
-  const [mode, setMode] = useState<"section" | "edit">(firstRecord || (embedded && initialSection) ? "edit" : "section");
   const [form, setForm] = useState<StudioForm>(() => initialForm);
   const [savedSnapshot, setSavedSnapshot] = useState<StudioForm | null>(() => firstRecord ? { ...initialForm } : null);
   const [bufferedDirty, setBufferedDirty] = useState(false);
@@ -191,10 +174,9 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
   );
   const [localSaving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const { publishState, setPublishState, pendingChanges, pendingChangesError, archiveRefreshRequired, setArchiveRefreshRequired,
-    refreshPendingChanges, publishing, checking, refreshArchive: refreshSavedArchive, publishChanges: publishSavedChanges } = useStudioPublishing();
+  const { setPublishState, archiveRefreshRequired, setArchiveRefreshRequired,
+    refreshPendingChanges, publishing, refreshArchive: refreshSavedArchive } = useStudioPublishing();
   const saving = localSaving || publishing;
-  const [notificationOpen, setNotificationOpen] = useState(false);
   const [drafts, setDrafts] = useState<StudioDraftMap>(() => readStudioDrafts());
   const bodyDraftRef = useRef(form.body);
   const activeSectionRef = useRef(activeSection);
@@ -213,16 +195,12 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
 
   useLayoutEffect(() => { onBusyChange?.(saving || uploading); }, [onBusyChange, saving, uploading]);
 
-  const sortedRecords = useMemo(() => [...studioRecords].sort((a, b) => a.section.localeCompare(b.section) || a.title.localeCompare(b.title)), [studioRecords]);
-  const groupedRecords = useMemo(() => groupRecords(sortedRecords), [sortedRecords]);
-  const sectionRecords = groupedRecords[activeSection].slice().sort(compareSectionRecords);
   const contents = useMemo(() => getStudioContents(form.section, form.setupGroup), [form.section, form.setupGroup]);
   const activeRecord = useMemo(() => toRecordPreview(form, bodyDraftRef.current), [form]);
   const suggestedTitle = useMemo(() => suggestedLogTitle(form), [form.section, form.originalId, form.title, form.body]);
   const hasUnsavedChanges = bufferedDirty || studioHasUnsavedChanges(form, savedSnapshot);
   const saveState: SaveState = localSaving ? "saving" : !form.originalId ? "new" : hasUnsavedChanges ? "unsaved" : "saved";
   const editorMessage = hasUnsavedChanges && /^Saved \d+ records? locally\./.test(message) ? "Unsaved changes since the last local save." : message;
-  const activeSectionConfig = studioSections.find((section) => section.id === activeSection) ?? studioSections[0];
 
   useEffect(() => {
     setStudioRecords(records);
@@ -262,7 +240,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
       selectedIdRef.current = initialRecordId ?? "__new";
       setForm(draft.form);
       setActiveSection(draft.form.section);
-      setMode("edit");
       setMessage(draft.form.title.trim() ? `Restored unsaved draft for ${draft.form.title}.` : "Restored unsaved draft.");
     }
   }, [drafts, embedded, initialRecordId, initialSection]);
@@ -355,74 +332,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
     cacheDraft(next);
   }, [cacheDraft]);
 
-  const openSection = useCallback((section: StudioSection) => {
-    setActiveSection(section);
-    setMode("section");
-    setMessage(`Browsing ${section}. Select a record to edit, or create a new one.`);
-  }, []);
-
-  const loadRecord = useCallback((id: string) => {
-    setSelectedId(id);
-    setActiveContent("overview");
-    setMode("edit");
-
-    if (id === "__new") {
-      const draft = draftsRef.current[studioNewDraftKey(activeSection)];
-      const next = draft?.form ?? emptyForm(activeSection);
-      bodyDraftRef.current = draft?.body ?? next.body;
-      formRef.current = next;
-      setSavedSnapshot(null);
-      setBufferedDirty(false);
-      setForm(next);
-      setMessage(draft ? `Restored unsaved ${activeSection} draft.` : `New ${activeSection} record draft ready.`);
-      return;
-    }
-
-    const record = studioRecords.find((entry) => entry.id === id);
-
-    if (record) {
-      const draft = draftsRef.current[studioRecordDraftKey(id)];
-      const next = draft?.form ?? fromRecord(record);
-      setActiveSection(next.section);
-      bodyDraftRef.current = draft?.body ?? next.body;
-      formRef.current = next;
-      setSavedSnapshot(fromRecord(record));
-      setBufferedDirty(false);
-      setForm(next);
-      setMessage(draft ? `Loaded unsaved draft for ${next.title}.` : `Loaded ${record.title}.`);
-    }
-  }, [activeSection, studioRecords]);
-
-  const newRecord = useCallback((section: StudioSection) => {
-    setActiveSection(section);
-    setSelectedId("__new");
-    setActiveContent("overview");
-    setMode("edit");
-    const draft = draftsRef.current[studioNewDraftKey(section)];
-    const next = draft?.form ?? emptyForm(section);
-    bodyDraftRef.current = draft?.body ?? next.body;
-    formRef.current = next;
-    setSavedSnapshot(null);
-    setBufferedDirty(false);
-    setForm(next);
-    setMessage(draft ? `Restored unsaved ${section} draft.` : `New ${section} record draft ready.`);
-  }, []);
-
-  const newSetupRecord = useCallback((setupGroup: SetupGroupId) => {
-    setActiveSection("setup");
-    setSelectedId("__new");
-    setActiveContent("overview");
-    setMode("edit");
-    const draft = setupDraftForGroup(draftsRef.current, setupGroup);
-    const next = draft?.form ?? emptyForm("setup", setupGroup);
-    bodyDraftRef.current = draft?.body ?? next.body;
-    formRef.current = next;
-    setSavedSnapshot(null);
-    setBufferedDirty(false);
-    setForm(next);
-    setMessage(draft ? "Restored unsaved Setup draft." : `New ${setupGroupLabel(setupGroup).toLowerCase()} setup record ready.`);
-  }, []);
-
   const writeRecord = async (recordForm: StudioForm, recordBody: string) => {
     const response = await fetch("/api/studio/entry", {
       method: "POST",
@@ -468,7 +377,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
       title: "Saving record",
       detail: "Writing MDX and refreshing static archive data."
     });
-    setNotificationOpen(false);
 
     let savedCount = 0;
     try {
@@ -520,7 +428,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
         title: exportRequired ? "Saved locally; archive refresh needed" : "Records saved locally",
         detail: exportRequired ? "Your MDX changes are on disk. Use Refresh archive to retry the export without saving again." : "MDX and static archive data were refreshed. Review the pending list before publishing."
       });
-      if (exportRequired) setNotificationOpen(true);
     } catch (error) {
       const failure = error instanceof Error ? error.message : "Save failed.";
       const detail = savedCount ? `${savedCount} record${savedCount === 1 ? " was" : "s were"} saved. Remaining drafts are retained. ${failure}` : failure;
@@ -531,7 +438,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
         detail,
         output: error instanceof StudioRequestError ? error.output : undefined
       });
-      setNotificationOpen(true);
     } finally {
       await refreshPendingChanges(true);
       setSaving(false);
@@ -570,7 +476,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
       bodyDraftRef.current = next.body;
       formRef.current = next;
       setSelectedId("__new");
-      setMode("section");
       setForm(next);
       setSavedSnapshot(null);
       setBufferedDirty(false);
@@ -590,7 +495,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
         title: exportRequired ? "Deleted locally; archive refresh needed" : "Record deleted locally",
         detail: exportRequired ? "The record was removed from disk. Use Refresh archive to update the public preview without deleting again." : "The record file and static archive data were refreshed. Review the pending list before publishing."
       });
-      if (exportRequired) setNotificationOpen(true);
       await refreshPendingChanges(true);
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Delete failed.";
@@ -601,7 +505,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
         detail,
         output: error instanceof StudioRequestError ? error.output : undefined
       });
-      setNotificationOpen(true);
     } finally {
       setSaving(false);
     }
@@ -613,30 +516,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
       await refreshSavedArchive();
       setMessage(useStudioPublishing.getState().publishState?.detail || "Archive refresh finished.");
     } finally { setSaving(false); }
-  };
-
-  const publishChanges = async () => {
-    setSaving(true);
-
-    try {
-      await publishSavedChanges();
-      setMessage(useStudioPublishing.getState().publishState?.detail || "Publish finished.");
-      setNotificationOpen(true);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const reviewPendingRecord = (id: string) => {
-    const record = studioRecords.find((entry) => entry.id === id);
-
-    if (!record) {
-      setMessage("This record was removed locally. Publishing will apply its removal to the public archive.");
-      return;
-    }
-
-    setNotificationOpen(false);
-    loadRecord(id);
   };
 
   const chooseFiles = (target: MediaTarget) => {
@@ -793,7 +672,6 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
     }
   };
 
-  const Shell = embedded ? "div" : "main";
   const retainBufferedDraft: RetainBufferedDraft = (field, value) => {
     cacheDraft({ ...form, [field]: value }, form.body, selectedId);
   };
@@ -898,153 +776,8 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
     </>;
   }
 
-  return (
-    <Shell className={`archive-shell studio-shell${embedded ? " is-embedded" : ""}`}>
-      <input
-        ref={fileInputRef}
-        hidden
-        type="file"
-        multiple
-        accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
-        onChange={(event) => event.target.files && uploadFiles(event.target.files)}
-        onClick={(event) => {
-          event.currentTarget.value = "";
-        }}
-      />
-      <section className="studio-workspace studio-workspace-v2" aria-label={embedded ? "Gestalt local record editor" : "Gestalt local studio"}>
-        <header className="studio-header studio-header-v2">
-          <div>
-            <p className="route-label">// LOCAL STUDIO</p>
-            <h1>{embedded ? "Local Record Edit" : "Archive Edit Mode"}<span className="cursor">_</span></h1>
-            <p className="subtle">{embedded ? "Changes stay local until saved. The public archive remains underneath." : "A quiet copy of the archive for editing records before saving them to MDX."}</p>
-          </div>
-          <div className="studio-actions">
-            {mode === "edit" ? <StudioSaveState state={saveState} /> : null}
-            {embedded && onExit ? <button type="button" disabled={saving} onClick={onExit}>Return to Entry</button> : null}
-            <button type="button" disabled={saving || uploading} onClick={save}>{saving ? "Working..." : "Save Record"}</button>
-            <button
-              className={`studio-notification-button ${publishState ? `is-${publishState.phase}` : ""} ${pendingChangesError ? "is-error" : ""}`}
-              type="button"
-              aria-label={`Review ${pendingChanges?.records.length ?? 0} pending archive changes`}
-              aria-expanded={notificationOpen}
-              onClick={() => setNotificationOpen((current) => !current)}
-            >
-              <Bell size={16} aria-hidden="true" />
-              <span>PENDING</span>
-              <i>{publishState?.phase === "error" || pendingChangesError ? "!" : publishState?.phase === "running" ? "..." : String(pendingChanges?.records.length ?? 0)}</i>
-            </button>
-          </div>
-        </header>
-
-        <div className="studio-os-grid" inert={saving} aria-busy={saving}>
-          {!embedded ? <StudioNav activeSection={activeSection} onOpenSection={openSection} /> : null}
-
-          {mode === "section" ? (
-            activeSection === "setup" ? (
-              <StudioSetupManager records={sectionRecords} onEdit={loadRecord} onNewGroup={newSetupRecord} />
-            ) : (
-              <StudioSectionPage
-                records={sectionRecords}
-                section={activeSectionConfig}
-                onEdit={loadRecord}
-                onNew={() => newRecord(activeSection)}
-              />
-            )
-          ) : form.section === "setup" ? (
-            <StudioSetupEditor
-              canDelete={mode === "edit" && selectedId !== "__new"}
-              form={form}
-              message={editorMessage}
-              onDraftChange={setBufferedDirty}
-              onRetainDraft={retainBufferedDraft}
-              saving={saving}
-              uploading={uploading}
-              onBodyCommit={(value) => {
-                bodyDraftRef.current = value;
-                update("body", value);
-              }}
-              onDelete={deleteRecord}
-              onFileDrop={uploadFiles}
-              onFilePick={chooseFiles}
-              onNoteMediaUpload={uploadNoteMedia}
-              onOptimizeNoteMedia={optimizeNoteMedia}
-              onUpdate={update}
-            />
-          ) : (
-          <section className="studio-record-copy" aria-label="Editable archive preview">
-            <div className="studio-copy-bar">
-              <span>// EDITABLE ARCHIVE ENTRY</span>
-              <i>{editorMessage}</i>
-            </div>
-
-            <div className="studio-copy-layout">
-              <div className="studio-copy-main">
-                <EditableHeading form={form} titleAction={titleAction} onDraftChange={setBufferedDirty} onFilePick={chooseFiles} onUpdate={update} />
-                {headerFraming}
-                <StudioContent
-                  activeContent={activeContent}
-                  form={form}
-                  record={activeRecord}
-                  uploading={uploading}
-                  onBodyCommit={(value) => {
-                    bodyDraftRef.current = value;
-                    update("body", value);
-                  }}
-                  onFileDrop={uploadFiles}
-                  onFilePick={chooseFiles}
-                  onNoteMediaUpload={uploadNoteMedia}
-                  onOptimizeNoteMedia={optimizeNoteMedia}
-                  onDraftChange={setBufferedDirty}
-                  onRetainDraft={retainBufferedDraft}
-                  onFrameChange={updateArtworkFrame}
-                  onUpdate={update}
-                />
-              </div>
-
-              <aside className="studio-copy-aside">
-                <div>
-                  <h3>CONTENTS</h3>
-                  <ol>
-                    {contents.map((item, index) => (
-                      <li className={activeContent === item.key ? "is-active" : ""} key={item.key}>
-                        <button type="button" onClick={() => setActiveContent(item.key)}>
-                          {String(form.section === "projects" ? index : index + 1).padStart(2, "0")}_{item.label}
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-
-                <Inspector
-                  canDelete={mode === "edit" && selectedId !== "__new"}
-                  form={form}
-                  saving={saving}
-                  onDelete={deleteRecord}
-                  onUpdate={update}
-                />
-              </aside>
-            </div>
-          </section>
-          )}
-        </div>
-      </section>
-      {notificationOpen ? (
-        <PublishNotificationPanel
-          changes={pendingChanges}
-          error={pendingChangesError}
-          notification={publishState}
-          saving={saving || uploading}
-          checking={checking}
-          refreshRequired={archiveRefreshRequired}
-          onClose={() => setNotificationOpen(false)}
-          onPublish={publishChanges}
-          onRefresh={refreshArchive}
-          onRetry={() => refreshPendingChanges(true)}
-          onReview={reviewPendingRecord}
-        />
-      ) : null}
-    </Shell>
-  );
+  // Only in-place editing remains; the standalone Studio screens are retired.
+  return null;
 }
 
 function noteMediaMarkdown(displayPath: string, fullPath = ""): string {
@@ -1207,561 +940,6 @@ function normalizeStudioFullSource(source: string): string {
   }
 
   return source;
-}
-
-const StudioNav = memo(function StudioNav({
-  activeSection,
-  onOpenSection
-}: {
-  activeSection: StudioSection;
-  onOpenSection: (section: StudioSection) => void;
-}) {
-  return (
-    <aside className="studio-nav-copy">
-      <div className="brand-block">
-        <p className="brand">GESTALT</p>
-        <span>STUDIO</span>
-      </div>
-      <p className="studio-nav-label">// ARCHIVE NAVIGATION</p>
-      {studioSections.map((section) => (
-        <button
-          className={activeSection === section.id ? "nav-trigger is-active" : "nav-trigger"}
-          key={section.id}
-          type="button"
-          onClick={() => onOpenSection(section.id)}
-        >
-          <span className="nav-mark" data-icon={section.icon} aria-hidden="true" />
-          <span>
-            <strong>{section.code}</strong>
-            <small>{section.label}</small>
-          </span>
-        </button>
-      ))}
-    </aside>
-  );
-});
-
-function StudioSetupManager({
-  onEdit,
-  onNewGroup,
-  records
-}: {
-  onEdit: (id: string) => void;
-  onNewGroup: (setupGroup: SetupGroupId) => void;
-  records: RecordEntry[];
-}) {
-  const grouped = setupManagerGroups.map((group) => ({
-    ...group,
-    records: records.filter((record) => setupGroupForRecord(record) === group.id)
-  }));
-  const recordCount = records.length;
-
-  return (
-    <section className="section-page studio-section-copy studio-setup-manager" aria-label="05_SETUP studio manager">
-      <header className="section-page-header studio-setup-manager-header">
-        <span className="nav-mark" data-icon="setup" aria-hidden="true" />
-        <div>
-          <p>05_SETUP</p>
-          <h2>Device Bay</h2>
-          <small>Systems, shortcuts, device photos, and setup notes are managed in separate lanes.</small>
-        </div>
-        <i>{recordCount} {recordCount === 1 ? "record" : "records"}</i>
-      </header>
-
-      <div className="studio-setup-manager-grid">
-        {grouped.map((group) => (
-          <section className={`studio-setup-group-card is-${group.id}`} key={group.id}>
-            <header>
-              <div>
-                <span>{group.code}</span>
-                <h3>{group.label}</h3>
-                <p>{group.description}</p>
-              </div>
-              <button type="button" onClick={() => onNewGroup(group.id)}>{group.action}</button>
-            </header>
-            <div className="studio-setup-item-grid">
-              {group.records.length > 0 ? (
-                group.records.map((record) => (
-                  <StudioSetupManagerTile group={group.id} key={record.id} record={record} onEdit={onEdit} />
-                ))
-              ) : (
-                <p className="studio-setup-empty">No {group.label.toLowerCase()} filed yet.</p>
-              )}
-            </div>
-          </section>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function StudioSetupManagerTile({
-  group,
-  onEdit,
-  record
-}: {
-  group: SetupGroupId;
-  onEdit: (id: string) => void;
-  record: RecordEntry;
-}) {
-  const media = setupRecordStudioMedia(record);
-  const label = setupGroupLabel(group);
-
-  return (
-    <button className={`studio-setup-item is-${group}`} type="button" onClick={() => onEdit(record.id)}>
-      <span className={media ? "studio-setup-item-media has-media" : "studio-setup-item-media"} aria-hidden="true">
-        {media ? <img src={media} alt="" decoding="async" loading="lazy" /> : <i>{group === "tools" ? "APP" : group === "peripherals" ? "DEV" : group === "notes" ? "TXT" : "SYS"}</i>}
-      </span>
-      <span className="studio-setup-item-copy">
-        <small>{label}</small>
-        <strong>{record.title}</strong>
-        <em>{record.summary || record.status}</em>
-      </span>
-    </button>
-  );
-}
-
-function StudioSetupEditor({
-  canDelete,
-  form,
-  message,
-  onBodyCommit,
-  onDraftChange,
-  onRetainDraft,
-  onDelete,
-  onFileDrop,
-  onFilePick,
-  onNoteMediaUpload,
-  onOptimizeNoteMedia,
-  onUpdate,
-  saving,
-  uploading
-}: {
-  canDelete: boolean;
-  form: StudioForm;
-  message: string;
-  onBodyCommit: (value: string) => void;
-  onDraftChange: (dirty: boolean) => void;
-  onRetainDraft: RetainBufferedDraft;
-  onDelete: () => void;
-  onFileDrop: (files: FileList | File[], target?: MediaTarget) => void;
-  onFilePick: (target: MediaTarget) => void;
-  onNoteMediaUpload: (files: FileList | File[]) => Promise<string[]>;
-  onOptimizeNoteMedia: (markdown: string) => Promise<string>;
-  onUpdate: StudioUpdate;
-  saving: boolean;
-  uploading: boolean;
-}) {
-  const setupGroup = normalizeSetupGroup(form.setupGroup);
-
-  const changeSetupGroup = (nextGroup: SetupGroupId) => {
-    onUpdate("setupGroup", nextGroup);
-
-    if (isDefaultSetupType(form.type)) {
-      onUpdate("type", defaultSetupType(nextGroup));
-    }
-  };
-
-  return (
-    <section className={`studio-record-copy studio-setup-editor is-${setupGroup}`} aria-label="Editable setup record">
-      <div className="studio-copy-bar">
-        <span>// SETUP BAY EDITOR</span>
-        <i>{message}</i>
-      </div>
-
-      <div className="studio-setup-editor-layout">
-        <div className="studio-setup-editor-main">
-          <header className="studio-setup-editor-heading">
-            <span className="nav-mark" data-icon="setup" aria-hidden="true" />
-            <div>
-              <p>{setupGroupLabel(setupGroup).toUpperCase()}</p>
-              <h2>
-                <EditableText className="studio-title-edit" label="Title" value={form.title} onDraftChange={onDraftChange} onChange={(value) => onUpdate("title", value)} />
-              </h2>
-              <small>{setupGroupHelp(setupGroup)}</small>
-            </div>
-          </header>
-
-          <SetupGroupSwitch activeGroup={setupGroup} onChange={changeSetupGroup} />
-
-          {setupGroup === "tools" ? (
-            <StudioSetupToolEditor form={form} uploading={uploading} onFileDrop={onFileDrop} onFilePick={onFilePick} onUpdate={onUpdate} />
-          ) : setupGroup === "peripherals" ? (
-            <StudioSetupPeripheralEditor form={form} uploading={uploading} onFileDrop={onFileDrop} onFilePick={onFilePick} onUpdate={onUpdate} />
-          ) : setupGroup === "notes" ? (
-            <StudioSetupNoteEditor form={form} onBodyCommit={onBodyCommit} onNoteMediaUpload={onNoteMediaUpload} onOptimizeNoteMedia={onOptimizeNoteMedia} onUpdate={onUpdate} />
-          ) : (
-            <StudioSetupSystemEditor form={form} uploading={uploading} onBodyCommit={onBodyCommit} onDraftChange={onDraftChange} onRetainDraft={onRetainDraft} onFileDrop={onFileDrop} onFilePick={onFilePick} onNoteMediaUpload={onNoteMediaUpload} onOptimizeNoteMedia={onOptimizeNoteMedia} onUpdate={onUpdate} />
-          )}
-        </div>
-
-        <aside className="studio-setup-editor-aside">
-          <h3>RECORD</h3>
-          <InlineField label="Slug" value={form.id} placeholder="auto-from-title" onChange={(value) => onUpdate("id", value)} />
-          <InlineField label="Status" value={form.status} onChange={(value) => onUpdate("status", value)} />
-          <InlineField label="Created" value={form.started} placeholder="YYYY-MM-DD" onChange={(value) => onUpdate("started", value)} />
-          <InlineField label="Updated" value={form.updated} placeholder="YYYY-MM-DD" onChange={(value) => onUpdate("updated", value)} />
-          <dl>
-            <div><dt>Mode</dt><dd>{setupGroupLabel(setupGroup)}</dd></div>
-            <div><dt>Type</dt><dd>{form.type}</dd></div>
-          </dl>
-          {canDelete ? (
-            <div className="studio-inspector-danger">
-              <span>Danger Zone</span>
-              <button className="studio-danger-action" type="button" disabled={saving} onClick={onDelete}>Delete Record</button>
-            </div>
-          ) : null}
-        </aside>
-      </div>
-    </section>
-  );
-}
-
-function SetupGroupSwitch({
-  activeGroup,
-  onChange
-}: {
-  activeGroup: SetupGroupId;
-  onChange: (setupGroup: SetupGroupId) => void;
-}) {
-  return (
-    <div className="studio-setup-kind-switch" aria-label="Setup record group">
-      {setupManagerGroups.map((group) => (
-        <button
-          className={activeGroup === group.id ? "is-active" : ""}
-          key={group.id}
-          type="button"
-          onClick={() => onChange(group.id)}
-        >
-          <span>{group.code}</span>
-          <strong>{group.label}</strong>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function StudioSetupToolEditor({
-  form,
-  onFileDrop,
-  onFilePick,
-  onUpdate,
-  uploading
-}: {
-  form: StudioForm;
-  onFileDrop: (files: FileList | File[], target?: MediaTarget) => void;
-  onFilePick: (target: MediaTarget) => void;
-  onUpdate: StudioUpdate;
-  uploading: boolean;
-}) {
-  return (
-    <section className="studio-setup-simple-editor">
-      <div className="studio-setup-form-grid">
-        <InlineField label="Public link" value={form.externalUrl} placeholder="https://example.com" onChange={(value) => onUpdate("externalUrl", value)} />
-      </div>
-      <SetupMediaInput
-        description="Drop one app icon here. It appears as the shortcut image in the Tools bay."
-        label="Shortcut icon"
-        mediaPath={form.iconImage}
-        target="iconImage"
-        uploading={uploading}
-        onClear={() => onUpdate("iconImage", "")}
-        onFileDrop={onFileDrop}
-        onFilePick={onFilePick}
-      />
-    </section>
-  );
-}
-
-function StudioSetupPeripheralEditor({
-  form,
-  onFileDrop,
-  onFilePick,
-  onUpdate,
-  uploading
-}: {
-  form: StudioForm;
-  onFileDrop: (files: FileList | File[], target?: MediaTarget) => void;
-  onFilePick: (target: MediaTarget) => void;
-  onUpdate: StudioUpdate;
-  uploading: boolean;
-}) {
-  return (
-    <section className="studio-setup-simple-editor">
-      <SetupMediaInput
-        description="Drop one photo here. It becomes the expandable peripheral preview."
-        label="Device photo"
-        mediaPath={form.headerImage}
-        target="headerImage"
-        uploading={uploading}
-        onClear={() => onUpdate("headerImage", "")}
-        onFileDrop={onFileDrop}
-        onFilePick={onFilePick}
-      />
-      <label className="studio-textarea-field">
-        Description
-        <textarea value={form.summary} onChange={(event) => onUpdate("summary", event.target.value)} />
-      </label>
-    </section>
-  );
-}
-
-function StudioSetupNoteEditor({
-  form,
-  onBodyCommit,
-  onNoteMediaUpload,
-  onOptimizeNoteMedia,
-  onUpdate
-}: {
-  form: StudioForm;
-  onBodyCommit: (value: string) => void;
-  onNoteMediaUpload: (files: FileList | File[]) => Promise<string[]>;
-  onOptimizeNoteMedia: (markdown: string) => Promise<string>;
-  onUpdate: StudioUpdate;
-}) {
-  return (
-    <section className="studio-setup-simple-editor">
-      <label className="studio-textarea-field">
-        Summary
-        <textarea value={form.summary} onChange={(event) => onUpdate("summary", event.target.value)} />
-      </label>
-      <NoteStackEditor value={form.body} onCommit={onBodyCommit} onMediaUpload={onNoteMediaUpload} onOptimizeMedia={onOptimizeNoteMedia} />
-    </section>
-  );
-}
-
-function StudioSetupSystemEditor({
-  form,
-  onBodyCommit,
-  onDraftChange,
-  onRetainDraft,
-  onFileDrop,
-  onFilePick,
-  onNoteMediaUpload,
-  onOptimizeNoteMedia,
-  onUpdate,
-  uploading
-}: {
-  form: StudioForm;
-  onBodyCommit: (value: string) => void;
-  onDraftChange: (dirty: boolean) => void;
-  onRetainDraft: RetainBufferedDraft;
-  onFileDrop: (files: FileList | File[], target?: MediaTarget) => void;
-  onFilePick: (target: MediaTarget) => void;
-  onNoteMediaUpload: (files: FileList | File[]) => Promise<string[]>;
-  onOptimizeNoteMedia: (markdown: string) => Promise<string>;
-  onUpdate: StudioUpdate;
-  uploading: boolean;
-}) {
-  return (
-    <section className="studio-setup-simple-editor">
-      <div className="studio-setup-form-grid">
-        <InlineField label="Display type" value={form.type} onChange={(value) => onUpdate("type", value)} />
-      </div>
-      <SetupMediaInput
-        description="Optional profile image. Keep it public-safe and avoid screenshots with local paths."
-        label="Profile image"
-        mediaPath={form.headerImage}
-        target="headerImage"
-        uploading={uploading}
-        onClear={() => onUpdate("headerImage", "")}
-        onFileDrop={onFileDrop}
-        onFilePick={onFilePick}
-      />
-      <label className="studio-textarea-field">
-        Summary
-        <textarea value={form.summary} onChange={(event) => onUpdate("summary", event.target.value)} />
-      </label>
-      <BufferedBodyEditor key={`${form.originalId || form.section}:hardware`} label="Specs / Hardware" value={form.hardware} onDraftChange={onDraftChange} onRetainDraft={(value) => onRetainDraft("hardware", value)} onCommit={(value) => onUpdate("hardware", value)} />
-      <div className="studio-setup-note-stack">
-        <div className="terminal-title">// SETUP NOTES</div>
-        <NoteStackEditor value={form.body} onCommit={onBodyCommit} onMediaUpload={onNoteMediaUpload} onOptimizeMedia={onOptimizeNoteMedia} />
-      </div>
-    </section>
-  );
-}
-
-function SetupMediaInput({
-  description,
-  label,
-  mediaPath,
-  onClear,
-  onFileDrop,
-  onFilePick,
-  target,
-  uploading
-}: {
-  description: string;
-  label: string;
-  mediaPath: string;
-  onClear: () => void;
-  onFileDrop: (files: FileList | File[], target?: MediaTarget) => void;
-  onFilePick: (target: MediaTarget) => void;
-  target: Extract<MediaTarget, "headerImage" | "iconImage">;
-  uploading: boolean;
-}) {
-  return (
-    <div className="studio-setup-media-field">
-      <div className="studio-setup-media-head">
-        <span>{label}</span>
-        {mediaPath ? <button type="button" onClick={onClear}>Clear</button> : null}
-      </div>
-      <DropZone
-        description={description}
-        uploading={uploading}
-        onDrop={(files) => onFileDrop(files, target)}
-        onPick={() => onFilePick(target)}
-      />
-      {mediaPath ? <MediaPathList paths={[mediaPath]} onRemove={onClear} /> : null}
-    </div>
-  );
-}
-
-function StudioSectionPage({
-  onEdit,
-  onNew,
-  records,
-  section
-}: {
-  onEdit: (id: string) => void;
-  onNew: () => void;
-  records: RecordEntry[];
-  section: (typeof studioSections)[number];
-}) {
-  const countLabel = `${records.length} ${records.length === 1 ? "record" : "records"}`;
-  const splitSection = splitStudioSectionRecords(section.id, records);
-
-  return (
-    <section className={splitSection ? `section-page section-page--split section-page--${section.id} studio-section-copy` : "section-page studio-section-copy"} aria-label={`${section.code} studio records`}>
-      <header className="section-page-header">
-        <span className="nav-mark" data-icon={section.icon} aria-hidden="true" />
-        <div>
-          <p>{section.code}</p>
-          <h2>{section.label}</h2>
-        </div>
-        <div className="studio-section-header-actions">
-          <i>{countLabel}</i>
-          <button type="button" onClick={onNew}>+ New</button>
-        </div>
-      </header>
-
-      {splitSection ? (
-        <div className="section-split-grid">
-          {splitSection.map((group) => (
-            <section className="section-record-column" key={group.title} aria-label={group.title}>
-              <header>
-                <h3>{group.title}</h3>
-                <span>{group.records.length}</span>
-              </header>
-              <div className="section-record-grid">
-                {group.records.length > 0 ? (
-                  group.records.map((record) => (
-                    <StudioSectionRecordButton key={record.id} record={record} onEdit={onEdit} />
-                  ))
-                ) : (
-                  <p className="search-empty">No records filed here yet.</p>
-                )}
-              </div>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <div className="section-record-grid">
-          {records.length > 0 ? (
-            records.map((record) => (
-              <StudioSectionRecordButton key={record.id} record={record} onEdit={onEdit} />
-            ))
-          ) : (
-            <p className="search-empty">No records filed here yet.</p>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function StudioSectionRecordButton({ onEdit, record }: { onEdit: (id: string) => void; record: RecordEntry }) {
-  return (
-    <button className="section-record" data-state={studioRecordStateKey(gameActivityLabel(record))} type="button" onClick={() => onEdit(record.id)}>
-      <span className="section-record-kind">{record.type}</span>
-      <strong>{record.title}</strong>
-      <span>{record.section === "logs" ? recordDisplaySummary(record) : record.summary}</span>
-      <i>{gameActivityLabel(record)} . {formatStudioDate(record.updated)}</i>
-    </button>
-  );
-}
-
-function studioRecordStateKey(status: string): string {
-  return status.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "unknown";
-}
-
-function splitStudioSectionRecords(section: StudioSection, records: RecordEntry[]): Array<{ records: RecordEntry[]; title: string }> | null {
-  if (section === "projects") {
-    const activeStatuses = new Set(["active", "in progress", "planning", "blocked"]);
-
-    return [
-      { title: "ACTIVE PROJECTS", records: records.filter((record) => activeStatuses.has(record.status.toLowerCase())) },
-      { title: "OTHER PROCESSES", records: records.filter((record) => !activeStatuses.has(record.status.toLowerCase())) }
-    ];
-  }
-
-  if (section === "games") {
-    return [
-      { title: "SESSION LOGS", records: records.filter((record) => gameLogPlacement(record) === "session") },
-      { title: "PAST LOGS", records: records.filter((record) => gameLogPlacement(record) === "past") }
-    ];
-  }
-
-  return null;
-}
-
-function EditableHeading({
-  form,
-  titleAction,
-  onDraftChange,
-  onFilePick,
-  onUpdate
-}: {
-  form: StudioForm;
-  titleAction?: ReactNode;
-  onDraftChange: (dirty: boolean) => void;
-  onFilePick: (target: MediaTarget) => void;
-  onUpdate: <Key extends keyof StudioForm>(key: Key, value: StudioForm[Key]) => void;
-}) {
-  return (
-    <div className={form.headerImage ? "studio-entry-heading has-heading-banner" : "studio-entry-heading"}>
-      {form.headerImage ? <img src={form.headerImage} alt="" decoding="async" style={imageFraming.headerFrameStyle(form)} /> : null}
-      <div className="studio-heading-content">
-        <div className="studio-heading-topline">
-          <EditableText className="studio-kind-edit" label="Type" value={form.type} onDraftChange={onDraftChange} onChange={(value) => onUpdate("type", value)} />
-          <EditableText className="studio-id-edit" label="ID" value={form.id} onDraftChange={onDraftChange} onChange={(value) => onUpdate("id", value)} placeholder="auto-from-title" />
-        </div>
-        <h2>
-          <EditableText className="studio-title-edit" label="Title" value={form.title} placeholder={form.section === "logs" ? "New Note" : ""} onDraftChange={onDraftChange} onChange={(value) => onUpdate("title", value)} />
-        </h2>
-        {titleAction}
-        <div className="studio-heading-meta">
-          <span>
-            Status: <EditableText label="Status" value={form.status} onDraftChange={onDraftChange} onChange={(value) => onUpdate("status", value)} />
-          </span>
-          <span>
-            Started: <EditableText label="Started" value={form.started} onDraftChange={onDraftChange} onChange={(value) => onUpdate("started", value)} placeholder="YYYY-MM-DD" />
-          </span>
-          <span>
-            Updated: <EditableText label="Updated" value={form.updated} onDraftChange={onDraftChange} onChange={(value) => onUpdate("updated", value)} placeholder="YYYY-MM-DD" />
-          </span>
-      </div>
-        {form.section === "games" ? (
-          <button className="studio-thumbnail-button" type="button" title="Game cover used for the dashboard and overview artwork; separate from the title background" onClick={() => onFilePick("banner")}>
-            {form.banner ? "Change thumbnail" : "Set thumbnail"}
-          </button>
-        ) : null}
-      </div>
-      <button className="studio-header-button" type="button" title="Background behind the entry title; separate from overview artwork and samples" onClick={() => onFilePick("headerImage")}>
-        {form.headerImage ? "Change header" : "Add header"}
-      </button>
-    </div>
-  );
 }
 
 function StudioContent({
@@ -2021,95 +1199,6 @@ function GameShelfControls({ form, onUpdate }: { form: StudioForm; onUpdate: Stu
     </label>
     <InlineField label="Steam App ID" value={form.steamAppId} onChange={(value) => onUpdate("steamAppId", value)} />
   </div>;
-}
-
-function GameInspectorControls({ form, onUpdate }: { form: StudioForm; onUpdate: StudioUpdate }) {
-  const placement = gameLogPlacement(form);
-  return <div className="studio-game-controls">
-    <label className="studio-placement-field">Log placement
-      <span className="studio-select-control">
-        <select aria-label="Log placement" value={placement} onChange={(event) => onUpdate("gamePlacement", event.target.value === "past" ? "past" : "session")}>
-          <option value="session">Session Logs</option><option value="past">Past Logs</option>
-        </select>
-        <ChevronDown size={16} aria-hidden="true" />
-      </span>
-    </label>
-    {placement === "session" ? <label className="studio-placement-field">Session activity
-      <span className="studio-select-control">
-        <select aria-label="Session activity" value={form.gameActivity || ""} onChange={(event) => onUpdate("gameActivity", event.target.value === "active" ? "active" : event.target.value === "inactive" ? "inactive" : "")}>
-          <option value="">Record status ({form.status})</option><option value="active">Active</option><option value="inactive">Inactive</option>
-        </select>
-        <ChevronDown size={16} aria-hidden="true" />
-      </span>
-    </label> : null}
-    <InlineField label="Steam App ID" value={form.steamAppId} onChange={(value) => onUpdate("steamAppId", value)} />
-  </div>;
-}
-
-function Inspector({
-  canDelete,
-  form,
-  onDelete,
-  saving,
-  onUpdate
-}: {
-  canDelete: boolean;
-  form: StudioForm;
-  onDelete: () => void;
-  saving: boolean;
-  onUpdate: <Key extends keyof StudioForm>(key: Key, value: StudioForm[Key]) => void;
-}) {
-  return (
-    <div className="studio-inspector">
-      <h3>INSPECTOR</h3>
-      <div className="studio-inspector-section">
-        <span>Section</span>
-        <strong>{form.section}</strong>
-      </div>
-      {form.section === "games" ? <GameInspectorControls form={form} onUpdate={onUpdate} /> : null}
-      {form.section === "setup" ? (
-        <SetupInspectorControls form={form} onUpdate={onUpdate} />
-      ) : null}
-      <dl>
-        <div><dt>Created</dt><dd>{form.started || "Unknown"}</dd></div>
-        <div><dt>Updated</dt><dd>{form.updated || "Unknown"}</dd></div>
-      </dl>
-      {canDelete ? (
-        <div className="studio-inspector-danger">
-          <span>Danger Zone</span>
-          <button className="studio-danger-action" type="button" disabled={saving} onClick={onDelete}>Delete Record</button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function SetupInspectorControls({
-  form,
-  onUpdate
-}: {
-  form: StudioForm;
-  onUpdate: <Key extends keyof StudioForm>(key: Key, value: StudioForm[Key]) => void;
-}) {
-  const setupGroup = normalizeSetupGroup(form.setupGroup);
-
-  return (
-    <div className="studio-setup-controls">
-      <label>
-        Setup folder
-        <span className="studio-select-control">
-          <select value={setupGroup} onChange={(event) => onUpdate("setupGroup", event.target.value)}>
-            <option value="systems">Systems</option>
-            <option value="tools">Tools</option>
-            <option value="peripherals">Peripherals</option>
-            <option value="notes">Notes</option>
-          </select>
-          <ChevronDown size={16} aria-hidden="true" />
-        </span>
-      </label>
-      <p>{setupGroupHelp(setupGroup)}</p>
-    </div>
-  );
 }
 
 function StackEditor({ onChange, value }: { onChange: (value: string) => void; value: string }) {
@@ -2572,70 +1661,6 @@ function InlineField({
   );
 }
 
-function EditableText({
-  className = "",
-  label,
-  onChange,
-  onDraftChange,
-  placeholder = "",
-  value
-}: {
-  className?: string;
-  label: string;
-  onChange: (value: string) => void;
-  onDraftChange: (dirty: boolean) => void;
-  placeholder?: string;
-  value: string;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value);
-
-  useEffect(() => {
-    setDraft(value);
-    onDraftChange(false);
-  }, [value, onDraftChange]);
-  useEffect(() => () => onDraftChange(false), [onDraftChange]);
-
-  const commit = () => {
-    onChange(draft.trim());
-    onDraftChange(false);
-    setEditing(false);
-  };
-
-  if (editing) {
-    return (
-      <input
-        aria-label={label}
-        autoFocus
-        className={`studio-editable-input ${className}`}
-        placeholder={placeholder}
-        value={draft}
-        onBlur={commit}
-        onChange={(event) => { setDraft(event.target.value); onDraftChange(event.target.value.trim() !== value); }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            commit();
-          }
-
-          if (event.key === "Escape") {
-            event.preventDefault();
-            event.stopPropagation();
-            setDraft(value);
-            onDraftChange(false);
-            setEditing(false);
-          }
-        }}
-      />
-    );
-  }
-
-  return (
-    <button className={`studio-editable-text ${className}`} type="button" onClick={() => setEditing(true)}>
-      {value || placeholder || label}
-    </button>
-  );
-}
-
 function BufferedBodyEditor({ label, onCommit, onDraftChange, onRetainDraft, value }: { label: string; onCommit: (value: string) => void; onDraftChange: (dirty: boolean) => void; onRetainDraft: (value: string) => void; value: string }) {
   const [draft, setDraft] = useState(value);
   const pendingRef = useRef({ draft: value, committed: value, onRetainDraft });
@@ -2856,19 +1881,6 @@ function fromRecord(record?: RecordEntry, legacySetupEditor = true): StudioForm 
   };
 }
 
-function groupRecords(records: RecordEntry[]): Record<StudioSection, RecordEntry[]> {
-  return sections.reduce<Record<StudioSection, RecordEntry[]>>((acc, section) => {
-    acc[section] = records.filter((record) => record.section === section);
-    return acc;
-  }, {
-    projects: [],
-    games: [],
-    logs: [],
-    setup: [],
-    archive: []
-  });
-}
-
 function upsertStudioRecord(records: RecordEntry[], nextRecord: RecordEntry, previousId = ""): RecordEntry[] {
   const filtered = records.filter((record) => record.id !== nextRecord.id && (!previousId || record.id !== previousId));
 
@@ -2951,11 +1963,6 @@ function studioDraftKey(form: StudioForm, selectedId: string, fallbackSection: S
   return studioNewDraftKey(form.section || fallbackSection);
 }
 
-function formatStudioDate(value: string): string {
-  const [year, month, day] = value.split("-");
-  return year && month && day ? `${day} / ${month} / ${year}` : value;
-}
-
 function defaultType(section: StudioSection): string {
   return {
     projects: "Project Log",
@@ -2992,28 +1999,8 @@ function setupDetailsLabel(setupGroup: string): string {
   }[normalizeSetupGroup(setupGroup)] ?? "Details";
 }
 
-function setupGroupHelp(setupGroup: string): string {
-  return {
-    systems: "Opens as a neofetch-style terminal profile.",
-    tools: "Appears as a desktop shortcut. Add a public link when you want clicks to leave Gestalt.",
-    peripherals: "Appears as an inspection photo tile with expandable media and optional description.",
-    notes: "Appears as a note/file icon and opens into note content."
-  }[normalizeSetupGroup(setupGroup)] ?? "Choose how this Setup record should appear.";
-}
-
-function setupGroupLabel(setupGroup: string): string {
-  return setupManagerGroups.find((group) => group.id === normalizeSetupGroup(setupGroup))?.label ?? "Systems";
-}
-
 function setupGroupForRecord(record: RecordEntry): SetupGroupId {
   return setupGroupFor(record);
-}
-
-function setupRecordStudioMedia(record: RecordEntry): string {
-  const iconImage = typeof record.meta.iconImage === "string" ? record.meta.iconImage : "";
-  const headerImage = typeof record.meta.headerImage === "string" ? record.meta.headerImage : "";
-
-  return iconImage || headerImage || record.banner || "";
 }
 
 function defaultSetupType(setupGroup: string): string {

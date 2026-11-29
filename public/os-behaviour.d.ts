@@ -1,6 +1,6 @@
 export type StartupMode = "full" | "quick";
-export type PreferenceKey = "entry" | "startup" | "pocketBoot" | "seasonal" | "navigation" | "appearance" | "memory";
-export type PreferenceValues = { entry: "first" | "always" | "off"; startup: StartupMode; pocketBoot?: "once" | "always"; seasonal: "auto" | "off"; navigation: "fixed" | "terminal"; appearance?: "night" | "day" | "auto"; memory?: "trace" | "legacy" };
+export type PreferenceKey = "entry" | "startup" | "pocketBoot" | "seasonal" | "navigation" | "appearance" | "memory" | "transition" | "cursor";
+export type PreferenceValues = { entry: "first" | "always" | "off"; startup: StartupMode; pocketBoot?: "once" | "always"; seasonal: "auto" | "off"; navigation: "fixed" | "terminal"; appearance?: "night" | "day" | "auto"; memory?: "trace" | "legacy"; transition?: "slide" | "sweep" | "off"; cursor?: "gestalt" | "system" };
 export type PreferenceHandlers = { onChange(key: PreferenceKey, value: string): boolean | void; onClose(): void };
 export type OsBehaviourController = {
   open(values: PreferenceValues, handlers: PreferenceHandlers, remember: boolean): void;
@@ -17,6 +17,10 @@ declare const behaviour: {
   lastSessionLabel(previous: string | null | undefined, now?: Date): string | null;
   bootModules: Readonly<Partial<Record<string, { readonly id: string; readonly order: number; readonly label: string }>>>;
   initializeBootPresentation(doc?: Document, random?: () => number): string;
+  normalizeCursor(value: unknown): "gestalt" | "system";
+  readCursor(storage?: Pick<Storage, "getItem">): "gestalt" | "system";
+  saveCursor(value: string, storage?: Pick<Storage, "getItem" | "setItem">): boolean;
+  applyCursor(value: string, doc?: Document): "gestalt" | "system";
   normalizeStartupMode(value: unknown): StartupMode;
   readStartupMode(storage?: Pick<Storage, "getItem">): StartupMode;
   saveStartupMode(value: StartupMode, storage?: Pick<Storage, "getItem" | "setItem">): boolean;

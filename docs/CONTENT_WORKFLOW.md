@@ -64,13 +64,9 @@ The choice is stored under `gestalt.entry-animation` on this browser/origin only
 
 ## Local Studio
 
-Use the launcher to edit a record through its local gear button, or open the standalone Studio:
+Run the archive locally (`http://127.0.0.1:3000`) and edit in place: open an entry and use its gear button, or use the + controls in a section to start a new one. (The standalone `/studio` page was retired in 2.0; everything it did now happens in place.)
 
-```text
-http://127.0.0.1:3000/studio
-```
-
-Studio can:
+In-place editing can:
 
 - create new records
 - edit existing records

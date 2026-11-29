@@ -26,7 +26,7 @@ export function BootScreen({ startupMode, readiness }: { startupMode: StartupMod
       </div>
       <div className="boot-session">
         <span className="boot-session-label">// SESSION READY</span>
-        <img className="boot-session-mark" src="/images/eightmouse-avatar.png" width="120" height="120" alt="" decoding="async" />
+        <img className="boot-session-mark" src="/images/eightmouse-avatar.webp" width="120" height="120" alt="" decoding="async" />
         <span className="boot-session-user">Eightmouse</span>
         <span className="boot-session-detail">Opening the archive</span>
       </div>

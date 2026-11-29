@@ -1,0 +1,35 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.GestaltChromeClock = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  // The Dashboard's chrome: a projected clock (time, a date line and a seconds sweep) and the
+  // footer's "fragment recall", where its line fills in out of order like a memory re-forming.
+  const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  const pad = (value) => String(value).padStart(2, "0");
+
+  function timeText(date = new Date()) { return `${pad(date.getHours())}:${pad(date.getMinutes())}`; }
+  function dateLine(date = new Date()) { return `${days[date.getDay()]} · ${pad(date.getDate())} ${months[date.getMonth()]} ${date.getFullYear()}`; }
+  // How far into the current minute we are, as a negative animation delay for the sweep.
+  function secondsDelay(date = new Date()) { return `-${(date.getSeconds() + date.getMilliseconds() / 1000).toFixed(2)}s`; }
+
+  // Each visible character gets a delay in a fixed but scattered order (seeded by the text), so the
+  // line recalls the same way in both readers and on every visit.
+  function recallLetters(text, span = 1400) {
+    const chars = [...String(text)];
+    const visible = chars.map((char, index) => (char.trim() ? index : -1)).filter((index) => index >= 0);
+    let seed = 2166136261;
+    for (const char of chars) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
+    const order = visible.slice();
+    for (let i = order.length - 1; i > 0; i--) {
+      seed = Math.imul(seed ^ (seed >>> 15), 2246822507) >>> 0;
+      const j = seed % (i + 1);
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    const delays = new Map(order.map((index, rank) => [index, Math.round((rank / Math.max(1, order.length - 1)) * span)]));
+    return chars.map((char, index) => ({ char, delay: delays.has(index) ? delays.get(index) : null }));
+  }
+
+  return Object.freeze({ timeText, dateLine, secondsDelay, recallLetters });
+});

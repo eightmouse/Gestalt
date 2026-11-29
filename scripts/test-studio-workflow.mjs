@@ -19,7 +19,7 @@ const exec = promisify(execFile);
 const nextServer = pathToFileURL(createRequire(import.meta.url).resolve("next/server.js")).href;
 const moduleFiles = {
   studio: "lib/studio.ts", "game-state": "lib/game-state.ts", "studio-operation": "lib/studio-operation.ts", "studio-process": "lib/studio-process.ts",
-  "static-export": "lib/static-export.ts", "studio-media": "lib/studio-media.ts", content: "lib/content.ts",
+  "static-export": "lib/static-export.ts", "studio-media": "lib/studio-media.ts", "media-paths": "lib/media-paths.ts", content: "lib/content.ts",
   entry: "app/api/studio/entry/route.ts", media: "app/api/studio/media/route.ts", export: "app/api/studio/export/route.ts",
   changes: "app/api/studio/changes/route.ts", publish: "app/api/studio/publish/route.ts", steam: "app/api/studio/steam/route.ts"
 };
@@ -42,6 +42,7 @@ try {
     await writeFile(path.join(modules, `${name}.mjs`), compiled);
   }
   await copyFile(path.join(root, "lib/publish-paths.mjs"), path.join(modules, "publish-paths.mjs"));
+  await copyFile(path.join(root, "lib/media-metadata.mjs"), path.join(modules, "media-metadata.mjs"));
   const exporter = path.join(fixture, "scripts/export-static-records.mjs");
   await copyFile(path.join(root, "public/image-framing.js"), path.join(fixture, "public/image-framing.js"));
   const realExporter = await readFile(path.join(root, "scripts/export-static-records.mjs"), "utf8");

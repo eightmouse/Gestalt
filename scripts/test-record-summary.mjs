@@ -40,7 +40,7 @@ for (const context of contexts) {
   }
 }
 
-for (const file of ["../components/archive/section-page.tsx", "../components/studio-client.tsx", "../static-app.js"]) {
+for (const file of ["../components/archive/section-page.tsx", "../static-app.js"]) {
   const source = readFileSync(new URL(file, import.meta.url), "utf8");
   assert.match(source, /record\.section === "logs" \? recordDisplaySummary\(record\) : record\.summary/, `${file}: log cards must derive missing summaries`);
 }
