@@ -1,7 +1,7 @@
 {
   "title": "On the desk",
   "intro": "A few things in motion, a few ideas for later. Nothing here is a deadline ~",
-  "updated": "28 / 11 / 2026",
+  "updated": "29 / 11 / 2026",
   "groups": [
     {
       "id": "working",
@@ -33,10 +33,6 @@
           "detail": "Show visits the Gestalt way, not as a counter going up: someone stumbled in and their visit left a mark. Needs a privacy-friendly way to count on a static site, with no tracking of who visited. Design and service to be discussed."
         },
         {
-          "title": "First visit: a gentler shortcut hint",
-          "detail": "Replace the pop-up that lists the T, ~ and S shortcuts on landing with something less in the way and more useful. Design to be discussed."
-        },
-        {
           "title": "Command palette: make it Gestalt",
           "detail": "The palette works but looks standard. Bring it in line with the rest of Gestalt and look for quality-of-life improvements. Design to be discussed."
         },
@@ -54,6 +50,12 @@
       "id": "done",
       "title": "Filed",
       "items": [
+        {
+          "title": "A guided first visit",
+          "detail": "A first desktop visit walks through the desk, the terminal, the palette and web search, and Settings, one lit part at a time. Take the tour in System Tips or the palette plays it again. It replaces the landing shortcut pop-up and the tray Settings button.",
+          "version": "v1.93.0",
+          "releasedOn": "2026-11-29"
+        },
         {
           "title": "Tidier editing and a better first visit",
           "detail": "Every entry's Overview editor reads the same: Identity with status chips, one strip of picture tiles, then what belongs to its kind, with a single Shelf choice for games. The save bar stays at the foot and Ctrl+S saves. New visitors start on Auto and Terminal, and Settings has a tray button with a short first-visit note.",

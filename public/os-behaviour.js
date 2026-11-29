@@ -17,24 +17,6 @@
     if (typeof lastSession === "string" && lastSession) lines.push({ key: "session", label: "LAST SESSION", value: lastSession });
     return lines;
   }
-  // The first-visit pointer to Settings: once Settings has been opened it is not shown again. The
-  // page marks this on <html data-settings-seen>; with local memory it is kept for later visits too.
-  const settingsSeenKey = "gestalt.settings-seen";
-  function readSettingsSeen(storage) {
-    try {
-      const local = storage || globalThis.localStorage;
-      return local.getItem("gestalt.local-memory") === "granted" && local.getItem(settingsSeenKey) === "yes";
-    } catch { return false; }
-  }
-  function markSettingsSeen(doc = globalThis.document, storage) {
-    doc?.documentElement?.setAttribute("data-settings-seen", "");
-    try {
-      const local = storage || globalThis.localStorage;
-      if (local.getItem("gestalt.local-memory") !== "granted") return false;
-      local.setItem(settingsSeenKey, "yes");
-      return true;
-    } catch { return false; }
-  }
   // The last visit is remembered only with local memory, only on this device: one timestamp.
   const lastSessionKey = "gestalt.last-session";
   function readLastSession(storage) {
@@ -230,5 +212,5 @@
     }
     return { open, update, close, destroy: close };
   }
-  return { bootProfiles, bootReadiness, readSettingsSeen, markSettingsSeen, readLastSession, saveLastSession, lastSessionLabel, bootModules, initializeBootPresentation, normalizeStartupMode, readStartupMode, saveStartupMode, normalizeValues, renderContent, createController };
+  return { bootProfiles, bootReadiness, readLastSession, saveLastSession, lastSessionLabel, bootModules, initializeBootPresentation, normalizeStartupMode, readStartupMode, saveStartupMode, normalizeValues, renderContent, createController };
 });

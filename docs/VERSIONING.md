@@ -2,7 +2,9 @@
 
 Gestalt uses Semantic Versioning after `v1.0.0`.
 
-Release target: `v1.92.0`. Previous site-code release: `v1.91.2` (72883a50).
+Release target: `v1.93.0`. Previous site-code release: `v1.92.0` (89c17b72).
+
+`v1.93.0` greets a first desktop visit with a short guided tour. The desk dims and one real part of it stays lit inside a thin outline while a small orientation card explains it: a welcome, the desk's plates, the terminal (opened for the step, or the archive list in Legacy Mode), the palette and web search, and finally customizing the experience in Settings, with a button to open it. Back, Next, Skip, the arrow keys and Esc work throughout, and nothing else on the page reacts to keys until it ends. It runs once with local memory and once per page load without it, and Take the tour in System Tips or the command palette plays it again. It replaces the landing pop-up that listed the T, ~ and S shortcuts and the tray Settings button from v1.92.0. Authored records, media and dependencies are unchanged.
 
 `v1.92.0` tidies in-place editing and the first visit. An entry's Overview editor is laid out the same way for every kind: Identity (title, status chips for the statuses that kind uses with room for any other, and both dates), Pictures (one tile per picture the entry uses, showing it, to add, change, clear or frame it), then the part that belongs to the kind: a project's summary and progress, a game's single Shelf choice (Session Logs active, inactive or following its status, or Past Logs) with its Steam ID, summary and progress, or a log's generated summary. The save bar stays on the window's foot on every tab, and Ctrl+S saves in every in-place editor. New visitors start on Auto appearance and Terminal navigation, with Code Surface Memory State; saved choices are kept. Settings has its own button in the window tray, with a short first-visit note that fades by itself and is gone once Settings has been opened. Auto's card now says it switches at 7:00 and 19:00, and the local editor's Settings shows Auto when Auto is on. Authored records, media and dependencies are unchanged.
 

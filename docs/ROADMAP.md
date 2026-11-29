@@ -1,5 +1,7 @@
 # Gestalt Roadmap
 
+29 November, v1.93.0: A first visit gets a short guided tour of the desk, terminal, palette and Settings, replayable from System Tips and the palette. It replaces the landing shortcut pop-up and the tray Settings button.
+
 28 November, v1.92.0: In-place editing gets one tidy Overview for every kind of entry and a save bar with Ctrl+S. New visitors start on Auto and Terminal, with Settings in the window tray.
 
 28 November, v1.91.2: Game disks are narrower and thicker, with a sideways cover on a 9:16 label, circuitry under the case, a little wear on every label and a disc that keeps its spin.

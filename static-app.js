@@ -93,7 +93,6 @@ let workspaceToolsController = null;
 
 // The full welcome reports real state; the Steam line changes in place if the snapshot lands during boot.
 const bootPreviousSession = window.GestaltOsBehaviour?.readLastSession?.();
-if (window.GestaltOsBehaviour?.readSettingsSeen?.()) document.documentElement.setAttribute("data-settings-seen", "");
 
 function bootReadinessState() {
   return {
@@ -201,13 +200,23 @@ function changeSeasonalMode(value) {
 }
 
 function syncDesktopNavigation() {
+  const ready = state.bootDismissed && state.localMemory !== "prompt";
+  const busy = state.panelOpen || state.timelineOpen || state.roadmapOpen || state.osBehaviourOpen || state.navOpen || Boolean(state.archiveFolderWindow) || Boolean(state.expandedImage);
   desktopNavigationController?.attach(root.querySelector(".archive-shell"), {
     mode: state.desktopNavigationMode,
-    ready: state.bootDismissed && state.localMemory !== "prompt",
-    busy: state.panelOpen || state.timelineOpen || state.roadmapOpen || state.osBehaviourOpen || state.navOpen || Boolean(state.archiveFolderWindow) || Boolean(state.expandedImage),
+    ready,
+    busy,
     palette: state.searchOpen,
     remember: state.localMemory === "granted"
   });
+  firstTour?.maybeStart(ready && !busy && !state.searchOpen);
+}
+
+// Takes the first-landing tour again from System Tips or the command palette.
+function startFirstTour() {
+  if (state.searchOpen) { state.searchOpen = false; state.searchQuery = ""; render(); }
+  document.querySelector("[data-system-notices-close]")?.click();
+  firstTour?.start();
 }
 
 function changeDesktopNavigationMode(value) {
@@ -299,6 +308,7 @@ const state = {
 
 const root = document.querySelector("#root");
 const desktopNavigationController = window.GestaltDesktopNavigation?.createController();
+const firstTour = window.GestaltTour?.createTour(window, { openSettings: () => openOsBehaviour() });
 const recordMotionController = window.GestaltRecordMotion?.createController();
 let minimizedRecordWindow = null;
 let recordRenderPending = false;
@@ -1637,7 +1647,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v1.92.0</span>
+        <span>v1.93.0</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1651,7 +1661,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v1.92.0</span>
+        <span class="version-label">v1.93.0</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1671,7 +1681,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v1.92.0</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v1.93.0</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -3216,6 +3226,8 @@ function searchPanel() {
                     ? "data-open-roadmap"
                     : result.action === "connections"
                       ? 'data-open-connections aria-haspopup="dialog"'
+                    : result.action === "tour"
+                      ? 'data-tour-start aria-haspopup="dialog"'
                     : `data-open-section="${result.section}"`;
               const stateAttr = result.record ? ` data-state="${recordStateKey(result.record.status)}"` : "";
 
@@ -3312,7 +3324,6 @@ function openWorkspaceTool(mode) {
 }
 
 function openOsBehaviour() {
-  window.GestaltOsBehaviour?.markSettingsSeen?.();
   const rebuild = state.navOpen || !root.querySelector(".workspace");
   state.searchOpen = false;
   state.searchQuery = "";
@@ -3919,7 +3930,7 @@ function restoreRecord() {
 }
 
 function workspaceWindowTray() {
-  return `<div class="workspace-window-tray"><button class="desktop-terminal-restore" type="button" data-desktop-terminal-restore aria-label="Restore terminal" aria-controls="desktop-directory" title="Restore terminal (T)" aria-hidden="true" inert><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg></button><button class="reopen-control" type="button" data-window-action="open"${!state.panelOpen && state.panelMinimized ? "" : " hidden"}>Restore active record</button><button class="settings-tray-button" type="button" data-open-os-behaviour aria-haspopup="dialog" aria-label="Settings" title="Settings"><span class="settings-tray-note" aria-hidden="true">Look, motion and navigation</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></button><button class="system-notices-toggle" type="button" data-system-notices-toggle aria-label="System Tips" aria-controls="system-notices" aria-expanded="false" title="System Tips" inert><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button></div>`;
+  return `<div class="workspace-window-tray"><button class="desktop-terminal-restore" type="button" data-desktop-terminal-restore aria-label="Restore terminal" aria-controls="desktop-directory" title="Restore terminal (T)" aria-hidden="true" inert><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg></button><button class="reopen-control" type="button" data-window-action="open"${!state.panelOpen && state.panelMinimized ? "" : " hidden"}>Restore active record</button><button class="system-notices-toggle" type="button" data-system-notices-toggle aria-label="System Tips" aria-controls="system-notices" aria-expanded="false" title="System Tips" inert><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button></div>`;
 }
 
 function desktopDirectory() {
@@ -3931,7 +3942,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v1.92.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v1.93.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
@@ -3940,7 +3951,7 @@ function desktopDirectory() {
       <p class="desktop-terminal-prompt desktop-terminal-next" aria-hidden="true"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-cursor"></span></p>
     </div>
     <footer class="desktop-terminal-status" aria-hidden="true"><span>NORMAL · <b data-terminal-focus>${current?.name || ""}</b></span><span>↑↓ move · ↵ open · esc close</span><time data-terminal-clock></time></footer>
-  </section><aside class="desktop-terminal-hint" role="status" aria-hidden="true" inert><button type="button" class="desktop-terminal-hint-action" data-system-notices-open aria-controls="system-notices" title="Open System Tips"><span class="terminal-shortcut-line">Press <kbd>T</kbd> to open terminal</span><span>Press <kbd>~</kbd> to open command palette</span><span>Press <kbd>S</kbd> to search the web</span></button></aside><section class="system-notices-panel" id="system-notices" role="region" aria-label="System Tips" aria-hidden="true" tabindex="-1" inert><header><span>// SYSTEM TIPS</span><div class="window-actions"><button type="button" data-window-action="close" data-system-notices-close aria-label="Close System Tips">close</button></div></header><dl><div class="terminal-shortcut-line"><dt><kbd>T</kbd></dt><dd>Open terminal</dd></div><div><dt><kbd>~</kbd></dt><dd>Command palette</dd></div><div><dt><kbd>S</kbd></dt><dd>Web search</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close the active window</dd></div></dl></section>`;
+  </section><aside class="desktop-terminal-hint" role="status" aria-hidden="true" inert><button type="button" class="desktop-terminal-hint-action" data-system-notices-open aria-controls="system-notices" title="Open System Tips"><span class="terminal-shortcut-line">Press <kbd>T</kbd> to open terminal</span><span>Press <kbd>~</kbd> to open command palette</span><span>Press <kbd>S</kbd> to search the web</span></button></aside><section class="system-notices-panel" id="system-notices" role="region" aria-label="System Tips" aria-hidden="true" tabindex="-1" inert><header><span>// SYSTEM TIPS</span><div class="window-actions"><button type="button" data-window-action="close" data-system-notices-close aria-label="Close System Tips">close</button></div></header><dl><div class="terminal-shortcut-line"><dt><kbd>T</kbd></dt><dd>Open terminal</dd></div><div><dt><kbd>~</kbd></dt><dd>Command palette</dd></div><div><dt><kbd>S</kbd></dt><dd>Web search</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close the active window</dd></div></dl><button type="button" class="system-notices-tour" data-tour-start aria-haspopup="dialog">Take the tour</button></section>`;
 }
 
 // One name per section: the instrument name. The sidebar keeps the short descriptions.
@@ -4504,6 +4515,7 @@ document.addEventListener("click", (event) => {
   if (clickTarget.closest("[data-roadmap-retry]")) { void refreshPublicRoadmap(); return; }
   if (clickTarget.closest("[data-open-os-behaviour]")) { openOsBehaviour(); return; }
   if (clickTarget.closest("[data-open-connections]")) { openWorkspaceTool("connections"); return; }
+  if (clickTarget.closest("[data-tour-start]")) { startFirstTour(); return; }
   if (clickTarget.closest("[data-open-full-entry]")) { openFullEntry(); return; }
   if (clickTarget.closest("[data-return-note-files]")) { showNoteFile(null); return; }
   const noteSearchToggle = clickTarget.closest("[data-record-note-search-toggle]");

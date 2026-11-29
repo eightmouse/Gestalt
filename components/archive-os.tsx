@@ -40,6 +40,7 @@ import noteInline from "@/public/note-inline.js";
 import memoryState, { type MemoryStateMode } from "@/public/memory-state.js";
 import ambientMotion from "@/public/ambient-motion.js";
 import behaviour, { type StartupMode, type PreferenceKey } from "@/public/os-behaviour.js";
+import tour from "@/public/first-tour.js";
 import appearance, { type AppearanceMode } from "@/public/appearance.js";
 import type { ContentKey, SearchResult } from "@/components/archive/types";
 import type { RecordEntry, RecordSection } from "@/lib/types";
@@ -48,7 +49,7 @@ import { normalizeEntryAccessMode, readEntryAccessMode, saveEntryAccessMode, sho
 import { inlineNoteIndex, newInlineRecord, supportsInlineEditing, type InlineNoteFile } from "@/lib/inline-editing";
 import seasonal, { type SeasonalMode } from "@/public/seasonal.js";
 import desktopNavigation, { type DesktopNavigationMode } from "@/public/desktop-navigation.js";
-import { DesktopNavigationChrome, DesktopTerminalRestore, SettingsTrayButton, SystemTipsButton, useDesktopNavigation } from "@/components/archive/desktop-navigation";
+import { DesktopNavigationChrome, DesktopTerminalRestore, SystemTipsButton, useDesktopNavigation } from "@/components/archive/desktop-navigation";
 
 const LocalStudioEditor = dynamic(
   () => import("@/components/studio-client").then((module) => module.StudioClient),
@@ -171,8 +172,6 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   }, [activeSection, handheld]);
 
   useEffect(() => { ambientMotion.initialize(); }, []);
-  // The first-visit note beside the tray's Settings button is done once Settings has been opened.
-  useEffect(() => { if (osBehaviourOpen) behaviour.markSettingsSeen(document); }, [osBehaviourOpen]);
 
   const changeEntryAccessMode = (value: EntryAccessMode) => {
     const mode = normalizeEntryAccessMode(value);
@@ -227,7 +226,6 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
     setPocketBootMode(pocket.readBootMode());
     appearance.initialize(window);
     setAppearanceMode(appearance.getMode(document));
-    if (behaviour.readSettingsSeen()) document.documentElement.setAttribute("data-settings-seen", "");
     setMemoryMode(memoryState.readMode());
     entryAccessModeRef.current = mode;
     setEntryAccessMode(mode);
@@ -736,6 +734,13 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       return;
     }
 
+    if (result.action === "tour") {
+      setSearchOpen(false);
+      setSearchQuery("");
+      firstTour.current?.start();
+      return;
+    }
+
     if (result.action === "behaviour") {
       if (inlineBusy) return;
       setSearchOpen(false);
@@ -845,8 +850,24 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
     setLocalMemory("session");
   };
   const showBoot = !bootComplete;
-  useDesktopNavigation(shellRef, desktopNavigationMode, bootComplete && (localMemory === "granted" || localMemory === "session"),
-    hasFocusWindow || webSearchOpen || connectionsOpen || navOpen || Boolean(studioRecordId) || Boolean(inlineRecordId), searchOpen, localMemory === "granted");
+  const deskReady = bootComplete && (localMemory === "granted" || localMemory === "session");
+  const deskBusy = hasFocusWindow || webSearchOpen || connectionsOpen || navOpen || Boolean(studioRecordId) || Boolean(inlineRecordId);
+  useDesktopNavigation(shellRef, desktopNavigationMode, deskReady, deskBusy, searchOpen, localMemory === "granted");
+  // The first-landing tour: once on a first desktop visit when the desk settles, and again from
+  // System Tips ("Take the tour") or the palette.
+  const firstTour = useRef<ReturnType<typeof tour.createTour> | null>(null);
+  useEffect(() => {
+    firstTour.current = tour.createTour(window, { openSettings: () => { setSearchOpen(false); setNavOpen(false); setOsBehaviourOpen(true); } });
+    const replay = (event: MouseEvent) => {
+      if (!(event.target as Element | null)?.closest?.("[data-tour-start]")) return;
+      event.preventDefault();
+      document.querySelector<HTMLButtonElement>("[data-system-notices-close]")?.click();
+      firstTour.current?.start();
+    };
+    document.addEventListener("click", replay);
+    return () => { document.removeEventListener("click", replay); firstTour.current?.finish(); };
+  }, []);
+  useEffect(() => { firstTour.current?.maybeStart(deskReady && !deskBusy && !searchOpen); }, [deskReady, deskBusy, searchOpen]);
 
   return (
     <main ref={shellRef} data-search-open={searchOpen ? "" : undefined} className={`archive-shell${hasFocusWindow ? " has-record" : ""}${showBoot ? " is-booting" : ""}${showBoot && startupMode === "quick" ? " is-quick-boot" : ""}`} inert={showBoot} aria-busy={showBoot}>
@@ -1053,12 +1074,6 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
             <Square size={13} />
             Restore active record
           </button>
-          <SettingsTrayButton onOpen={() => {
-            setSearchOpen(false);
-            setSearchQuery("");
-            setNavOpen(false);
-            setOsBehaviourOpen(true);
-          }} />
           <SystemTipsButton />
         </div>
 
