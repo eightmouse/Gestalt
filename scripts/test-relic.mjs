@@ -26,7 +26,7 @@ assert.equal((home.match(/class="relic-mark"/g) || []).length, pocket.directory.
 assert.match(home, /data-index="2" style="--turn: 2"/);
 assert.match(home, /<h1 class="relic-name" data-relic-name>Broadcasts<\/h1>/);
 assert.match(home, /class="relic-core" type="button" data-open-section="broadcasts"/, "The static reader enters through its own delegation");
-assert.match(home, /data-relic-latest="n&lt;1&gt;"><small>LATEST FIELD NOTE<\/small><strong>A &lt;note&gt;<\/strong>/, "Escaped");
+assert.match(relic.renderHome(pocket.directory, { start: 0, preview: { projects: [{ id: "n<1>", title: "A <note>", picture: "", detail: "" }] } }), /data-open-record="n&lt;1&gt;"[^>]*>[\s\S]*<strong>A &lt;note&gt;<\/strong>/, "Escaped");
 assert.match(home, /<nav class="relic-sections" aria-label="Archive sections">/, "Screen readers keep a plain list of sections");
 assert.match(relic.renderHome(pocket.directory, { start: 99 }), /data-index="5"/, "Out of range starts clamp");
 
@@ -149,9 +149,78 @@ console.log("Relic console details passed.");
 
 // Search and Settings from the console come back to it; the reticle replaces the needle; Settings hides desktop-only options.
 const returnSource = read("public/relic.js");
-assert.match(returnSource, /if \(seenAway\) \{ returning = false; seenAway = false; open\(\); \}/, "Closing Search or Settings returns to the console");
+assert.match(returnSource, /if \(seenAway\) \{ returning = false; seenAway = false; open\(\{ instant: true \}\); \}/, "Closing Search or Settings returns to the console");
 const reticleCss = read("app/pocket-index.css");
 assert.match(reticleCss, /\.os-preference\[data-os-group="cursor"\], \.os-preference\[data-os-group="transition"\] \{ display: none; \}/);
 assert.match(reticleCss, /content: "‹ BACK";/, "A back key on the palette and Settings");
 assert.match(reticleCss, /\.relic-home\.is-turned::before \{ animation: relic-acquire/, "The corners re-acquire on each section change");
 console.log("Relic return and reticle passed.");
+
+// Previews before entry, middle tap enters, the curved pulse arc, the hologram layer, instant return, an even gear.
+const pv = relic.previews([{ id: "a", title: "A", section: "games", updated: "2026-01-01" }, { id: "b", title: "B", section: "games", updated: "2026-11-01", banner: "/b.jpg" }, { id: "c", title: "C", section: "games", updated: "2026-06-01" }, { id: "d", title: "D", section: "games", updated: "2026-03-01" }]);
+assert.deepEqual(pv.games.map((p) => p.id), ["b", "c", "d"], "The three newest per section");
+const withPreview = relic.renderHome(pocket.directory, { start: 1, preview: pv });
+assert.match(withPreview, /data-relic-preview="games"><button class="relic-tile"[^>]*data-open-record="b"/);
+assert.match(withPreview, /data-relic-preview="projects" hidden>/);
+assert.match(withPreview, /<i class="relic-holo" aria-hidden="true"><\/i>/);
+assert.doesNotMatch(withPreview, /LATEST FIELD NOTE/, "The latest note lives in the console now");
+const pvSource = read("public/relic.js");
+assert.match(pvSource, /else if \(!event\.target\.closest\("button, a, input, \.relic-dial, \[data-relic-console\], \.relic-pull"\)\) enter\(\);/, "A tap in the middle enters");
+assert.match(pvSource, /open\(\{ instant: true \}\)/, "Coming back from Search or Settings doesn't replay the slide");
+assert.match(pvSource, /stroke-dasharray="2\.6 3\.055"/, "An evenly toothed gear");
+console.log("Relic previews passed.");
+
+// Live instruments: each section gets its own small instrument, built from the real records.
+const live = relic.instruments([
+  { id: "p1", title: "Gestalt", section: "projects", status: "Active", progress: 90, updated: "2026-11-30", milestones: [{ label: "Ship", progress: 40 }] },
+  { id: "p2", title: "PRISM", section: "projects", status: "Active", updated: "2026-11-01" },
+  { id: "g1", title: "Souls", section: "games", status: "Completed", gamePlacement: "session", updated: "2026-11-30", banner: "/s.jpg" },
+  { id: "b1", title: "One Piece", section: "broadcasts", status: "Receiving", season: "Elbaph", episodes: 1156, updated: "2026-11-30" },
+  { id: "l1", title: "Signal", section: "logs", updated: "2026-11-28", body: "Speeding **up** ~~week~~ [link](x)" },
+  { id: "s1", title: "Blender", section: "setup", iconImage: "/b.png", updated: "2026-11-01" },
+  { id: "s2", title: "Desk", section: "setup", banner: "/d.jpg", updated: "2026-11-02" },
+  { id: "a1", title: "First Signal", section: "archive", updated: "2025-05-10" }
+]);
+assert.deepEqual(live.projects, { id: "p1", title: "Gestalt", progress: 90, next: "Ship", others: ["PRISM"] });
+assert.equal(live.games.picture, "/s.jpg");
+assert.equal(relic.instruments([{ id: "g", section: "games", banner: "/portrait.jpg" }], { pictureOf: () => "/wide.jpg" }).games.picture, "/portrait.jpg", "The case shows the portrait cover, not the wide banner");
+assert.match(read("app/pocket-index.css"), /\.relic-dial::after \{[^}]*0 0 \/ 5px 5px/, "The dial keeps its dot texture");
+assert.equal(live.games.hours, null);
+assert.equal(live.games.last, "30 / 11 / 2026", "No playtime: the last session instead");
+assert.equal(live.broadcasts.line, "RECEIVING · ONE PIECE · ELBAPH ARC · EP 1156");
+assert.equal(live.logs.excerpt, "Speeding up week link");
+assert.deepEqual(live.setup.icons.map((tool) => [tool.title, tool.picture]), [["Blender", false], ["Desk", true]], "Icons first, pictures fill the ring");
+assert.deepEqual([live.archive.count, live.archive.date], [2, "05 / 2025"]);
+const liveHome = relic.renderHome(pocket.directory, { start: 0, instrument: live });
+assert.match(liveHome, /<div class="inst inst-proc" data-open-record="p1"[^>]*><span class="inst-ring" style="--p: 90">/);
+assert.match(liveHome, /data-relic-preview="games" hidden><div class="inst inst-run"/);
+assert.match(liveHome, /<span class="is-picture" style="--i: 1;/);
+assert.match(liveHome, /data-count="2" data-pad="3">002</);
+assert.match(liveHome, /class="inst-type" data-type="LAST SESSION › 30 \/ 11 \/ 2026"/);
+const instCss = read("app/pocket-index.css");
+assert.match(instCss, /\.relic-preview:not\(\[hidden\]\):has\(> \.inst\)/, "Hidden instruments stay hidden");
+assert.match(instCss, /@keyframes relic-kit-turn \{ to \{ --spin: -360deg; \} \}/);
+assert.match(instCss, /@keyframes relic-spin \{ to \{ rotate: 360deg; \} \}/, "The dial keeps its own spin");
+assert.equal(instCss.match(/@keyframes relic-spin\b/g).length, 1, "No second relic-spin overriding the dial's");
+assert.match(read("static-app.js"), /instrument: relic\.instruments\(records, \{ pictureOf: picture \}\)/);
+assert.match(read("components/archive/pocket-index.tsx"), /instrument: relic\.instruments\(records,/);
+console.log("Relic instruments passed.");
+
+// The docked plate: the head is the top of the instrument.
+const plateCss = read("app/pocket-index.css");
+assert.match(plateCss, /\.relic-face \{ position: relative; grid-template-columns: minmax\(0, auto\) minmax\(0, 1fr\);[^}]*border-block-end: 0;/, "The head is a plate open at the bottom");
+assert.match(plateCss, /\.relic-preview > \.inst \{ border-block-start: 1px dashed/, "The instrument docks along a dashed seam");
+assert.match(plateCss, /\.relic-home\.is-entering \.relic-previews \{/, "The plate leaves as one piece");
+console.log("Relic docked plate passed.");
+
+// The archive spectrum: a bar per section, as tall as it's full; the lit one follows the dial.
+assert.deepEqual(live.counts, { projects: 2, games: 1, broadcasts: 1, logs: 1, setup: 2, archive: 2 }, "Archive counts the vault, logs included");
+const spectrumHome = relic.renderHome(pocket.directory, { start: 0, instrument: live });
+assert.match(spectrumHome, /<div class="relic-spectrum" aria-hidden="true"><i style="--k: 0; --h: 1\.000" data-code="01"><b>02<\/b><\/i><i style="--k: 1; --h: 0\.500" data-code="02"><b>01<\/b><\/i>/);
+assert.ok(spectrumHome.indexOf("relic-spectrum") < spectrumHome.indexOf("relic-dial"), "The spectrum sits above the dial");
+assert.match(read("app/pocket-index.css"), /.relic-spectrum { align-self: end;/, "It stands on the dial, not centred in the gap, so it stays still between sections");
+assert.doesNotMatch(relic.renderHome(pocket.directory, { start: 0 }), /relic-spectrum/, "No instruments, no spectrum");
+const spectrumCss = read("app/pocket-index.css");
+assert.match(spectrumCss, /\.relic-home\[data-index="5"\] \.relic-spectrum i:nth-child\(6\) b \{ opacity: 1; \}/, "The lit bar shows its count");
+assert.match(spectrumCss, /\.relic-spectrum i::before \{ transform-origin: 50% 100%; animation: relic-level/, "Only the bars waver, not their labels");
+console.log("Relic spectrum passed.");

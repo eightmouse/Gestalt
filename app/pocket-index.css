@@ -1119,3 +1119,264 @@
 @media (max-width: 760px) { :is(.os-behaviour-frame, .command-panel) .window-actions button { width: auto !important; min-width: max-content !important; flex: none !important; white-space: nowrap; } }
 @media (max-width: 760px) { :is(.os-behaviour-frame, .command-panel) .window-actions { inline-size: auto !important; width: auto !important; min-width: max-content !important; } }
 @media (max-width: 760px) { :is(.os-behaviour-frame, .command-panel) .window-actions button::before { position: static !important; inset: auto !important; inline-size: auto !important; block-size: auto !important; margin: 0 !important; transform: none !important; rotate: none !important; background: none !important; border: 0 !important; box-shadow: none !important; color: inherit; } :is(.os-behaviour-frame, .command-panel) .window-actions button::after { display: none !important; } }
+
+/* ---------- Relic: signal previews, a curved pulse arc, a hologram layer, an arrow back, the instant console ---------- */
+@media (max-width: 760px) {
+  /* Pre-entry: the section's three newest entries as projected tiles. */
+  .relic-latest { display: none; }
+  .relic-previews { position: relative; z-index: 1; padding: 22px 16px 0; }
+  .relic-preview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; perspective: 600px; }
+  .relic-preview[hidden] { display: none; }
+  .relic-preview .relic-empty { grid-column: 1 / -1; margin: 18px 0; }
+  .relic-tile { display: grid; grid-template-rows: auto auto auto; gap: 5px; min-inline-size: 0; padding: 6px 6px 8px; border: 1px solid color-mix(in srgb, var(--pocket-signal) 40%, transparent); background: color-mix(in srgb, var(--pocket-paper) 55%, transparent); color: inherit; text-align: start; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); box-shadow: inset 0 0 14px color-mix(in srgb, var(--pocket-signal) 10%, transparent); transform: rotateX(8deg); transform-origin: 50% 100%; }
+  :root[data-appearance="day"] .relic-tile { background: rgb(250 251 247 / .82); border-color: color-mix(in srgb, var(--pocket-ink) 30%, transparent); }
+  .relic-tile-art { display: block; aspect-ratio: 16 / 10; background: center / cover no-repeat; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .4); }
+  .relic-tile-art.is-blank { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--pocket-signal) 22%, transparent) 0 1px, transparent 1px 7px), color-mix(in srgb, var(--pocket-plate) 70%, transparent); }
+  .relic-tile strong { overflow: hidden; font: 600 11px / 1.25 var(--pocket-mono); text-overflow: ellipsis; white-space: nowrap; }
+  .relic-tile small { overflow: hidden; color: var(--pocket-signal); font: 600 8px var(--pocket-mono); letter-spacing: .14em; text-overflow: ellipsis; white-space: nowrap; }
+  .relic-tile:active { box-shadow: inset 0 0 20px color-mix(in srgb, var(--pocket-signal) 32%, transparent); }
+
+  /* The pointer as a curved arc that hugs the ring above the current name, pulsing outward. */
+  .relic-needle { inset-block-start: 44px; inline-size: 360px; block-size: 360px; margin-inline-start: -180px; border-radius: 50%; filter: none;
+    --reticle: conic-gradient(from -22deg, var(--r) 0 44deg, transparent 0);
+    -webkit-mask: radial-gradient(circle, transparent 179px, #000 180px); mask: radial-gradient(circle, transparent 178px, #000 179px); }
+  .relic-needle { -webkit-mask: radial-gradient(circle, transparent 176px, #000 177px, #000 180px, transparent 181px); mask: radial-gradient(circle, transparent 176px, #000 177px, #000 180px, transparent 181px); }
+  :root:not([data-appearance="day"]) .relic-needle { filter: drop-shadow(0 0 6px var(--pocket-signal)); }
+  .relic-needle::before { content: ""; position: absolute; inset: 0; translate: none; inline-size: auto; block-size: auto; border-radius: 50%; background: conic-gradient(from -16deg, var(--r) 0 32deg, transparent 0); -webkit-mask: radial-gradient(circle, transparent 168px, #000 169px, #000 172px, transparent 173px); mask: radial-gradient(circle, transparent 168px, #000 169px, #000 172px, transparent 173px); opacity: .6; }
+
+  /* The hologram layer over the blurred backdrop: fine scanlines and a vignette for contrast; by Day a
+     brighter frost with ink lines so pictures don't wash the projection out. */
+  .relic-holo { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(174 208 183 / .05) 0 1px, transparent 1px 3px), radial-gradient(ellipse 90% 70% at 50% 45%, transparent 45%, rgb(2 4 3 / .55)); }
+  :root[data-appearance="day"] .relic-holo { background: repeating-linear-gradient(0deg, rgb(40 48 44 / .06) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgb(246 247 242 / .55), rgb(246 247 242 / .35) 45%, rgb(246 247 242 / .6)), radial-gradient(ellipse 90% 70% at 50% 45%, transparent 50%, rgb(246 247 242 / .55)); }
+
+  /* Back: an arrow, nothing behind it. */
+  :is(.os-behaviour-frame, .command-panel) .window-actions button { border: 0 !important; background: none !important; box-shadow: none !important; clip-path: none !important; padding: 0 6px !important; }
+  :is(.os-behaviour-frame, .command-panel) .window-actions button::before { content: "‹" !important; font: 400 30px / 1 var(--pocket-mono) !important; letter-spacing: 0 !important; color: var(--pocket-ink); }
+  :root:not([data-appearance="day"]) :is(.os-behaviour-frame, .command-panel) .window-actions button::before { text-shadow: 0 0 10px var(--pocket-signal); }
+
+  /* The console comes back without replaying its slide. */
+  .relic-console.is-instant, .relic-console.is-instant .relic-console-sheet { transition: none !important; }
+  .relic-console.is-instant .relic-note { animation: none !important; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .relic-needle::before { animation: relic-sonar 2.4s ease-out infinite; }
+  .relic-home.is-turned .relic-needle { animation: relic-arc-flash 360ms ease-out; }
+  .relic-preview.is-arriving .relic-tile { animation: relic-deal 420ms cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--t) * 60ms); }
+}
+@keyframes relic-sonar { 0% { scale: 1; opacity: .7; } 100% { scale: 1.12; opacity: 0; } }
+@keyframes relic-arc-flash { 0% { filter: brightness(2.2) drop-shadow(0 0 10px var(--pocket-signal)); } 100% { filter: drop-shadow(0 0 6px var(--pocket-signal)); } }
+
+/* ---------- Relic: the scan spans the whole screen; the backdrop gets a real projection filter ---------- */
+@media (max-width: 760px) {
+  /* The corner frame no longer carries the scan (it was inset, so the band stopped short of the edges). */
+  .relic-home::before { animation: none !important; }
+  .relic-home.is-turned::before { animation: relic-acquire 460ms cubic-bezier(.3, 0, .2, 1) !important; }
+  .relic-holo::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 140px; translate: 0 -140px; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--pocket-signal) 10%, transparent) 50%, transparent); pointer-events: none; }
+  :root[data-appearance="day"] .relic-holo::after { background: linear-gradient(180deg, transparent, rgb(40 48 44 / .07) 50%, transparent); }
+
+  /* The projection filter: the picture tinted toward phosphor (keeping its light and shade), a dot
+     matrix, stronger scanlines, a colour split at the edges and a vignette. */
+  .relic-holo { background:
+      radial-gradient(circle, rgb(174 208 183 / .16) 0 .8px, transparent 1.2px) 0 0 / 5px 5px,
+      repeating-linear-gradient(0deg, rgb(174 208 183 / .07) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse 90% 70% at 50% 45%, transparent 42%, rgb(2 4 3 / .6)); }
+  .relic-holo::before { content: ""; position: absolute; inset: 0; mix-blend-mode: color; background: rgb(120 200 165 / .26); pointer-events: none; }
+  .relic-backdrop[data-on] { box-shadow: inset 14px 0 30px -18px rgb(255 90 70 / .45), inset -14px 0 30px -18px rgb(80 170 255 / .45); }
+  :root[data-appearance="day"] .relic-holo { background:
+      radial-gradient(circle, rgb(40 48 44 / .12) 0 .8px, transparent 1.2px) 0 0 / 5px 5px,
+      repeating-linear-gradient(0deg, rgb(40 48 44 / .07) 0 1px, transparent 1px 3px),
+      linear-gradient(180deg, rgb(246 247 242 / .5), rgb(246 247 242 / .3) 45%, rgb(246 247 242 / .58)),
+      radial-gradient(ellipse 90% 70% at 50% 45%, transparent 50%, rgb(246 247 242 / .55)); }
+  :root[data-appearance="day"] .relic-holo::before { background: rgb(70 120 100 / .22); }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .relic-holo::after { animation: relic-sweep 9s ease-in-out 2s infinite; }
+}
+@keyframes relic-sweep { 0%, 55% { translate: 0 -140px; } 100% { translate: 0 calc(100dvh + 140px); } }
+@media (max-width: 760px) { .relic-holo { z-index: auto; } }
+@media (max-width: 760px) { .relic-home > .relic-holo { position: absolute; inset: 0; z-index: auto; } }
+
+/* ---------- Live instruments (2.0): a different small instrument per section before entering ---------- */
+@property --fill { syntax: "<number>"; inherits: false; initial-value: 0; }
+@media (max-width: 760px) {
+  .relic-preview:not([hidden]):has(> .inst) { display: block; perspective: none; }
+  .inst { position: relative; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--pocket-signal) 40%, transparent); background: color-mix(in srgb, var(--pocket-paper) 52%, transparent); color: var(--pocket-ink); font-family: var(--pocket-mono); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); box-shadow: inset 0 0 18px color-mix(in srgb, var(--pocket-signal) 10%, transparent); cursor: var(--cursor-link, pointer); }
+  :root[data-appearance="day"] .inst { background: rgb(250 251 247 / .82); border-color: color-mix(in srgb, var(--pocket-ink) 28%, transparent); }
+  .inst small { display: block; color: var(--pocket-signal); font-size: 9px; letter-spacing: .26em; }
+  .inst strong { display: block; overflow: hidden; margin-block: 4px 2px; font: 600 17px / 1.2 var(--pocket-mono); text-overflow: ellipsis; white-space: nowrap; }
+  .inst-body { min-inline-size: 0; }
+  .inst-type { margin: 4px 0 0; color: var(--pocket-muted); font-size: 11px; line-height: 1.5; }
+  .inst-type.is-typing::after { content: "▌"; margin-inline-start: 1px; color: var(--pocket-signal); animation: relic-blink .8s steps(1) infinite; }
+
+  /* Projects: the process monitor. */
+  .inst-proc { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 14px; }
+  .inst-ring { position: relative; display: grid; place-items: center; inline-size: 62px; block-size: 62px; border-radius: 50%; --fill: var(--p); background: radial-gradient(circle, var(--pocket-paper) 25px, transparent 26px), conic-gradient(var(--pocket-signal) calc(var(--fill) * 1%), color-mix(in srgb, var(--pocket-line) 70%, transparent) 0); }
+  :root:not([data-appearance="day"]) .inst-ring { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--pocket-signal) 50%, transparent)); }
+  .inst-ring b { font: 600 12px var(--pocket-mono); }
+  .inst-pids { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0; padding: 8px 0 0; border-block-start: 1px dashed color-mix(in srgb, var(--pocket-signal) 30%, transparent); list-style: none; color: var(--pocket-muted); font-size: 10px; letter-spacing: .12em; }
+  .inst-pids i { display: inline-block; inline-size: 6px; block-size: 6px; margin-inline-end: 6px; background: var(--pocket-signal); box-shadow: 0 0 6px var(--pocket-signal); }
+
+  /* Games: the running cartridge, a floating card that tilts in place. */
+  .inst-run { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 14px; perspective: 500px; }
+  .inst-card { display: block; inline-size: 74px; aspect-ratio: 2 / 3; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--pocket-signal) 22%, transparent) 0 1px, transparent 1px 7px) center / cover, var(--pocket-plate); background-size: cover; background-position: center; box-shadow: 0 10px 20px rgb(0 0 0 / .5), 0 0 0 1px color-mix(in srgb, var(--pocket-signal) 45%, transparent); transform-style: preserve-3d; }
+  :root:not([data-appearance="day"]) .inst-card { box-shadow: 0 10px 20px rgb(0 0 0 / .5), 0 0 0 1px color-mix(in srgb, var(--pocket-signal) 45%, transparent), 0 0 18px color-mix(in srgb, var(--pocket-signal) 25%, transparent); }
+  .inst-run .inst-count { display: block; margin-block-start: 6px; color: var(--pocket-signal); font: 600 22px var(--pocket-mono); }
+
+  /* Broadcasts: a live band and a ticker. */
+  .inst-band { display: grid; gap: 10px; }
+  .inst-scale { position: relative; block-size: 22px; overflow: hidden; border-block-end: 1px solid color-mix(in srgb, var(--pocket-signal) 45%, transparent); background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--pocket-signal) 55%, transparent) 0 1px, transparent 1px 9px) 0 100% / 200% 8px repeat-x, repeating-linear-gradient(90deg, color-mix(in srgb, var(--pocket-signal) 70%, transparent) 0 1px, transparent 1px 45px) 0 100% / 200% 14px repeat-x; }
+  .inst-scale i { position: absolute; inset-block: 0; inset-inline-start: 50%; inline-size: 2px; background: var(--pocket-ink); box-shadow: 0 0 8px var(--pocket-signal); }
+  .inst-ticker { display: flex; overflow: hidden; white-space: nowrap; font: 600 13px var(--pocket-mono); letter-spacing: .08em; -webkit-mask: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  :root:not([data-appearance="day"]) .inst-ticker { text-shadow: 0 0 8px color-mix(in srgb, var(--pocket-signal) 60%, transparent); }
+  .inst-ticker span { flex: none; padding-inline-end: 4px; }
+
+  /* Logs: a teletype. */
+  .inst-tele .inst-type { color: var(--pocket-ink); font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+  /* Setup: the loadout turning on a small 3D ring. */
+  .inst-kit { display: grid; justify-items: center; gap: 10px; perspective: 520px; }
+  .inst-carousel { position: relative; inline-size: 52px; block-size: 52px; margin-block: 6px 2px; transform-style: preserve-3d; }
+  .inst-carousel span { position: absolute; inset: 0; background: center / 70% no-repeat; border: 1px solid color-mix(in srgb, var(--pocket-signal) 40%, transparent); background-color: color-mix(in srgb, var(--pocket-paper) 70%, transparent); transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(86px); backface-visibility: hidden; }
+
+  /* Archive: the vault counter. */
+  .inst-vault { display: grid; justify-items: center; gap: 4px; text-align: center; }
+  .inst-vault .inst-count { font: 300 46px / 1 var(--pocket-mono); letter-spacing: .12em; }
+  :root:not([data-appearance="day"]) .inst-vault .inst-count { text-shadow: .7px 0 rgb(255 110 90 / .35), -.7px 0 rgb(110 200 255 / .35), 0 0 16px color-mix(in srgb, var(--pocket-signal) 50%, transparent); }
+  .inst-vault p { margin: 6px 0 0; color: var(--pocket-muted); font-size: 11px; }
+  .inst-stamp { display: inline-block; margin-inline-end: 8px; padding: 1px 6px; border: 1px solid var(--pocket-signal); color: var(--pocket-signal); font-size: 9px; letter-spacing: .18em; rotate: -3deg; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .relic-preview.is-arriving > .inst { animation: relic-deal 460ms cubic-bezier(.2, .7, .2, 1) both; }
+  .relic-preview.is-arriving .inst-ring { animation: relic-fill 900ms cubic-bezier(.3, 0, .2, 1) both; }
+  .inst-pids i { animation: relic-blink 1.4s steps(1) infinite; animation-delay: calc(var(--i) * 350ms); }
+  .inst-card { animation: relic-tilt 6s ease-in-out infinite; }
+  .inst-scale { animation: relic-drift 14s linear infinite; }
+  .inst-ticker span { animation: relic-ticker 16s linear infinite; }
+  .inst-carousel { animation: relic-carousel 14s linear infinite; }
+}
+@keyframes relic-fill { from { --fill: 0; } }
+@keyframes relic-tilt { 0%, 100% { transform: rotateY(-14deg) rotateX(4deg); } 50% { transform: rotateY(14deg) rotateX(-3deg); } }
+@keyframes relic-drift { to { background-position: -100% 100%, -100% 100%; } }
+@keyframes relic-ticker { to { translate: -100% 0; } }
+@keyframes relic-carousel { to { transform: rotateY(-360deg); } }
+
+/* ---------- Setup carousel: icons ride the ring but always face the viewer; the far side dims ---------- */
+@property --spin { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@media (max-width: 760px) {
+  .inst-kit { perspective: 700px; }
+  .inst-carousel { inline-size: 100%; block-size: 64px; margin-block: 4px 0; transform-style: preserve-3d; animation: none !important; }
+  .inst-carousel span { --a: calc(var(--i) * 360deg / var(--n) + var(--spin)); inset: 8px auto auto calc(50% - 24px); inline-size: 48px; block-size: 48px; backface-visibility: visible; transform: rotateY(var(--a)) translateZ(118px) rotateY(calc(-1 * var(--a))); opacity: calc(.28 + .72 * (cos(var(--a)) + 1) / 2); }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .inst-carousel { animation: relic-kit-turn 18s linear infinite !important; }
+}
+@keyframes relic-kit-turn { to { --spin: -360deg; } }
+
+@media (max-width: 760px) { .inst-carousel span.is-picture { background-size: cover; } }
+
+/* ---------- Relic: a projected screen, not a net. Fine rolling scanlines, a slow interference band,
+   a light phosphor tint; no dot matrix. Project plates read as screens instead of being hatched over. ---------- */
+@media (max-width: 760px) {
+  .relic-holo { background:
+      repeating-linear-gradient(0deg, rgb(174 208 183 / .045) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(0deg, transparent 0 70px, rgb(174 208 183 / .035) 90px, transparent 110px 180px),
+      radial-gradient(ellipse 90% 70% at 50% 45%, transparent 48%, rgb(2 4 3 / .5)); }
+  .relic-holo::before { background: rgb(120 200 165 / .18); }
+  .relic-backdrop[data-on] { box-shadow: inset 10px 0 26px -18px rgb(255 90 70 / .3), inset -10px 0 26px -18px rgb(80 170 255 / .3); }
+  :root[data-appearance="day"] .relic-holo { background:
+      repeating-linear-gradient(0deg, rgb(40 48 44 / .04) 0 1px, transparent 1px 4px),
+      linear-gradient(180deg, rgb(246 247 242 / .5), rgb(246 247 242 / .3) 45%, rgb(246 247 242 / .58)),
+      radial-gradient(ellipse 90% 70% at 50% 45%, transparent 50%, rgb(246 247 242 / .55)); }
+  :root[data-appearance="day"] .relic-holo::before { background: rgb(70 120 100 / .14); }
+
+  /* Project plates: a screen's glass (fine lines, a soft glare), not a diagonal hatch over the picture. */
+  .relic-plate-art::after { background:
+      linear-gradient(115deg, rgb(255 255 255 / .09), transparent 34%),
+      linear-gradient(180deg, transparent 50%, var(--pocket-paper)),
+      repeating-linear-gradient(0deg, rgb(0 0 0 / .1) 0 1px, transparent 1px 4px); }
+
+  /* Games: the running game sits in a real case: band on top, art on the face, a spine with depth. */
+  .inst-run { grid-template-columns: 78px minmax(0, 1fr); perspective: 420px; }
+  .inst-case { --t: 9px; position: relative; display: block; inline-size: 74px; aspect-ratio: 74 / 124; margin-inline-start: 4px; transform-style: preserve-3d; }
+  .inst-case > * { position: absolute; border-radius: 3px; }
+  .inst-case::before { content: "GESTALT"; position: absolute; inset: 0 0 auto; z-index: 1; block-size: 13px; padding-inline-start: 6px; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--pocket-signal) 85%, #fff), var(--pocket-signal)); color: rgb(6 12 9 / .85); font: 700 6px / 13px var(--pocket-mono); letter-spacing: .3em; transform: translateZ(calc(var(--t) / 2 + .5px)); }
+  .inst-case .inst-card { inset: 0; inline-size: auto; aspect-ratio: auto; padding-block-start: 13px; background-clip: content-box; background-origin: content-box; background-size: cover; background-position: center; border-radius: 3px; transform: translateZ(calc(var(--t) / 2)); box-shadow: 0 0 0 1px rgb(255 255 255 / .12), inset 0 0 0 1px rgb(0 0 0 / .4); animation: none !important; }
+  .inst-case .inst-card::after { content: ""; position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / .22) 45%, transparent 58%) 0 0 / 260% 100%; pointer-events: none; }
+  .inst-case-back { inset: 0; background: rgb(8 12 10); transform: translateZ(calc(var(--t) / -2)); box-shadow: 0 14px 24px rgb(0 0 0 / .55); }
+  .inst-case-spine, .inst-case-edge { inset-block: 0; inline-size: var(--t); border-radius: 1px; }
+  .inst-case-spine { inset-inline-start: calc(var(--t) / -2); background: linear-gradient(180deg, var(--pocket-signal) 0 13px, rgb(20 26 23) 13px), rgb(20 26 23); transform: rotateY(-90deg); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+  .inst-case-edge { inset-inline-start: calc(100% - var(--t) / 2); background: repeating-linear-gradient(0deg, rgb(230 236 232) 0 1px, rgb(200 208 204) 1px 2px); transform: rotateY(90deg); }
+  /* No filter on the case itself: a filter flattens its 3D. The glow lives on the back panel. */
+  :root:not([data-appearance="day"]) .inst-case-back { box-shadow: 0 14px 24px rgb(0 0 0 / .55), 0 0 14px color-mix(in srgb, var(--pocket-signal) 26%, transparent); }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .relic-holo { animation: relic-roll 9s linear infinite; }
+  :root[data-appearance="day"] .relic-holo { animation-name: relic-roll-day; }
+  .inst-case { animation: relic-case 7s ease-in-out infinite; }
+  .inst-case .inst-card::after { animation: relic-glare 7s ease-in-out infinite; }
+}
+@keyframes relic-roll { to { background-position: 0 4px, 0 180px, 0 0; } }
+@keyframes relic-roll-day { to { background-position: 0 4px, 0 0, 0 0; } }
+@keyframes relic-case { 0%, 100% { transform: rotateY(-30deg) rotateX(6deg); } 50% { transform: rotateY(16deg) rotateX(-4deg); } }
+@keyframes relic-glare { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+
+/* ---------- Relic: the dial keeps its projected texture (dot matrix, phosphor wash), fading out
+   before it reaches the picture above, so the backdrop stays clean and the dial stays a hologram ---------- */
+@media (max-width: 760px) {
+  .relic-dial::after { content: ""; position: absolute; z-index: -1; inset: -90px -40px -40px; pointer-events: none;
+    background: radial-gradient(circle, rgb(174 208 183 / .16) 0 .8px, transparent 1.2px) 0 0 / 5px 5px, linear-gradient(180deg, transparent, rgb(120 200 165 / .07) 55%);
+    -webkit-mask: linear-gradient(180deg, transparent, #000 40%); mask: linear-gradient(180deg, transparent, #000 40%); }
+  :root[data-appearance="day"] .relic-dial::after { background: radial-gradient(circle, rgb(40 48 44 / .1) 0 .8px, transparent 1.2px) 0 0 / 5px 5px; }
+}
+
+/* ---------- Relic: the docked plate. The section head is the top of the instrument: code and readout on
+   one ruled line, the name under them, the live instrument docked beneath along a dashed seam. ---------- */
+@media (max-width: 760px) {
+  .relic-face { position: relative; grid-template-columns: minmax(0, auto) minmax(0, 1fr); justify-items: start; align-items: baseline; gap: 6px 12px; margin: max(5vh, 26px) 16px 0; padding: 12px 16px 12px; text-align: start; border: 1px solid color-mix(in srgb, var(--pocket-signal) 40%, transparent); border-block-end: 0; background: color-mix(in srgb, var(--pocket-paper) 52%, transparent); box-shadow: inset 0 0 18px color-mix(in srgb, var(--pocket-signal) 10%, transparent); clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px); }
+  :root[data-appearance="day"] .relic-face { background: rgb(250 251 247 / .82); border-color: color-mix(in srgb, var(--pocket-ink) 28%, transparent); }
+  /* A lit tab on the plate's top edge, beside the notch. */
+  .relic-face::before { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: 14px; inline-size: 34px; block-size: 2px; background: var(--pocket-signal); }
+  :root:not([data-appearance="day"]) .relic-face::before { box-shadow: 0 0 8px var(--pocket-signal); }
+  .relic-code, .relic-readout { padding: 0; border: 0; background: none; box-shadow: none; clip-path: none; -webkit-backdrop-filter: none; backdrop-filter: none; font: 600 10px / 1.4 var(--pocket-mono); letter-spacing: .2em; }
+  :root[data-appearance="day"] :is(.relic-code, .relic-readout) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .relic-code { grid-column: 1; grid-row: 1; color: var(--pocket-signal); }
+  .relic-readout { grid-column: 2; grid-row: 1; justify-self: end; color: var(--pocket-muted); text-align: end; text-shadow: none !important; }
+  .relic-name { grid-column: 1 / -1; grid-row: 2; font-size: clamp(28px, 9vw, 38px); padding: 4px 8px; margin: 0 -8px -4px; }
+  /* The instrument docks under the head: a dashed seam instead of a top edge, the notch moves to the bottom right. */
+  .relic-previews { padding-block-start: 0; }
+  .relic-preview > .inst { border-block-start: 1px dashed color-mix(in srgb, var(--pocket-signal) 32%, transparent); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+  :root[data-appearance="day"] .relic-preview > .inst { border-block-start-color: color-mix(in srgb, var(--pocket-ink) 22%, transparent); }
+  .relic-preview > .relic-empty { margin: 0; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--pocket-signal) 40%, transparent); border-block-start-style: dashed; }
+}
+@media (max-width: 760px) {
+  /* Entering: the docked plate leaves as one piece. */
+  .relic-home.is-entering .relic-previews { transition: transform 300ms ease-in, opacity 260ms ease-in, filter 300ms ease-in; transform: scale(1.18); transform-origin: 50% 0; opacity: 0; filter: blur(6px); }
+  .relic-home.is-entering .relic-face { transform-origin: 50% 100%; }
+}
+
+/* ---------- Relic: the archive spectrum. Six slim LED bars between the plate and the dial, one per
+   section, as tall as that section is full. The current section's bar is lit and shows its count. ---------- */
+@media (max-width: 760px) {
+  .relic-home { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .relic-spectrum { align-self: end; justify-self: center; display: grid; grid-template-columns: repeat(6, 16px); align-items: end; gap: 0 22px; box-sizing: content-box; block-size: 74px; margin-block: 14px 4px; padding: 16px 14px 18px; overflow: hidden; border-block-end: 1px solid color-mix(in srgb, var(--pocket-signal) 30%, transparent); background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--pocket-signal) 40%, transparent) 0 1px, transparent 1px 8px) 0 100% / 100% 4px no-repeat; }
+  .relic-spectrum i { position: relative; display: block; block-size: calc(var(--h) * 74px); transform-origin: 50% 100%; transition: block-size 400ms ease; }
+  /* The bar: LED segments, dim until its section is on the dial. */
+  .relic-spectrum i::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--pocket-signal) 34%, transparent) 0 3px, transparent 3px 5px); transition: background 300ms ease, filter 300ms ease; }
+  .relic-spectrum i::after { content: attr(data-code); position: absolute; inset-block-start: calc(100% + 7px); inset-inline-start: 50%; translate: -50% 0; color: var(--pocket-muted); font: 600 8px / 1 var(--pocket-mono); letter-spacing: .12em; }
+  .relic-spectrum b { position: absolute; inset-block-end: calc(100% + 5px); inset-inline-start: 50%; translate: -50% 0; color: var(--pocket-signal); font: 600 9px / 1 var(--pocket-mono); letter-spacing: .1em; opacity: 0; transition: opacity 200ms ease; }
+  :root[data-appearance="day"] .relic-spectrum i::before { background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--pocket-ink) 22%, transparent) 0 3px, transparent 3px 5px); }
+  /* The lit bar follows the dial. */
+  .relic-home[data-index="0"] .relic-spectrum i:nth-child(1)::before, .relic-home[data-index="1"] .relic-spectrum i:nth-child(2)::before, .relic-home[data-index="2"] .relic-spectrum i:nth-child(3)::before,
+  .relic-home[data-index="3"] .relic-spectrum i:nth-child(4)::before, .relic-home[data-index="4"] .relic-spectrum i:nth-child(5)::before, .relic-home[data-index="5"] .relic-spectrum i:nth-child(6)::before { background: repeating-linear-gradient(0deg, var(--pocket-signal) 0 3px, transparent 3px 5px); }
+  :root:not([data-appearance="day"]) :is(.relic-home[data-index="0"] .relic-spectrum i:nth-child(1), .relic-home[data-index="1"] .relic-spectrum i:nth-child(2), .relic-home[data-index="2"] .relic-spectrum i:nth-child(3), .relic-home[data-index="3"] .relic-spectrum i:nth-child(4), .relic-home[data-index="4"] .relic-spectrum i:nth-child(5), .relic-home[data-index="5"] .relic-spectrum i:nth-child(6))::before { filter: drop-shadow(0 0 5px var(--pocket-signal)); }
+  :root[data-appearance="day"] :is(.relic-home[data-index="0"] .relic-spectrum i:nth-child(1), .relic-home[data-index="1"] .relic-spectrum i:nth-child(2), .relic-home[data-index="2"] .relic-spectrum i:nth-child(3), .relic-home[data-index="3"] .relic-spectrum i:nth-child(4), .relic-home[data-index="4"] .relic-spectrum i:nth-child(5), .relic-home[data-index="5"] .relic-spectrum i:nth-child(6))::before { background: repeating-linear-gradient(0deg, var(--pocket-ink) 0 3px, transparent 3px 5px); }
+  .relic-home[data-index="0"] .relic-spectrum i:nth-child(1) b, .relic-home[data-index="1"] .relic-spectrum i:nth-child(2) b, .relic-home[data-index="2"] .relic-spectrum i:nth-child(3) b,
+  .relic-home[data-index="3"] .relic-spectrum i:nth-child(4) b, .relic-home[data-index="4"] .relic-spectrum i:nth-child(5) b, .relic-home[data-index="5"] .relic-spectrum i:nth-child(6) b { opacity: 1; }
+  :root[data-appearance="day"] .relic-spectrum b { color: var(--pocket-ink); }
+  .relic-home.is-entering .relic-spectrum { transition: opacity 200ms ease-in; opacity: 0; }
+}
+/* A level meter: each bar wavers on its own beat. */
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .relic-spectrum i::before { transform-origin: 50% 100%; animation: relic-level 2.6s ease-in-out infinite; animation-delay: calc(var(--k) * -430ms); }
+}
+@keyframes relic-level { 0%, 100% { scale: 1 1; } 30% { scale: 1 .86; } 55% { scale: 1 1.06; } 80% { scale: 1 .93; } }

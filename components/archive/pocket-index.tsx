@@ -29,6 +29,8 @@ function RelicHome({ records, latest, onSection, onRead, onSearch, onSettings }:
     latest: latest ? { id: latest.id, title: latest.title } : null,
     start: typeof window === "undefined" ? 0 : relic.savedIndex(pocket.directory.length) ?? 0,
     backdrop: relic.backdrops(records, ((record: RecordEntry) => (record.section === "games" ? steamBannerImage(record.banner) : null) || record.banner || (typeof record.meta.headerImage === "string" ? record.meta.headerImage : "")) as never)
+    , instrument: relic.instruments(records, { pictureOf: ((record: RecordEntry) => (record.section === "games" ? steamBannerImage(record.banner) : null) || record.banner || (typeof record.meta.headerImage === "string" ? record.meta.headerImage : "")) as never })
+    , preview: relic.previews(records, ((record: RecordEntry) => (record.section === "games" ? steamBannerImage(record.banner) : null) || record.banner || (typeof record.meta.headerImage === "string" ? record.meta.headerImage : "")) as never)
   }) + relic.renderConsole(relic.consoleNotes(records, pocket.directory)), [records, latest]);
   const handlers = useRef({ onSection, onRead, latest, records, onSearch, onSettings });
   handlers.current = { onSection, onRead, latest, records, onSearch, onSettings };
@@ -44,7 +46,7 @@ function RelicHome({ records, latest, onSection, onRead, onSearch, onSettings }:
   useEffect(() => relic.bindDial(host.current, {
     host: window,
     onEnter: (section) => handlers.current.onSection(section as RecordSection),
-    onLatest: () => { if (handlers.current.latest) handlers.current.onRead(handlers.current.latest); }
+    onLatest: (id) => { const record = handlers.current.records.find((entry) => entry.id === id); if (record) handlers.current.onRead(record); }
   }), [markup]);
   return <div ref={host} className="relic-home-host" style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: markup }} />;
 }

@@ -46,21 +46,78 @@
     return Object.fromEntries(Object.entries(best).map(([section, entry]) => [section, entry.picture]));
   }
 
+  // ---------- Live instruments (2.0): each section shows its own small instrument before you enter ----------
+  // Projects: a process monitor. Games: the running cartridge. Broadcasts: a live band and ticker.
+  // Logs: a teletype. Setup: a turning loadout. Archive: a vault counter. All from the real records.
+  const day2 = (value) => { const m = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + " / " + m[2] + " / " + m[1] : ""; };
+  const plain = (text) => String(text || "").replace(/:::note[^\n]*\n/g, " ").replace(/:::/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#*_>`~|{}]/g, "").replace(/\s+/g, " ").trim();
+  function instruments(records = [], { pictureOf = (record) => record?.banner || field(record, "headerImage") || "" } = {}) {
+    const by = (section) => records.filter((record) => record?.section === section).sort((a, b) => String(b.updated || "").localeCompare(String(a.updated || "")));
+    const active = /^(active|in progress|working|playing)$/i;
+    const projects = by("projects");
+    const running = projects.filter((record) => active.test(record.status || ""));
+    const lead = running[0] || projects[0];
+    const games = by("games");
+    const game = games.find((record) => field(record, "gamePlacement") === "session") || games[0];
+    const broadcasts = by("broadcasts");
+    const tuned = broadcasts.find((record) => /receiving/i.test(record.status || "")) || broadcasts[0];
+    const logs = by("logs");
+    const note = logs[0];
+    const tools = by("setup").map((record) => ({ record, icon: field(record, "iconImage") || "", picture: field(record, "iconImage") ? "" : pictureOf(record) || "" })).filter((tool) => tool.icon || tool.picture).sort((a, b) => Number(Boolean(b.icon)) - Number(Boolean(a.icon))).slice(0, 8);
+    const filed = by("archive").length + logs.length;
+    const lastFiled = by("archive")[0] || logs[logs.length - 1];
+    const seasonOf = (record) => { const value = String(field(record, "season") || "").trim(); return !value ? "" : /^\d+$/.test(value) ? "S" + value : value.toUpperCase() + (/\barc$/i.test(value) ? "" : " ARC"); };
+    const hours = (record) => { const m = String(field(record, "playtime") || "").match(/[\d.]+/); return m ? Number(m[0]) : null; };
+    return {
+      projects: lead ? { id: lead.id, title: lead.title, progress: Math.max(0, Math.min(100, Math.round(Number(lead.progress) || 0))), next: (Array.isArray(lead.milestones) ? lead.milestones : []).find((stop) => Number(stop?.progress) < 100)?.label || String(lead.status || ""), others: running.slice(1, 4).map((record) => record.title) } : null,
+      games: game ? { id: game.id, title: game.title, picture: game.banner || pictureOf(game) || "", status: String(game.status || "").toUpperCase(), hours: hours(game), last: day2(game.updated) } : null,
+      broadcasts: tuned ? { id: tuned.id, line: [String(tuned.status || "").toUpperCase(), tuned.title, seasonOf(tuned), field(tuned, "episodes") ? "EP " + field(tuned, "episodes") : ""].filter(Boolean).join(" · ").toUpperCase(), count: broadcasts.length } : null,
+      logs: note ? { id: note.id, title: note.title, date: day2(note.updated), excerpt: (plain(note.body) || plain(note.summary)).slice(0, 150) } : null,
+      setup: tools.length ? { id: tools[0].record.id, icons: tools.map((tool) => ({ title: tool.record.title, icon: tool.icon || tool.picture, picture: !tool.icon })), total: by("setup").length } : null,
+      counts: Object.fromEntries(["projects", "games", "broadcasts", "logs", "setup", "archive"].map((section) => [section, section === "archive" ? filed : by(section).length])),
+      archive: { id: lastFiled?.id || "", count: filed, last: lastFiled ? lastFiled.title : "", date: lastFiled ? day2(lastFiled.updated).slice(5) : "" }
+    };
+  }
+  function renderInstrument(section, data, escape) {
+    if (!data) return '<p class="relic-empty">NO SIGNAL YET</p>';
+    const open = data.id ? ' data-open-record="' + escape(data.id) + '" data-relic-latest="' + escape(data.id) + '"' : "";
+    if (section === "projects") return '<div class="inst inst-proc"' + open + '><span class="inst-ring" style="--p: ' + data.progress + '"><b>' + data.progress + '%</b></span><div class="inst-body"><small>PROCESS · RUNNING</small><strong>' + escape(data.title) + '</strong><p class="inst-type" data-type="' + escape("NEXT › " + data.next) + '">' + escape("NEXT › " + data.next) + '</p></div>' + (data.others.length ? '<ul class="inst-pids">' + data.others.map((title, i) => '<li style="--i: ' + i + '"><i></i>' + escape(title) + '</li>').join("") + '</ul>' : '') + '</div>';
+    if (section === "games") return '<div class="inst inst-run"' + open + '><span class="inst-case" aria-hidden="true"><i class="inst-case-back"></i><i class="inst-case-spine"></i><i class="inst-case-edge"></i><span class="inst-card"' + (data.picture ? ' style="background-image: url(&quot;' + escape(data.picture) + '&quot;)"' : '') + '></span></span><div class="inst-body"><small>NOW RUNNING · ' + escape(data.status) + '</small><strong>' + escape(data.title) + '</strong>' + (data.hours !== null ? '<b class="inst-count" data-count="' + data.hours + '" data-decimals="1" data-unit="H">' + data.hours + 'H</b>' : data.last ? '<p class="inst-type" data-type="' + escape("LAST SESSION › " + data.last) + '">' + escape("LAST SESSION › " + data.last) + '</p>' : '') + '</div></div>';
+    if (section === "broadcasts") return '<div class="inst inst-band"' + open + '><div class="inst-scale" aria-hidden="true"><i></i></div><div class="inst-ticker"><span>' + escape(data.line) + ' ·&nbsp;</span><span aria-hidden="true">' + escape(data.line) + ' ·&nbsp;</span></div><small>' + data.count + ' STATIONS ON THE DIAL</small></div>';
+    if (section === "logs") return '<div class="inst inst-tele"' + open + '><small>TELETYPE · ' + escape(data.date) + '</small><strong>' + escape(data.title) + '</strong><p class="inst-type" data-type="' + escape(data.excerpt) + '">' + escape(data.excerpt) + '</p></div>';
+    if (section === "setup") return '<div class="inst inst-kit"' + open + '><div class="inst-carousel" style="--n: ' + data.icons.length + '">' + data.icons.map((tool, i) => '<span' + (tool.picture ? ' class="is-picture"' : '') + ' style="--i: ' + i + '; background-image: url(&quot;' + escape(tool.icon) + '&quot;)" title="' + escape(tool.title) + '"></span>').join("") + '</div><small>' + data.total + ' PIECES IN THE LOADOUT</small></div>';
+    return '<div class="inst inst-vault"' + open + '><b class="inst-count" data-count="' + data.count + '" data-pad="3">' + String(data.count).padStart(3, "0") + '</b><small>RECORDS IN THE VAULT</small>' + (data.last ? '<p><span class="inst-stamp">FILED ' + escape(data.date) + '</span>' + escape(data.last) + '</p>' : '') + '</div>';
+  }
+
+  // Pre-entry: each section's three newest entries, with their pictures where they have them.
+  function previews(records = [], pictureOf = (record) => record?.banner || record?.headerImage || record?.meta?.headerImage) {
+    const bySection = {};
+    for (const record of records) {
+      if (!record?.section) continue;
+      (bySection[record.section] ||= []).push(record);
+    }
+    return Object.fromEntries(Object.entries(bySection).map(([section, list]) => [section, list
+      .sort((a, b) => String(b.updated || "").localeCompare(String(a.updated || "")))
+      .slice(0, 3)
+      .map((record) => ({ id: record.id, title: record.title, picture: pictureOf(record) || "", detail: String(record.status || "").toUpperCase() }))]));
+  }
+
   // entries: [[id, code, label], ...] (pocket.directory); latest: { id, title } or null.
-  function renderHome(entries, { readout = {}, latest = null, start = 0, escape = escapeDefault, backdrop = {} } = {}) {
+  function renderHome(entries, { readout = {}, latest = null, start = 0, escape = escapeDefault, backdrop = {}, preview = {}, instrument = null } = {}) {
     const index = Math.max(0, Math.min(entries.length - 1, start));
     const [id, , label] = entries[index] || ["projects", "02", "Projects"];
     const marks = entries.map(([section, number, name], k) => `<button class="relic-mark" type="button" tabindex="-1" data-relic-mark="${k}" data-section="${escape(section)}" data-code="${escape(number)}" data-label="${escape(name)}" data-readout="${escape(readout[section] || "")}" data-backdrop="${escape(backdrop[section] || "")}" style="--k: ${k}" aria-label="${escape(name)}"${k === index ? " data-current" : ""}><span class="relic-glyphs" style="--n: ${[...name].length}">${[...name.toUpperCase()].map((char, i) => `<i style="--i: ${i}">${char === " " ? "&nbsp;" : escape(char)}</i>`).join("")}</span></button>`).join("");
     const firstBackdrop = backdrop[id] || "";
     const layer = (on) => `<i class="relic-backdrop" aria-hidden="true"${on && firstBackdrop ? ` style="background-image: url(&quot;${escape(firstBackdrop)}&quot;)" data-on` : ""}></i>`;
     return `<div class="relic-home" data-relic-home data-index="${index}" style="--turn: ${index}">
-      ${layer(true)}${layer(false)}
+      ${layer(true)}${layer(false)}<i class="relic-holo" aria-hidden="true"></i>
       <div class="relic-face" aria-live="polite">
         <small class="relic-code" data-relic-code>${pad(index + 1)} / ${pad(entries.length)}</small>
         <h1 class="relic-name" data-relic-name>${escape(label)}</h1>
         <p class="relic-readout" data-relic-readout>${escape(readout[id] || "")}</p>
       </div>
-      ${latest ? `<button class="relic-latest" type="button" data-open-record="${escape(latest.id)}" data-relic-latest="${escape(latest.id)}"><small>LATEST FIELD NOTE</small><strong>${escape(latest.title)}</strong></button>` : ""}
+      <div class="relic-previews">${instrument ? entries.map(([section], k) => `<div class="relic-preview relic-preview--${escape(section)}" data-relic-preview="${escape(section)}"${k === index ? "" : " hidden"}>${renderInstrument(section, instrument[section], escape)}</div>`).join("") : entries.map(([section], k) => `<div class="relic-preview" data-relic-preview="${escape(section)}"${k === index ? "" : " hidden"}>${(preview[section] || []).map((item, t) => `<button class="relic-tile" type="button" style="--t: ${t}" data-open-record="${escape(item.id)}" data-relic-latest="${escape(item.id)}"><span class="relic-tile-art${item.picture ? "" : " is-blank"}"${item.picture ? ` style="background-image: url(&quot;${escape(item.picture)}&quot;)"` : ""}></span><strong>${escape(item.title)}</strong><small>${escape(item.detail)}</small></button>`).join("") || '<p class="relic-empty">NO SIGNAL YET</p>'}</div>`).join("")}</div>
+${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number(instrument.counts[section]) || 0); const most = Math.max(1, ...counts); return `<div class="relic-spectrum" aria-hidden="true">${counts.map((count, k) => `<i style="--k: ${k}; --h: ${Math.max(.1, count / most).toFixed(3)}" data-code="${pad(k + 1)}"><b>${pad(count)}</b></i>`).join("")}</div>`; })() : ""}
       <div class="relic-dial" tabindex="0" aria-label="Section dial. Left and right turn it, Enter opens the section." aria-roledescription="dial">
         <div class="relic-ring" aria-hidden="true"><i class="relic-ticks"></i>${entries.map((entry, k) => `<i class="relic-arc" style="--k: ${k}" data-dist="${Math.min(3, Math.abs(k - index))}"></i>`).join("")}${marks}</div>
         <i class="relic-needle" aria-hidden="true"></i><i class="relic-orbit" aria-hidden="true"></i>
@@ -100,6 +157,36 @@
       }, 42);
       items.forEach((item) => decoding.set(item.node, { final: item.final, timer }));
     }
+    let arrivalTimers = [];
+    function arrive(block) {
+      arrivalTimers.forEach((timer) => host.clearInterval(timer));
+      arrivalTimers = [];
+      if (!block || reduced()) return;
+      block.querySelectorAll("[data-type]").forEach((node) => {
+        const text = node.dataset.type;
+        let shown = 0;
+        node.textContent = "";
+        node.classList.add("is-typing");
+        const timer = host.setInterval(() => {
+          shown += 2;
+          node.textContent = text.slice(0, shown);
+          if (shown >= text.length) { host.clearInterval(timer); node.classList.remove("is-typing"); }
+        }, 22);
+        arrivalTimers.push(timer);
+      });
+      block.querySelectorAll("[data-count]").forEach((node) => {
+        const target = Number(node.dataset.count), decimals = Number(node.dataset.decimals || 0), pad = Number(node.dataset.pad || 0), unit = node.dataset.unit || "";
+        let frame = 0;
+        const frames = 18;
+        const timer = host.setInterval(() => {
+          frame += 1;
+          const value = (target * Math.min(1, frame / frames) ** .6).toFixed(decimals);
+          node.textContent = (pad ? String(value).padStart(pad, "0") : value) + unit;
+          if (frame >= frames) host.clearInterval(timer);
+        }, 30);
+        arrivalTimers.push(timer);
+      });
+    }
     function select(next, { buzz = true } = {}) {
       const target = Math.max(0, Math.min(marks.length - 1, next));
       ring.style.removeProperty("--drag");
@@ -119,6 +206,11 @@
       core.dataset.openSection = mark.dataset.section;
       core.setAttribute("aria-label", `Open ${mark.dataset.label}`);
       core.querySelector(".nav-mark")?.setAttribute("data-icon", mark.dataset.section);
+      home.querySelectorAll("[data-relic-preview]").forEach((block) => {
+        const shown = block.dataset.relicPreview === mark.dataset.section;
+        block.hidden = !shown;
+        if (shown && !reduced()) { block.classList.remove("is-arriving"); void block.offsetWidth; block.classList.add("is-arriving"); arrive(block); }
+      });
       // The backdrop crossfades to the new section's picture (or fades out if it has none).
       const [shown, hidden] = [...home.querySelectorAll(".relic-backdrop")].sort((a, b) => Number(b.hasAttribute("data-on")) - Number(a.hasAttribute("data-on")));
       if (hidden) {
@@ -204,8 +296,10 @@
         return;
       }
       else if (event.target.closest(".relic-sections [data-open-section]") && onEnter) { event.preventDefault(); event.stopPropagation(); onEnter(event.target.closest("[data-open-section]").dataset.openSection); }
-      else if (event.target.closest("[data-relic-latest]") && onLatest) { event.preventDefault(); event.stopPropagation(); onLatest(event.target.closest("[data-relic-latest]").dataset.relicLatest); }
+      else if (event.target.closest("[data-relic-latest]")) { if (onLatest) { event.preventDefault(); event.stopPropagation(); onLatest(event.target.closest("[data-relic-latest]").dataset.relicLatest); } }
+      else if (!event.target.closest("button, a, input, .relic-dial, [data-relic-console], .relic-pull")) enter();
     };
+    arrive(home.querySelector("[data-relic-preview]:not([hidden])"));
     dial.addEventListener("pointerdown", onDown);
     dial.addEventListener("pointermove", onMove);
     dial.addEventListener("pointerup", onUp);
@@ -349,7 +443,7 @@
       '<div class="relic-console-clock"><b data-relic-clock-time>--:--</b><small data-relic-clock-date></small></div>' +
       '<div class="relic-console-chips"><span data-relic-weather hidden></span><span data-relic-waymarks hidden></span></div>' +
       '<p class="relic-console-label">// LATEST SIGNALS</p><div class="relic-console-cards">' + (cards || '<p class="relic-empty">NO SIGNALS YET</p>') + '</div>' +
-      '<div class="relic-console-keys"><button type="button" data-search-toggle data-relic-search aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button type="button" data-open-os-behaviour data-relic-settings aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 3-1 3-3 1v3l-2 2 2 2v3l3 1 1 3h6l1-3 3-1v-3l2-2-2-2V7l-3-1-1-3z"/><circle cx="12" cy="12" r="3"/></svg></button></div>' +
+      '<div class="relic-console-keys"><button type="button" data-search-toggle data-relic-search aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button type="button" data-open-os-behaviour data-relic-settings aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7.2" stroke-width="3.2" stroke-dasharray="2.6 3.055"/><circle cx="12" cy="12" r="5" stroke-width="1.6"/><circle cx="12" cy="12" r="1.9" stroke-width="1.6"/></svg></button></div>' +
       '<button class="relic-console-grip" type="button" data-relic-close aria-label="Close the console"><i aria-hidden="true"></i><span>SWIPE UP</span></button></div></div>';
   }
   function bindConsole(node, { onOpen = null, onSearch = null, onSettings = null, weather = () => null, waymarks = () => Promise.resolve(null), clock = null, host = globalThis.window } = {}) {
@@ -367,7 +461,7 @@
     const watcher = host.MutationObserver ? new host.MutationObserver(() => {
       if (!returning) return;
       if (away()) { seenAway = true; return; }
-      if (seenAway) { returning = false; seenAway = false; open(); }
+      if (seenAway) { returning = false; seenAway = false; open({ instant: true }); }
     }) : null;
     if (watcher) {
       if (shell) watcher.observe(shell, { attributes: true, attributeFilter: ["data-search-open"] });
@@ -392,10 +486,12 @@
         if (!marks.hidden) marks.textContent = total + " PASSED THROUGH";
       }).catch(() => {});
     }
-    function open() {
+    function open({ instant = false } = {}) {
       if (!panel.hidden && panel.hasAttribute("data-open")) return;
       host.clearTimeout(closeTimer);
       tick(); fill();
+      panel.classList.toggle("is-instant", instant);
+      if (instant) host.setTimeout(() => panel.classList.remove("is-instant"), 600);
       panel.hidden = false;
       void panel.offsetWidth;
       panel.setAttribute("data-open", "");
@@ -574,5 +670,5 @@
     };
   }
 
-  return Object.freeze({ consoleNotes, renderConsole, bindConsole, step, readouts, backdrops, savedIndex, renderHome, bindDial, renderModule, renderList, renderHead, bindModule });
+  return Object.freeze({ instruments, previews, consoleNotes, renderConsole, bindConsole, step, readouts, backdrops, savedIndex, renderHome, bindDial, renderModule, renderList, renderHead, bindModule });
 });

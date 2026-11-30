@@ -3794,7 +3794,7 @@ function relicHome() {
   if (!relic) return "";
   const latest = latestLogRecord();
   const picture = (record) => (record.section === "games" ? steamDisplayModule?.steamBannerImage(record.banner) : null) || record.banner || record.headerImage;
-  return relic.renderHome(pocket.directory, { readout: relic.readouts(records), latest: latest ? { id: latest.id, title: latest.title } : null, start: relic.savedIndex(pocket.directory.length) ?? 0, escape: escapeHtml, backdrop: relic.backdrops(records, picture) })
+  return relic.renderHome(pocket.directory, { readout: relic.readouts(records), latest: latest ? { id: latest.id, title: latest.title } : null, start: relic.savedIndex(pocket.directory.length) ?? 0, escape: escapeHtml, backdrop: relic.backdrops(records, picture), preview: relic.previews(records, picture), instrument: relic.instruments(records, { pictureOf: picture }) })
     + (relic.renderConsole ? relic.renderConsole(relic.consoleNotes(records, pocket.directory), { escape: escapeHtml }) : "");
 }
 
