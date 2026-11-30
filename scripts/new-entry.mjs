@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const validSections = new Set(["projects", "games", "logs", "setup", "archive"]);
+const validSections = new Set(["projects", "games", "broadcasts", "logs", "setup", "archive"]);
 const args = parseArgs(process.argv.slice(2));
 
 if (!args.title || !args.section) {

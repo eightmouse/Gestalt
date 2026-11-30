@@ -1,0 +1,25 @@
+import type { RecordEntry } from "@/lib/types";
+type Band = "features" | "serials";
+declare const broadcasts: {
+  readonly bands: readonly { id: Band; title: string; unit: string; base: number; step: number; digits: number }[];
+  readonly gap: number;
+  averageColour(pixels: ArrayLike<number>): string | null;
+  summarySnippet(record: Partial<RecordEntry>): { label: string; text: string } | null;
+  coverOf(record: Partial<RecordEntry>): string;
+  kindOf(record: Partial<RecordEntry>): Band;
+  readonly stateLabels: Record<"receiving" | "standby" | "recovered" | "lost", string>;
+  stateOf(record: Partial<RecordEntry>): "receiving" | "standby" | "recovered" | "lost";
+  seasonOf(record: Partial<RecordEntry>): { kind: "season" | "arc"; value: string; short: string } | null;
+  recovered(record: Partial<RecordEntry>): boolean;
+  episodesOf(record: Partial<RecordEntry>): { seen: number; total: number | null } | null;
+  ratingOf(record: Partial<RecordEntry>): number | null;
+  yearOf(record: Partial<RecordEntry>): string;
+  frequency(band: Band, index: number): string;
+  bandRecords(records: RecordEntry[]): Record<Band, RecordEntry[]>;
+  initialStation(records: RecordEntry[]): { band: Band; index: number };
+  readout(record: RecordEntry, band: Band, index: number, options?: { escape?: (value: string) => string }): string;
+  renderPage(records: RecordEntry[], options?: { escape?: (value: string) => string; image?: (src: string) => string; empty?: string }): string;
+  bindReceiver(node: Element | null, options?: { onOpen?: (id: string) => void; host?: Window; lightColour?: (pixels: ArrayLike<number>) => string | null }): () => void;
+  overviewSpecs(record: Partial<RecordEntry>): { label: string; value: string }[];
+};
+export default broadcasts;

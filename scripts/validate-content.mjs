@@ -5,7 +5,7 @@ import recordLinks from "../public/record-links.js";
 
 const root = process.cwd();
 const recordsDir = path.join(root, "content", "records");
-const validSections = new Set(["system", "projects", "games", "logs", "setup", "archive"]);
+const validSections = new Set(["system", "projects", "games", "broadcasts", "logs", "setup", "archive"]);
 const required = ["title", "section", "type", "status", "updated", "summary", "progress", "priority"];
 const seen = new Set();
 const traceIds = new Map();

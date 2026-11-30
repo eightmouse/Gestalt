@@ -1,4 +1,4 @@
-export type RecordSection = "system" | "projects" | "games" | "logs" | "setup" | "archive";
+export type RecordSection = "system" | "projects" | "games" | "broadcasts" | "logs" | "setup" | "archive";
 
 export type Milestone = {
   label: string;

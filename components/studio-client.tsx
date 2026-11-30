@@ -8,6 +8,7 @@ import { NoteFileSearch, RecordNoteFiles } from "@/components/archive/record-con
 import { gameActivityValue, gameLogPlacement } from "@/lib/game-state";
 import { formatNoteSelection, insertNoteLink, type NoteFormat } from "@/lib/note-formatting";
 import noteInline, { type ArchiveNote } from "@/public/note-inline.js";
+import broadcasts from "@/public/broadcasts.js";
 import type { RecordEntry, RecordSection } from "@/lib/types";
 import type { SteamRecordSeed } from "@/public/steam-display.mjs";
 import imageFraming, { type HeaderFrame, type ImageFrame } from "@/public/image-framing.js";
@@ -58,6 +59,11 @@ type StudioForm = ImageFrame & HeaderFrame & {
   playtime: string;
   lastPlayed: string;
   achievementCount: string;
+  broadcastKind: "feature" | "serial" | "";
+  year: string;
+  season: string;
+  episodes: string;
+  rating: string;
   body: string;
 };
 
@@ -1160,6 +1166,14 @@ function InlineOverviewDetails({ form, record, onUpdate }: { form: StudioForm; r
       </details>
     </section>;
   }
+  if (form.section === "broadcasts") return <section className="inline-editor-block inline-details" aria-label={label}>
+    <header className="inline-editor-block-head"><span>{label}</span></header>
+    <BroadcastControls form={form} onUpdate={onUpdate} />
+    <label className="studio-textarea-field">
+      Summary
+      <textarea value={form.summary} onChange={(event) => onUpdate("summary", event.target.value)} />
+    </label>
+  </section>;
   return <section className="inline-editor-block inline-details" aria-label={label}>
     <header className="inline-editor-block-head"><span>{label}</span></header>
     {form.section === "games" ? <GameShelfControls form={form} onUpdate={onUpdate} /> : null}
@@ -1174,6 +1188,32 @@ function InlineOverviewDetails({ form, record, onUpdate }: { form: StudioForm; r
     </div>
     <MilestoneEditor key={`${form.originalId || form.section}:milestones`} value={form.milestones} onChange={(value) => onUpdate("milestones", value)} />
   </section>;
+}
+
+// A broadcast's signal: its band (which also sets the record type), origin year, episodes for a
+// serial (seen / total, or just seen), and the signal quality out of 10, kept for when it is recovered.
+function BroadcastControls({ form, onUpdate }: { form: StudioForm; onUpdate: StudioUpdate }) {
+  const kind = form.broadcastKind === "serial" ? "serial" : "feature";
+  const receiving = broadcasts.stateOf({ status: form.status }) === "receiving";
+  return <div className="inline-game-shelf inline-broadcast-fields">
+    <label className="studio-placement-field">Band
+      <span className="studio-select-control">
+        <select aria-label="Band" value={kind} onChange={(event) => {
+          const next = event.target.value === "serial" ? "serial" : "feature";
+          onUpdate("broadcastKind", next);
+          onUpdate("type", next === "serial" ? "Serial" : "Feature");
+        }}>
+          <option value="feature">Features · film</option>
+          <option value="serial">Serials · series</option>
+        </select>
+        <ChevronDown size={16} aria-hidden="true" />
+      </span>
+    </label>
+    <InlineField label="Origin year" placeholder="2004" value={form.year} onChange={(value) => onUpdate("year", value.replace(/\D/g, "").slice(0, 4))} />
+    {kind === "serial" ? <InlineField label="Season or arc" placeholder="2, or Egghead" value={form.season} onChange={(value) => onUpdate("season", value.replace(/[\u0000-\u001f"<>]/g, "").slice(0, 40))} /> : null}
+    {kind === "serial" ? <InlineField label="Episodes (seen / total)" placeholder="12 / 24" value={form.episodes} onChange={(value) => onUpdate("episodes", value)} /> : null}
+    <InlineField label={receiving ? "Signal quality / 10 (shows once off Receiving)" : "Signal quality / 10"} placeholder={receiving ? "pending" : "8"} value={form.rating} onChange={(value) => onUpdate("rating", value.replace(/[^\d.]/g, "").slice(0, 4))} />
+  </div>;
 }
 
 // A game's shelf as one choice, so where it is filed and whether it counts as active can't disagree:
@@ -1802,6 +1842,11 @@ function emptyForm(section: StudioSection = "logs", setupGroup: SetupGroupId | "
     playtime: "",
     lastPlayed: "",
     achievementCount: "",
+    broadcastKind: section === "broadcasts" ? "feature" : "",
+    year: "",
+    season: "",
+    episodes: "",
+    rating: "",
     body: defaultStudioBody(section, normalizedSetupGroup)
   };
 }
@@ -1877,6 +1922,11 @@ function fromRecord(record?: RecordEntry, legacySetupEditor = true): StudioForm 
     playtime: typeof record.meta.playtime === "string" ? record.meta.playtime : "",
     lastPlayed: typeof record.meta.lastPlayed === "string" ? record.meta.lastPlayed : "",
     achievementCount: typeof record.meta.achievementCount === "string" ? record.meta.achievementCount : "",
+    broadcastKind: record.section === "broadcasts" ? (broadcasts.kindOf(record) === "serials" ? "serial" : "feature") : "",
+    year: record.meta.year === undefined ? "" : String(record.meta.year),
+    season: record.meta.season === undefined ? "" : String(record.meta.season),
+    episodes: record.meta.episodes === undefined ? "" : String(record.meta.episodes),
+    rating: record.meta.rating === undefined ? "" : String(record.meta.rating),
     body: record.body
   };
 }
@@ -1967,6 +2017,7 @@ function defaultType(section: StudioSection): string {
   return {
     projects: "Project Log",
     games: "Play Log",
+    broadcasts: "Feature",
     logs: "Field Note",
     setup: "Setup Note",
     archive: "Archive Record"
@@ -2216,6 +2267,11 @@ function toRecordPreview(form: StudioForm, body: string): RecordEntry {
       playtime: form.playtime,
       lastPlayed: form.lastPlayed,
       achievementCount: form.achievementCount,
+      broadcastKind: form.section === "broadcasts" ? form.broadcastKind || "feature" : "",
+      year: form.year,
+      season: form.season,
+      episodes: form.episodes,
+      rating: form.rating,
       milestones: form.milestones
     },
     milestones: [],

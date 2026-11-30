@@ -9,6 +9,7 @@ const validSections = new Set<RecordSection>([
   "system",
   "projects",
   "games",
+  "broadcasts",
   "logs",
   "setup",
   "archive"

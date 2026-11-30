@@ -274,6 +274,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
         system: [],
         projects: [],
         games: [],
+        broadcasts: [],
         logs: [],
         setup: [],
         archive: []

@@ -137,6 +137,8 @@ for (const filename of filenames) {
     hardware: decodeTextBlock(data.hardware),
     technicalStack: decodeTextBlock(data.technicalStack),
     recommendation: decodeTextBlock(data.recommendation),
+    // Recovered Broadcasts: band, origin year, season or arc, episodes and the rating out of 10.
+    ...(data.section === "broadcasts" ? { broadcastKind: data.broadcastKind === "serial" ? "serial" : "feature", year: data.year ?? "", season: data.season ?? "", episodes: data.episodes ?? "", rating: data.rating ?? "" } : {}),
     milestones: parseMilestones(data.milestones),
     body: toStaticBody(body)
   });

@@ -4,7 +4,7 @@
   else root.GestaltMemoryState = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const limit = 32, key = "gestalt.memory-state", sessions = new WeakMap();
-  const sections = ["system", "projects", "games", "logs", "setup", "archive"];
+  const sections = ["system", "projects", "games", "broadcasts", "logs", "setup", "archive"];
   const views = ["overview", "notes", "technical", "samples", "recommendation", "attachments", "hardware", "changelog"];
   function normalizeMode(value) { return value === "legacy" ? "legacy" : "trace"; }
   function readMode(storage) {

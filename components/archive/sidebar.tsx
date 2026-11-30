@@ -15,9 +15,10 @@ export const sections: Array<{
   { id: "system", code: "01_SYSTEM", label: "Dashboard", icon: "system" },
   { id: "projects", code: "02_PROJECTS", label: "Active Processes", icon: "projects" },
   { id: "games", code: "03_GAMES", label: "Session Logs", icon: "games" },
-  { id: "logs", code: "04_LOGS", label: "Field Notes", icon: "logs" },
-  { id: "setup", code: "05_SETUP", label: "Hardware & Software", icon: "setup" },
-  { id: "archive", code: "06_ARCHIVE", label: "Archive", icon: "archive" }
+  { id: "broadcasts", code: "04_BROADCASTS", label: "Recovered Broadcasts", icon: "broadcasts" },
+  { id: "logs", code: "05_LOGS", label: "Field Notes", icon: "logs" },
+  { id: "setup", code: "06_SETUP", label: "Hardware & Software", icon: "setup" },
+  { id: "archive", code: "07_ARCHIVE", label: "Archive", icon: "archive" }
 ];
 
 type SidebarProps = {

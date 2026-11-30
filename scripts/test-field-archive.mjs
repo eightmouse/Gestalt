@@ -32,7 +32,7 @@ class ArchiveClock extends Date {
 }
 const chronology = compile(read("lib/log-archive.ts"), { Date: ArchiveClock }).exports;
 const dates = compile(functions("components/archive/record-utils.ts", ["formatReadableDate"])).exports;
-const section = { id: "archive", code: "06_ARCHIVE", label: "Archive", icon: "archive" };
+const section = { id: "archive", code: "07_ARCHIVE", label: "Archive", icon: "archive" };
 const { ArrowUp, FileText, Folder, FolderOpen, HardDrive, X } = require("lucide-react");
 const react = compile(`${functions("components/archive/section-page.tsx", ["ArchiveFolders", "ArchiveFile", "SectionReadout", "sectionReadout"])}\nexports.ArchiveFolders = ArchiveFolders;`, {
   ArrowUp, FileText, Folder, FolderOpen, HardDrive, X, ...chronology, ...dates, useEffect, useState, renderCipherLetters: String,

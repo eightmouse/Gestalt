@@ -19,6 +19,7 @@ import noteInline, { type ArchiveNote, type NoteInlineToken } from "@/public/not
 import { NoteLinkControl } from "@/components/archive/record-link-control";
 import { steamBannerImage } from "@/public/steam-display.mjs";
 import imageFraming from "@/public/image-framing.js";
+import broadcasts from "@/public/broadcasts.js";
 import memoryState from "@/public/memory-state.js";
 import pocket from "@/public/pocket-index.js";
 export function getRecordContents(record: RecordEntry): Array<{ key: ContentKey; label: string }> {
@@ -180,14 +181,17 @@ function RecordOverviewPage({ record }: { record: RecordEntry }) {
         <h3>// OVERVIEW</h3>
         <p>{record.summary}</p>
       </section>
-      <section className="record-section">
+      {record.section === "broadcasts" ? <section className="record-section">
+        <h3>// SIGNAL</h3>
+        <dl className="broadcast-specs">{broadcasts.overviewSpecs(record).map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      </section> : <section className="record-section">
         <div className="section-row">
           <h3>// CURRENT PROGRESS</h3>
           <span>{record.progress}%</span>
         </div>
         <ProgressMeter value={record.progress} />
         {record.milestones.length > 0 ? <MilestoneList record={record} /> : null}
-      </section>
+      </section>}
     </div>
   );
 }

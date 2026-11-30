@@ -4,8 +4,8 @@
   else root.GestaltPocketIndex = api;
 })(globalThis, function () {
   const directory = [
-    ["projects", "02", "Projects"], ["games", "03", "Games"], ["logs", "04", "Logs"],
-    ["setup", "05", "Setup"], ["archive", "06", "Field Archive"]
+    ["projects", "02", "Projects"], ["games", "03", "Games"], ["broadcasts", "04", "Broadcasts"], ["logs", "05", "Logs"],
+    ["setup", "06", "Setup"], ["archive", "07", "Field Archive"]
   ];
   const bootKey = "gestalt.handheld-boot";
   const seenKey = "gestalt.handheld-boot-seen";

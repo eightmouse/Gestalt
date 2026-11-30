@@ -20,9 +20,9 @@
   // The terminal's `ls -l`: one directory per section with what a real listing shows. Permissions
   // (the Archive is the one closed to others), how many records it holds, its newest writing date
   // and the newest entry's title for the preview line. The dashboard lists everything.
-  const directoryLabels = { system: "Dashboard", projects: "Active Processes", games: "Session Logs", logs: "Field Notes", setup: "Hardware & Software", archive: "Archive" };
+  const directoryLabels = { system: "Dashboard", projects: "Active Processes", games: "Session Logs", broadcasts: "Recovered Broadcasts", logs: "Field Notes", setup: "Hardware & Software", archive: "Archive" };
   function directoryRows(entries) {
-    const rows = ["system", "projects", "games", "logs", "setup", "archive"].map((id, index) => ({
+    const rows = ["system", "projects", "games", "broadcasts", "logs", "setup", "archive"].map((id, index) => ({
       id, name: `${String(index + 1).padStart(2, "0")}_${id === "system" ? "dashboard" : id}`, date: "",
       label: directoryLabels[id], mode: id === "archive" ? "drwxr-x---" : "drwxr-xr-x", count: 0, newest: ""
     }));

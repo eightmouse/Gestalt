@@ -62,7 +62,7 @@ for (const curve of curves) {
   const fills = curve.map((point) => Number(point.transform.slice(7, -1)));
   for (let i = 1; i < curve.length; i++) assert.ok(curve[i].offset > curve[i - 1].offset && fills[i] > fills[i - 1]);
 }
-assert.deepEqual(pocket.directory.map(([id]) => id), ["projects", "games", "logs", "setup", "archive"]);
+assert.deepEqual(pocket.directory.map(([id]) => id), ["projects", "games", "broadcasts", "logs", "setup", "archive"]);
 const records = Array.from({ length: 13 }, (_, i) => `record-${i + 1}`);
 const first = pocket.recordPage(records);
 assert.deepEqual(first, { records: records.slice(0, 4), page: 0, pages: 4 });

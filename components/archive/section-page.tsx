@@ -7,13 +7,14 @@ import type { ContentKey } from "@/components/archive/types";
 import { setupCommandFor, setupGroupFor, setupGroupRegistry, setupProfile, type SetupGroupId } from "@/components/archive/setup-utils";
 import { ArrowLeft, ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, FileText, Folder, FolderOpen, HardDrive, Pencil, Plus, Search, X } from "lucide-react";
 import { buildFieldArchive, compareSectionRecords, logArchiveDate, LOG_ARCHIVE_AFTER_DAYS, LOG_DESK_KEEP } from "@/lib/log-archive";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import pocket from "@/public/pocket-index.js";
 import { currentGameCover, steamBannerImage, type CurrentGameDisplay } from "@/public/steam-display.mjs";
 import recordLinks from "@/public/record-links.js";
 import sectionMotion from "@/public/section-motion.js";
 import noteInline from "@/public/note-inline.js";
+import broadcasts from "@/public/broadcasts.js";
 import { InlineVideo } from "@/components/archive/record-content";
 
 type ArchiveSectionConfig = {
@@ -41,6 +42,7 @@ type SelectorGroup = { title: string; records: RecordEntry[] };
 export const sectionRegistryLabels: Partial<Record<RecordSection, string>> = {
   archive: "Field Archive",
   games: "Media Cabinet",
+  broadcasts: "Signal Receiver",
   logs: "Field Desk",
   projects: "Process Reader",
   setup: "Setup Manifest"
@@ -60,6 +62,9 @@ export function SectionPage({ handheld, records, filingDay, section, onOpenRecor
       {onCreateRecord ? <div className="field-paper-tools"><CreateRecordButton label="Add field note" onClick={onCreateRecord} /></div> : null}
       <FieldPapers records={records} onOpenRecord={(record) => onOpenRecord(record, "notes")} />
     </section>;
+  }
+  if (section.id === "broadcasts") {
+    return <BroadcastReceiver handheld={handheld} onCreateRecord={onCreateRecord} onOpenRecord={onOpenRecord} records={records} section={section} />;
   }
   if (section.id === "archive") {
     return <ArchiveFolders handheld={handheld} onOpenRecord={onOpenRecord} records={records} section={section} filingDay={filingDay} />;
@@ -93,6 +98,29 @@ export function SectionPage({ handheld, records, filingDay, section, onOpenRecor
       )}
     </section>
   );
+}
+
+// Recovered Broadcasts: the shared receiver (public/broadcasts.js) drawn into the page and bound
+// after each render, so the Studio and the public reader tune exactly alike.
+function BroadcastReceiver({ handheld, onCreateRecord, onOpenRecord, records, section }: Pick<SectionPageProps, "handheld" | "onCreateRecord" | "onOpenRecord" | "records" | "section">) {
+  const host = useRef<HTMLDivElement>(null);
+  const markup = useMemo(() => broadcasts.renderPage(records), [records]);
+  const latest = useRef({ records, onOpenRecord });
+  latest.current = { records, onOpenRecord };
+  useEffect(() => broadcasts.bindReceiver(host.current, {
+    host: window,
+    onOpen: (id) => { const record = latest.current.records.find((entry) => entry.id === id); if (record) latest.current.onOpenRecord(record); }
+  }), [markup]);
+  const count = (state: ReturnType<typeof broadcasts.stateOf>) => String(records.filter((record) => broadcasts.stateOf(record) === state).length).padStart(2, "0");
+  const readout = [
+    { label: "RECOVERED", value: count("recovered") },
+    { label: "RECEIVING", value: count("receiving") },
+    { label: "STANDBY", value: count("standby") }
+  ];
+  return <section className="section-page section-page--broadcasts" aria-label="Recovered Broadcasts">
+    <SectionPageHeader handheld={handheld} section={section} countLabel={`${records.length} ${records.length === 1 ? "broadcast" : "broadcasts"}`} readout={readout} onCreateRecord={onCreateRecord} />
+    <div ref={host} className="broadcast-receiver-host" dangerouslySetInnerHTML={{ __html: markup }} />
+  </section>;
 }
 
 type SectionPageHeaderProps = Pick<SectionPageProps, "section" | "onCreateRecord"> & Partial<Pick<SectionPageProps, "onBack" | "handheld">> & {

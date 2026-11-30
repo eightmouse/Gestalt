@@ -1,7 +1,7 @@
 import type recordMotion from "./record-motion.js";
 import type memoryState from "./memory-state.js";
 export type DesktopNavigationMode = "fixed" | "terminal";
-export type DirectoryRow = { id: "system" | "projects" | "games" | "logs" | "setup" | "archive"; name: string; date: string; label: string; mode: string; count: number; newest: string };
+export type DirectoryRow = { id: "system" | "projects" | "games" | "broadcasts" | "logs" | "setup" | "archive"; name: string; date: string; label: string; mode: string; count: number; newest: string };
 export type DesktopNavigationController = {
   attach(shell: HTMLElement | null, settings: { mode: DesktopNavigationMode; ready: boolean; busy: boolean; palette?: boolean; remember?: boolean }): void;
   destroy(): void;

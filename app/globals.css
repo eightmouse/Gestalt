@@ -11602,3 +11602,212 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
   .waymark-cut .waymark.is-yours.is-carving { stroke-dasharray: 1; stroke-dashoffset: 1; animation: waymark-carve 900ms cubic-bezier(.5, 0, .3, 1) 320ms forwards; }
 }
 @keyframes waymark-carve { to { stroke-dashoffset: 0; } }
+
+/* Recovered Broadcasts icon: a receiver body and its aerial. */
+.nav-mark[data-icon="broadcasts"]::before { inline-size: 20px; block-size: 12px; border: 1px solid currentColor; inset-block-start: 10px; }
+.nav-mark[data-icon="broadcasts"]::after { inline-size: 1px; block-size: 10px; background: currentColor; inset-block-start: 1px; inset-inline-start: calc(50% + 3px); transform: rotate(32deg); transform-origin: bottom; }
+
+/* Recovered Broadcasts (2.0): the receiver. A monitor above two bands; each band is a sliding scale
+   under a fixed needle (see public/broadcasts.js). The screen stays dark in Day too: it is a monitor. */
+.section-page--broadcasts { display: grid; grid-template-rows: auto minmax(0, 1fr); block-size: 100%; min-block-size: 0; }
+.broadcast-receiver-host { display: contents; }
+.broadcast-receiver { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 18px; min-block-size: 0; }
+.receiver-monitor { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 24px; min-block-size: 0; padding: 18px; border: 1px solid var(--line); background: linear-gradient(120deg, rgba(var(--tone-ink, 217, 213, 193), .035), transparent 60%); }
+.receiver-screen { position: relative; justify-self: start; block-size: 100%; min-block-size: 0; inline-size: auto; max-inline-size: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); background: #060807; box-shadow: inset 0 0 48px rgb(0 0 0 / .75); }
+.receiver-screen img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; transition: opacity 260ms ease, filter 260ms ease; }
+.receiver-noise { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: repeating-linear-gradient(0deg, rgb(217 213 193 / .12) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(217 213 193 / .04) 0 2px, transparent 2px 5px); transition: opacity 400ms ease; }
+.receiver-nosignal { position: absolute; inset: 0; display: grid; place-items: center; color: rgb(217 213 193 / .55); font: 12px var(--mono); letter-spacing: .3em; }
+.receiver-screen:has(img:not([hidden])):not(.is-tuning) .receiver-nosignal { display: none; }
+.receiver-monitor[data-state="receiving"] .receiver-noise { opacity: .45; }
+.receiver-monitor[data-state="receiving"] .receiver-screen img { filter: saturate(.75) contrast(.95); }
+.receiver-screen.is-tuning img { opacity: 0; }
+.receiver-screen.is-tuning .receiver-noise { opacity: .95; transition: none; }
+.receiver-readout { display: grid; align-content: start; gap: 8px; min-inline-size: 0; font-family: var(--mono); }
+.receiver-readout p { margin: 0; }
+.receiver-frequency { color: var(--muted); font-size: 12px; letter-spacing: .14em; }
+.receiver-frequency span { margin-inline-start: 6px; }
+.receiver-title { margin: 2px 0 0; color: var(--text-strong, var(--text)); font: 400 22px / 1.25 var(--mono); overflow-wrap: anywhere; }
+.receiver-origin { color: var(--muted); font-size: 12px; letter-spacing: .12em; }
+.receiver-state { justify-self: start; padding: 2px 8px; border: 1px solid currentColor; color: var(--text); font-size: 11px; letter-spacing: .2em; }
+.receiver-state[data-state="receiving"] { color: var(--muted); border-style: dashed; }
+.receiver-episodes { display: flex; align-items: end; gap: 12px; color: var(--muted); font-size: 12px; letter-spacing: .1em; }
+.receiver-bars { display: inline-flex; align-items: end; gap: 3px; block-size: 18px; }
+.receiver-bars i { inline-size: 5px; background: currentColor; opacity: .2; }
+.receiver-bars i:nth-child(n) { block-size: calc(5px + var(--bar, 0) * 1px); }
+.receiver-bars i:nth-child(1) { --bar: 0; } .receiver-bars i:nth-child(2) { --bar: 1.4; } .receiver-bars i:nth-child(3) { --bar: 2.8; } .receiver-bars i:nth-child(4) { --bar: 4.2; } .receiver-bars i:nth-child(5) { --bar: 5.6; }
+.receiver-bars i:nth-child(6) { --bar: 7; } .receiver-bars i:nth-child(7) { --bar: 8.4; } .receiver-bars i:nth-child(8) { --bar: 9.8; } .receiver-bars i:nth-child(9) { --bar: 11.2; } .receiver-bars i:nth-child(10) { --bar: 12.6; }
+.receiver-bars i[data-lit] { opacity: 1; color: var(--text); }
+.receiver-quality { color: var(--muted); font-size: 12px; letter-spacing: .12em; }
+.receiver-quality b { color: var(--text); font-weight: 400; font-size: 15px; }
+.receiver-open { justify-self: start; margin-block-start: 6px; padding: 6px 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 12px var(--mono); letter-spacing: .08em; }
+.receiver-open:is(:hover, :focus-visible) { border-color: var(--text); outline: none; }
+.receiver-bands { display: grid; gap: 14px; padding: 14px 18px 16px; border: 1px solid var(--line); background: linear-gradient(120deg, rgba(var(--tone-ink, 217, 213, 193), .035), transparent 60%); }
+.receiver-band { display: grid; gap: 4px; opacity: .62; outline: none; transition: opacity 200ms ease; }
+.receiver-band[data-active], .receiver-band:focus-visible { opacity: 1; }
+.receiver-band:focus-visible .receiver-scale { box-shadow: var(--focus-mark, 0 0 0 1px var(--accent)); }
+.receiver-band > header { display: flex; justify-content: space-between; color: var(--muted); font: 11px var(--mono); letter-spacing: .16em; }
+.receiver-scale { position: relative; block-size: 56px; overflow: hidden; border-block-end: 1px solid var(--line-strong, var(--line)); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.receiver-band.is-dragging .receiver-scale { cursor: grabbing; }
+.receiver-track { position: absolute; inset: 0; transform: translateX(calc(50% - var(--offset, 0px))); }
+.receiver-track.is-settling { transition: transform 300ms cubic-bezier(.3, 0, .15, 1); }
+.receiver-track::before { content: ""; position: absolute; inset-block-end: 0; inset-inline: -100vw; block-size: 8px; background: repeating-linear-gradient(90deg, var(--line-strong, var(--line)) 0 1px, transparent 1px 15.2px); background-position-x: 100vw; }
+.receiver-station { position: absolute; inset-block-end: 0; inset-inline-start: calc(var(--station) * 76px); transform: translateX(-50%); padding: 0 6px 18px; border: 0; background: transparent; color: var(--muted); font: 11px var(--mono); letter-spacing: .06em; white-space: nowrap; cursor: inherit; }
+.receiver-station::after { content: ""; position: absolute; inset-block-end: 0; inset-inline-start: 50%; inline-size: 1px; block-size: 14px; background: currentColor; }
+.receiver-station[data-state="receiving"]::before { content: ""; position: absolute; inset-block-start: -6px; inset-inline-start: 50%; inline-size: 3px; block-size: 3px; margin-inline-start: -1px; background: currentColor; opacity: .7; }
+.receiver-station[data-tuned] { color: var(--text); }
+.receiver-silent { position: absolute; inset: 0; display: grid; place-items: center; transform: translateX(-50%); color: var(--muted); font: 11px var(--mono); letter-spacing: .24em; }
+.receiver-needle { position: absolute; inset-block-end: 0; inset-inline-start: 50%; inline-size: 2px; block-size: 50px; margin-inline-start: -1px; background: var(--muted); pointer-events: none; }
+.receiver-band[data-active] .receiver-needle { background: rgb(var(--tone-ink, 217, 213, 193)); box-shadow: 0 0 8px rgba(var(--tone-ink, 217, 213, 193), .55); }
+:root[data-appearance="day"] .receiver-band[data-active] .receiver-needle { background: var(--text-strong, var(--text)); box-shadow: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .receiver-monitor[data-state="receiving"] .receiver-noise { animation: receiver-roll 7s linear infinite; }
+  .receiver-screen.is-tuning .receiver-noise { animation: receiver-static 120ms steps(2) infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .receiver-track.is-settling { transition: none; } }
+@keyframes receiver-roll { to { background-position: 0 120px, 0 0; } }
+@keyframes receiver-static { 50% { background-position: 0 2px, 3px 0; } }
+@media (max-width: 760px) {
+  .receiver-monitor { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .receiver-monitor { grid-template-rows: auto; }
+  .receiver-screen { block-size: auto; inline-size: 100%; }
+}
+.broadcast-specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px 18px; margin: 0; font-family: var(--mono); }
+.broadcast-specs div { display: grid; gap: 4px; padding-block-start: 8px; border-block-start: 1px solid var(--line); }
+.broadcast-specs dt { color: var(--muted); font-size: 11px; letter-spacing: .16em; }
+.broadcast-specs dd { margin: 0; color: var(--text); font-size: 14px; }
+
+.receiver-monitor[data-state="lost"] .receiver-screen img { filter: grayscale(1) contrast(.8) brightness(.6); }
+.receiver-monitor[data-state="lost"] .receiver-noise { opacity: .7; }
+.receiver-state[data-state="standby"] { color: var(--muted); }
+.receiver-state[data-state="lost"] { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.receiver-station[data-state="standby"]::before { content: ""; position: absolute; inset-block-start: -6px; inset-inline-start: 50%; inline-size: 3px; block-size: 3px; margin-inline-start: -2px; border: 1px solid currentColor; opacity: .7; }
+.receiver-station[data-state="lost"] { opacity: .45; }
+@media (prefers-reduced-motion: no-preference) {
+  .receiver-monitor[data-state="lost"] .receiver-noise { animation: receiver-static 240ms steps(2) infinite; }
+}
+
+/* The receiver as hardware (2.0): the archive's plate material (rim light, grain, contact shadow; Day
+   values below) shaped as a CRT housing and a tuner faceplate. */
+:is(.receiver-monitor, .receiver-bands) {
+  --receiver-contact: rgb(0 0 0 / .62);
+  --receiver-rim: rgba(var(--tone-strong, 236, 230, 211), .3);
+  --receiver-finish: rgba(var(--tone-highlight, 255, 255, 255), .075);
+  --receiver-edge: rgba(var(--tone-ink, 217, 213, 193), .22);
+  position: relative;
+  border: 1px solid var(--receiver-edge);
+  border-block-start-color: var(--receiver-rim);
+  background:
+    linear-gradient(180deg, var(--receiver-finish), transparent 42%),
+    repeating-linear-gradient(90deg, transparent 0 34px, rgba(var(--tone-ink, 217, 213, 193), 0.014) 35px, transparent 36px 78px),
+    linear-gradient(90deg, rgba(var(--tone-highlight, 255, 255, 255), 0.028), transparent 52%);
+  background-color: rgba(var(--tone-surface, 8, 9, 8), 0.78);
+  box-shadow: 0 6px 10px -4px var(--receiver-contact), inset 0 -1px 0 var(--receiver-contact);
+}
+:root[data-appearance="day"] :is(.receiver-monitor, .receiver-bands) {
+  --receiver-contact: rgb(43 55 48 / .28);
+  --receiver-rim: rgb(255 255 255 / .66);
+  --receiver-finish: rgb(255 255 255 / .34);
+}
+/* CRT housing: a heavy square bezel (Gestalt keeps sharp edges) around the glass, a soft glare and darker corners, and a power light. */
+.receiver-screen {
+  border: 7px solid #0a0c0b;
+  outline: 1px solid var(--receiver-edge);
+  outline-offset: 1px;
+  box-shadow: inset 0 0 56px rgb(0 0 0 / .8), 0 0 0 4px rgba(var(--tone-surface, 8, 9, 8), .6);
+}
+.receiver-screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, rgb(0 0 0 / .16) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 28% 8%, rgb(255 255 255 / .08), transparent 52%), radial-gradient(ellipse at center, transparent 68%, rgb(0 0 0 / .28)); }
+.receiver-monitor::after {
+  content: ""; position: absolute; inset-inline-start: 26px; inset-block-end: 9px; inline-size: 5px; block-size: 5px; border-radius: 50%;
+  background: rgba(var(--tone-ink, 217, 213, 193), .18);
+}
+.receiver-monitor[data-state="receiving"]::after { background: rgb(132 214 172); box-shadow: 0 0 6px rgb(132 214 172 / .8); }
+.receiver-monitor[data-state="standby"]::after { background: rgb(222 172 92); box-shadow: 0 0 5px rgb(222 172 92 / .6); }
+.receiver-monitor[data-state="recovered"]::after { background: rgba(var(--tone-ink, 217, 213, 193), .7); }
+.receiver-monitor { padding-block-end: 24px; }
+/* Tuner faceplate: the two dials set into recessed windows, four screws in the corners. */
+.receiver-scale { border: 1px solid var(--receiver-edge); border-block-end-color: var(--receiver-edge); border-radius: 3px; background: rgb(0 0 0 / .34); box-shadow: inset 0 2px 7px rgb(0 0 0 / .65); }
+:root[data-appearance="day"] .receiver-scale { background: rgb(40 48 44 / .06); box-shadow: inset 0 2px 5px rgb(43 55 48 / .22); }
+.receiver-bands::before {
+  content: ""; position: absolute; inset: 6px; pointer-events: none;
+  background:
+    radial-gradient(circle, rgba(var(--tone-ink, 217, 213, 193), .32) 0 1.5px, transparent 2px) 0 0 / 6px 6px no-repeat,
+    radial-gradient(circle, rgba(var(--tone-ink, 217, 213, 193), .32) 0 1.5px, transparent 2px) 100% 0 / 6px 6px no-repeat,
+    radial-gradient(circle, rgba(var(--tone-ink, 217, 213, 193), .32) 0 1.5px, transparent 2px) 0 100% / 6px 6px no-repeat,
+    radial-gradient(circle, rgba(var(--tone-ink, 217, 213, 193), .32) 0 1.5px, transparent 2px) 100% 100% / 6px 6px no-repeat;
+}
+/* A live signal (no episode total): a slow pass along the bars instead of a made-up fraction. */
+.receiver-bars[data-live] i { opacity: .35; }
+@media (prefers-reduced-motion: no-preference) {
+  .receiver-bars[data-live] i { animation: receiver-live 2.4s ease-in-out calc(var(--bar-index, 0) * 120ms) infinite; }
+  .receiver-monitor[data-state="standby"]::after { animation: receiver-standby 3.2s ease-in-out infinite; }
+}
+@keyframes receiver-live { 0%, 60%, 100% { opacity: .3; } 20% { opacity: 1; } }
+@keyframes receiver-standby { 50% { opacity: .35; } }
+/* CRT treatment: scanlines on the glass (above), a hairline colour fringe on the picture, and by Night
+   a soft phosphor glow on the screen and its readout, the same glow as the Dashboard clock. */
+.receiver-screen img { filter: contrast(1.04) saturate(1.06) drop-shadow(.6px 0 rgb(255 110 90 / .22)) drop-shadow(-.6px 0 rgb(110 200 255 / .22)); }
+.receiver-monitor[data-state="receiving"] .receiver-screen img { filter: saturate(.8) contrast(.98) drop-shadow(.6px 0 rgb(255 110 90 / .22)) drop-shadow(-.6px 0 rgb(110 200 255 / .22)); }
+:root:not([data-appearance="day"]) .receiver-screen { box-shadow: inset 0 0 56px rgb(0 0 0 / .8), 0 0 0 4px rgba(var(--tone-surface, 8, 9, 8), .6), 0 0 26px rgba(var(--tone-ink, 217, 213, 193), .1); }
+:root:not([data-appearance="day"]) :is(.receiver-title, .receiver-frequency, .receiver-state, .receiver-quality b, .receiver-episodes) { text-shadow: 0 0 6px rgba(var(--tone-ink, 217, 213, 193), .35); }
+:root:not([data-appearance="day"]) .receiver-bars i[data-lit] { box-shadow: 0 0 5px rgba(var(--tone-ink, 217, 213, 193), .45); }
+:root:not([data-appearance="day"]) .receiver-station[data-tuned] { text-shadow: 0 0 6px rgba(var(--tone-ink, 217, 213, 193), .5); }
+.receiver-monitor[data-state="standby"] .receiver-screen img { filter: brightness(.88) saturate(.8) drop-shadow(.6px 0 rgb(255 110 90 / .22)) drop-shadow(-.6px 0 rgb(110 200 255 / .22)); }
+
+/* Night: the screen lights the receiver in the colour of its picture. A glow around the glass, a wash
+   across the housing from where the screen sits, and light catching the faceplate's top edge. No light
+   by Day or when the signal is lost; while tuning, the static flickers it. */
+:root:not([data-appearance="day"]) .broadcast-receiver[style*="--screen-light-rgb"] .receiver-screen {
+  box-shadow: inset 0 0 56px rgb(0 0 0 / .8), 0 0 0 4px rgba(var(--tone-surface, 8, 9, 8), .6), 0 0 34px rgb(var(--screen-light-rgb) / .28), 0 0 90px rgb(var(--screen-light-rgb) / .12);
+}
+:root:not([data-appearance="day"]) .broadcast-receiver[style*="--screen-light-rgb"] .receiver-monitor {
+  background:
+    radial-gradient(70% 120% at 30% 50%, rgb(var(--screen-light-rgb) / .16), rgb(var(--screen-light-rgb) / .06) 45%, transparent 75%),
+    linear-gradient(180deg, var(--receiver-finish), transparent 42%),
+    repeating-linear-gradient(90deg, transparent 0 34px, rgba(var(--tone-ink, 217, 213, 193), 0.014) 35px, transparent 36px 78px);
+  background-color: rgba(var(--tone-surface, 8, 9, 8), 0.78);
+}
+:root:not([data-appearance="day"]) .broadcast-receiver[style*="--screen-light-rgb"] .receiver-bands {
+  border-block-start-color: rgb(var(--screen-light-rgb) / .38);
+  background:
+    linear-gradient(180deg, rgb(var(--screen-light-rgb) / .1), transparent 38%),
+    linear-gradient(180deg, var(--receiver-finish), transparent 42%),
+    repeating-linear-gradient(90deg, transparent 0 34px, rgba(var(--tone-ink, 217, 213, 193), 0.014) 35px, transparent 36px 78px);
+  background-color: rgba(var(--tone-surface, 8, 9, 8), 0.78);
+}
+:root:not([data-appearance="day"]) .broadcast-receiver[style*="--screen-light-rgb"] .receiver-band[data-active] .receiver-needle { background: rgb(var(--screen-light-rgb)); box-shadow: 0 0 9px rgb(var(--screen-light-rgb) / .7); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-appearance="day"]) .broadcast-receiver:has(.receiver-screen.is-tuning) :is(.receiver-monitor, .receiver-bands) { animation: receiver-flicker 140ms steps(2) infinite; }
+}
+@keyframes receiver-flicker { 50% { filter: brightness(1.08); } }
+
+/* The glow from within: a blurred, brighter copy of the picture fills the glass behind it, so the dark
+   bars around a poster carry its colours and the light visibly comes from the image. */
+.receiver-bloom { position: absolute; inset: -12%; background: center / cover no-repeat; filter: blur(26px) saturate(1.5) brightness(.9); opacity: .55; pointer-events: none; transition: opacity 300ms ease; }
+.receiver-screen.is-tuning .receiver-bloom { opacity: .15; }
+.receiver-monitor[data-state="receiving"] .receiver-bloom { opacity: .45; }
+.receiver-monitor[data-state="standby"] .receiver-bloom { opacity: .38; }
+.receiver-monitor[data-state="lost"] .receiver-bloom { opacity: .2; filter: blur(26px) grayscale(1); }
+:root[data-appearance="day"] .receiver-bloom { opacity: .35; }
+
+/* The latest transmission under the readout, and SCAN on the faceplate. */
+.receiver-log { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin-block-start: 4px !important; padding-block-start: 10px; border-block-start: 1px solid var(--line); color: var(--muted); font: 12px / 1.6 var(--mono); }
+.receiver-log span { display: block; margin-block-end: 4px; color: var(--muted); font-size: 11px; letter-spacing: .16em; }
+.receiver-scan { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.receiver-scan label { display: flex; align-items: center; gap: 10px; color: var(--muted); font: 11px var(--mono); letter-spacing: .16em; }
+.receiver-scan input { inline-size: min(260px, 40vw); padding: 4px 8px; border: 1px solid var(--receiver-edge, var(--line)); background: rgb(0 0 0 / .3); color: var(--text); font: 12px var(--mono); letter-spacing: .06em; box-shadow: inset 0 1px 4px rgb(0 0 0 / .5); outline: none; }
+.receiver-scan input:focus-visible { border-color: var(--text); }
+.receiver-scan input::-webkit-search-cancel-button { display: none; }
+:root[data-appearance="day"] .receiver-scan input { background: rgb(40 48 44 / .05); box-shadow: inset 0 1px 3px rgb(43 55 48 / .2); }
+.receiver-scan small { color: var(--muted); font: 11px var(--mono); letter-spacing: .16em; }
+
+/* Test card: shown when a broadcast has no picture yet. Faint bars, a corner frame, the frequency and the
+   title. */
+.receiver-card { position: absolute; inset: 0; display: none; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; color: rgb(217 213 193 / .82); font-family: var(--mono);
+  background:
+    linear-gradient(90deg, rgb(217 213 193 / .07) 0 14.28%, rgb(196 186 120 / .06) 0 28.56%, rgb(120 178 170 / .06) 0 42.84%, rgb(120 160 110 / .05) 0 57.12%, rgb(170 120 160 / .05) 0 71.4%, rgb(170 100 90 / .05) 0 85.68%, rgb(90 110 160 / .06) 0),
+    #070908; }
+.receiver-card::before { content: ""; position: absolute; inset: 9%; border: 1px solid rgb(217 213 193 / .14); clip-path: polygon(0 0, 14% 0, 14% 1px, 1px 1px, 1px 14%, 0 14%, 0 86%, 1px 86%, 1px calc(100% - 1px), 14% calc(100% - 1px), 14% 100%, 86% 100%, 86% calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 86%, 100% 86%, 100% 14%, calc(100% - 1px) 14%, calc(100% - 1px) 1px, 86% 1px, 86% 0); }
+.receiver-card small { font-size: 11px; letter-spacing: .28em; color: rgb(217 213 193 / .55); }
+.receiver-card strong { max-inline-size: 26ch; font-weight: 400; font-size: clamp(16px, 2.2vw, 26px); letter-spacing: .08em; line-height: 1.25; text-transform: uppercase; text-shadow: 0 0 8px rgb(217 213 193 / .35); }
+.receiver-screen[data-card]:not(.is-tuning) .receiver-card { display: grid; }
+.receiver-screen[data-card]:not(.is-tuning) .receiver-nosignal { display: none; }

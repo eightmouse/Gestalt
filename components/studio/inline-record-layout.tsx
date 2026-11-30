@@ -27,7 +27,8 @@ export type InlinePicture = {
 const STATUS_PRESETS: Record<string, string[]> = {
   projects: ["Active", "In Progress", "Paused", "Completed"],
   games: ["Playing", "Completed", "Dropped", "Draft"],
-  logs: ["Draft", "Filed"]
+  logs: ["Draft", "Filed"],
+  broadcasts: ["Receiving", "Standby", "Recovered", "Signal Lost"]
 };
 
 export function InlineRecordLayout({ record, content, details, pictures = [], contents, activeContent, noteSearch, writingNote, isNew, busy, message, exportRequired, titleAction, saveState, onContentChange, onUpdate, onSave, onRefresh }: {

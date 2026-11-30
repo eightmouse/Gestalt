@@ -13,6 +13,7 @@
     { kind: "command", id: "cmd-os-behaviour", title: "Settings", detail: "Display, motion, startup, navigation and the tour", action: "behaviour" },
     { kind: "command", id: "cmd-projects", title: "Open projects", detail: "Browse active and filed processes", section: "projects" },
     { kind: "command", id: "cmd-games", title: "Open games", detail: "Browse session and past logs", section: "games" },
+    { kind: "command", id: "cmd-broadcasts", title: "Open broadcasts", detail: "Tune the receiver: recovered features and serials", section: "broadcasts" },
     { kind: "command", id: "cmd-logs", title: "Open logs", detail: "Browse field notes", section: "logs" }
   ];
 

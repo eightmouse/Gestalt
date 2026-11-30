@@ -15,7 +15,7 @@ const previous = {
 const files = ["index.html", "static-app.js", "sw.js", "app/globals.css", "public/favicon.ico", "public/note-inline.js", "public/image-framing.js", "public/seasonal.js", "public/steam-display.mjs", "public/roadmap.mjs", "public/data/roadmap.json", "public/data/records.js", "public/images/banner.png", "public/media/records/note/image.webp"];
 let sequence = 0;
 files.push(...["october", "october-glow", "halloween-web", "halloween-hanging"].map((asset) => `public/images/seasonal/${asset}.svg`));
-files.push("app/desktop-navigation.css", "public/desktop-navigation.js", "public/first-tour.js", "public/chrome-clock.js", "public/waymarks.js");
+files.push("app/desktop-navigation.css", "public/desktop-navigation.js", "public/first-tour.js", "public/chrome-clock.js", "public/waymarks.js", "public/broadcasts.js");
 files.push("public/images/eightmouse-avatar.webp");
 files.push("public/os-behaviour.js");
 files.push("public/workspace-tools.js");

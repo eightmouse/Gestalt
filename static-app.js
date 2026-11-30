@@ -6,9 +6,10 @@ const sections = [
   { id: "system", code: "01_SYSTEM", label: "Dashboard", icon: "system" },
   { id: "projects", code: "02_PROJECTS", label: "Active Processes", icon: "projects" },
   { id: "games", code: "03_GAMES", label: "Session Logs", icon: "games" },
-  { id: "logs", code: "04_LOGS", label: "Field Notes", icon: "logs" },
-  { id: "setup", code: "05_SETUP", label: "Hardware & Software", icon: "setup" },
-  { id: "archive", code: "06_ARCHIVE", label: "Archive", icon: "archive" }
+  { id: "broadcasts", code: "04_BROADCASTS", label: "Recovered Broadcasts", icon: "broadcasts" },
+  { id: "logs", code: "05_LOGS", label: "Field Notes", icon: "logs" },
+  { id: "setup", code: "06_SETUP", label: "Hardware & Software", icon: "setup" },
+  { id: "archive", code: "07_ARCHIVE", label: "Archive", icon: "archive" }
 ];
 
 const latinSayings = [
@@ -25,6 +26,7 @@ const projectStatusOrder = ["active", "in progress", "planning", "blocked", "pau
 const sectionRegistryLabels = {
   archive: "Field Archive",
   games: "Media Cabinet",
+  broadcasts: "Signal Receiver",
   logs: "Field Desk",
   projects: "Process Reader",
   setup: "Setup Manifest"
@@ -1296,11 +1298,11 @@ function renderOverviewPage(record) {
   return `<div class="overview-stack${record.section === "projects" ? " overview-stack--project" : ""}">
     ${showOverviewBanner ? recordBanner(record) : ""}
     <section class="record-section"><h3>// OVERVIEW</h3><p>${escapeHtml(record.summary)}</p></section>
-    <section class="record-section">
+    ${record.section === "broadcasts" && window.GestaltBroadcasts ? `<section class="record-section"><h3>// SIGNAL</h3><dl class="broadcast-specs">${window.GestaltBroadcasts.overviewSpecs(record).map(({ label, value }) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl></section>` : `<section class="record-section">
       <div class="section-row"><h3>// CURRENT PROGRESS</h3><span>${record.progress}%</span></div>
       <div class="progress-meter" aria-label="${record.progress}%"><span style="inline-size: ${record.progress}%"></span></div>
       ${milestones ? `<div class="milestone-list">${milestones}</div>` : ""}
-    </section>
+    </section>`}
   </div>`;
 }
 
@@ -2065,6 +2067,26 @@ function sectionPage(sectionId) {
   if (sectionId === "archive") {
     return renderArchiveFolders(section, [...recordsFor("archive"), ...recordsFor("logs")]);
   }
+  if (sectionId === "broadcasts") {
+    const broadcasts = window.GestaltBroadcasts;
+    const list = recordsFor("broadcasts");
+    const count = (state) => String(list.filter((record) => broadcasts?.stateOf(record) === state).length).padStart(2, "0");
+    const readout = [
+      { label: "RECOVERED", value: count("recovered") },
+      { label: "RECEIVING", value: count("receiving") },
+      { label: "STANDBY", value: count("standby") }
+    ];
+    return `<section class="section-page section-page--broadcasts" aria-label="Recovered Broadcasts">
+    <header class="section-page-header">
+      <span class="nav-mark" data-icon="${section.icon}" aria-hidden="true"></span>
+      <div>
+        <h2 class="cipher-section">${renderCipherLetters(sectionRegistryLabels.broadcasts)}</h2>
+        ${renderSectionReadout(readout)}
+      </div>
+      <i>${list.length} ${list.length === 1 ? "broadcast" : "broadcasts"}</i>
+    </header>
+    ${broadcasts ? broadcasts.renderPage(list, { escape: escapeHtml }) : ""}</section>`;
+  }
   const visibleRecords = recordsFor(sectionId).sort(compareSectionRecords);
   const countLabel = `${visibleRecords.length} ${visibleRecords.length === 1 ? "record" : "records"}`;
   const splitSection = splitSectionRecords(sectionId, visibleRecords);
@@ -2358,7 +2380,18 @@ function renderSelectorTiles(sectionRecords, loadedId = "") {
   }).join("");
 }
 
+// The receiver binds once per rendered page; a new render brings a new receiver.
+let receiverNode = null, stopReceiver = null;
+function syncReceiver() {
+  const node = root.querySelector(".workspace > .section-page--broadcasts [data-broadcast-receiver]");
+  if (node === receiverNode) return;
+  stopReceiver?.();
+  receiverNode = node;
+  stopReceiver = node ? window.GestaltBroadcasts?.bindReceiver(node, { onOpen: (id) => openRecord(id, "overview") }) : null;
+}
+
 function syncInstrumentShelf(reveal = false) {
+  syncReceiver();
   if (reveal && state.activeSection === "projects" && !pocket.isHandheld()) window.GestaltSectionMotion?.revealProjectReader(root.querySelector(".workspace .project-workbench-frame"));
   const section = root.querySelector(".workspace > :is(.section-page--games, .section-page--projects) > .record-selector");
   if (section !== standbySection) {

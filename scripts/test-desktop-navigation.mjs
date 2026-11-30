@@ -30,21 +30,22 @@ const entries = [
   { section: "archive", date: "2026-09-15" }, { section: "system", date: "2099-01-01" }
 ];
 const original = JSON.stringify(entries), rows = navigation.directoryRows(entries);
-assert.equal(rows.length, 6);
+assert.equal(rows.length, 7);
+assert.equal(rows[3].name, "04_broadcasts");
 assert.equal(rows[0].name, "01_dashboard");
 assert.equal(rows[0].date, "2026-10-23");
 assert.equal(navigation.directoryRows([{ section: "system", date: "2099-01-01" }])[0].date, "", "The system seed is not authored activity");
 assert.equal(rows[1].date, "2026-10-21");
-assert.equal(rows[3].date, "2026-10-23");
-assert.equal(rows[4].date, "", "Invalid/missing dates stay empty");
-assert.equal(rows[5].date, "2026-10-01", "Archive uses actual writing dates, not an invented archiving time");
-assert.equal(navigation.directoryRows([{ section: "logs", date: "2026-10-01", archived: true }])[3].date, "");
+assert.equal(rows[4].date, "2026-10-23");
+assert.equal(rows[5].date, "", "Invalid/missing dates stay empty");
+assert.equal(rows[6].date, "2026-10-01", "Archive uses actual writing dates, not an invented archiving time");
+assert.equal(navigation.directoryRows([{ section: "logs", date: "2026-10-01", archived: true }])[4].date, "");
 assert.equal(JSON.stringify(entries), original);
 // The listing: counts, permissions, the newest entry for the preview line, and short ls dates.
 const listing = navigation.directoryRows([{ section: "projects", date: "2026-11-28", title: "Gestalt" }, { section: "projects", date: "2026-10-01", title: "PRISM" }, { section: "logs", date: "2026-10-01", archived: true, title: "Old note" }, { section: "logs", date: "2026-11-26", title: "A Slow Signal" }]);
-assert.deepEqual([listing[0].count, listing[1].count, listing[3].count, listing[5].count], [4, 2, 1, 1], "Each directory counts its records; the dashboard lists them all; filed logs count in the Archive");
+assert.deepEqual([listing[0].count, listing[1].count, listing[4].count, listing[6].count], [4, 2, 1, 1], "Each directory counts its records; the dashboard lists them all; filed logs count in the Archive");
 assert.equal(listing[1].newest, "Gestalt", "The preview names the newest entry");
-assert.deepEqual([listing[1].mode, listing[5].mode], ["drwxr-xr-x", "drwxr-x---"], "Only the Archive is closed to others");
+assert.deepEqual([listing[1].mode, listing[6].mode], ["drwxr-xr-x", "drwxr-x---"], "Only the Archive is closed to others");
 assert.equal(listing[1].label, "Active Processes");
 assert.deepEqual([navigation.listingDate("2026-11-28"), navigation.listingDate("2026-06-13"), navigation.listingDate("")], ["28 Nov", "13 Jun", "--"]);
 assert.equal(navigation.loginLine("Yesterday", 64), "Last login: Yesterday on tty1 · 64 records");
@@ -390,7 +391,7 @@ const renderContext = vm.createContext({ window: { GestaltDesktopNavigation: nav
 vm.runInContext(`${staticFunction("escapeHtml")}\n${staticFunction("readableDate")}\n${staticFunction("desktopDirectory")}\nvar markup = desktopDirectory();`, renderContext);
 assert.equal(directoryDates.size, 1, "The entire directory uses one archive cutoff instant");
 assert.equal(renderContext.directoryArchiveDay, [...directoryDates][0].toISOString().slice(0, 10));
-assert.equal((renderContext.markup.match(/data-directory-section/g) || []).length, 6);
+assert.equal((renderContext.markup.match(/data-directory-section/g) || []).length, 7);
 assert.ok(renderContext.markup.includes('datetime="2026-10-22" aria-hidden="true">22 Oct</time>'), "ls -l prints the short date");
 assert.ok(renderContext.markup.includes("last filed 22 / 10 / 2026"), "Screen readers hear the full date");
 assert.match(renderContext.markup, /data-open-section="games" aria-label="[^"]*" aria-current="page"/);

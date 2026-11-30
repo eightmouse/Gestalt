@@ -52,6 +52,11 @@ type EntryPayload = {
   playtime?: string;
   lastPlayed?: string;
   achievementCount?: string;
+  broadcastKind?: string;
+  year?: string | number;
+  season?: string | number;
+  episodes?: string;
+  rating?: string | number;
   body?: string;
 };
 
@@ -150,6 +155,21 @@ async function saveEntry(request: NextRequest) {
   )) {
     return NextResponse.json({ error: "Invalid game placement or activity." }, { status: 400 });
   }
+  // Broadcast fields: band, a 4-digit origin year, episodes as "seen" or "seen / total", and a
+  // signal quality from 0 to 10. Anything else is refused rather than written.
+  const broadcastYear = clean(String(payload.year ?? ""));
+  const broadcastSeason = clean(String(payload.season ?? ""));
+  const broadcastEpisodes = clean(payload.episodes).replace(/\s+/g, " ");
+  const broadcastRating = clean(String(payload.rating ?? ""));
+  if (section === "broadcasts" && (
+    (payload.broadcastKind !== undefined && payload.broadcastKind !== "" && payload.broadcastKind !== "feature" && payload.broadcastKind !== "serial") ||
+    (broadcastYear && !/^\d{4}$/.test(broadcastYear)) ||
+    (broadcastSeason && !/^[1-9]\d{0,2}$/.test(broadcastSeason) && !/^[\p{L}\p{N}][\p{L}\p{N} '&:.,!?-]{0,39}$/u.test(broadcastSeason)) ||
+    (broadcastEpisodes && !/^\d{1,5}( ?\/ ?\d{1,5})?$/.test(broadcastEpisodes)) ||
+    (broadcastRating && !(/^\d{1,2}(\.\d)?$/.test(broadcastRating) && Number(broadcastRating) <= 10))
+  )) {
+    return NextResponse.json({ error: "Invalid broadcast band, year, season, episodes or rating." }, { status: 400 });
+  }
   const previousGame = { status: clean(existing?.status) || clean(payload.status) || defaultStatus(section), meta: existing };
   const gamePlacement = section === "games"
     ? payload.gamePlacement || gameLogPlacement(previousGame)
@@ -201,6 +221,11 @@ async function saveEntry(request: NextRequest) {
     ...(attachments.length ? [`attachments: [${attachments.map((item) => `"${frontmatterLine(item)}"`).join(", ")}]`] : []),
     `progress: ${progress}`,
     `priority: ${priority}`,
+    ...(section === "broadcasts" ? [`broadcastKind: "${payload.broadcastKind === "serial" ? "serial" : "feature"}"`] : []),
+    ...(section === "broadcasts" && broadcastYear ? [`year: "${broadcastYear}"`] : []),
+    ...(section === "broadcasts" && broadcastSeason && payload.broadcastKind === "serial" ? [`season: "${frontmatterLine(broadcastSeason)}"`] : []),
+    ...(section === "broadcasts" && broadcastEpisodes ? [`episodes: "${broadcastEpisodes}"`] : []),
+    ...(section === "broadcasts" && broadcastRating ? [`rating: ${Number(broadcastRating)}`] : []),
     ...(gamePlacement ? [`gamePlacement: "${gamePlacement}"`] : []),
     ...(gameActivity ? [`gameActivity: "${gameActivity}"`] : []),
     ...(steamAppId ? [`steamAppId: ${steamAppId}`] : []),
@@ -401,6 +426,7 @@ function defaultStatus(section: string): string {
   return {
     projects: "Planning",
     games: "Playing",
+    broadcasts: "Receiving",
     logs: "Observed",
     setup: "Active",
     archive: "Archived"

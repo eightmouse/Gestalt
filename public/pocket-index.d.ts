@@ -1,5 +1,5 @@
 export type PocketBootMode = "once" | "always";
-type PocketSection = "projects" | "games" | "logs" | "setup" | "archive";
+type PocketSection = "projects" | "games" | "broadcasts" | "logs" | "setup" | "archive";
 type WorkbenchProject = { id: string; summary?: string; progress: number; milestones?: readonly { label: string; progress: number; status: string }[] };
 type MilestoneStop = { label: string; state: "blocked" | "ready" | "working" | "queued"; value: string };
 declare const pocket: {

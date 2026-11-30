@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-export const studioSections = ["projects", "games", "logs", "setup", "archive"] as const;
+export const studioSections = ["projects", "games", "broadcasts", "logs", "setup", "archive"] as const;
 
 export type StudioSection = (typeof studioSections)[number];
 

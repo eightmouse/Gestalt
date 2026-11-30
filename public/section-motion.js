@@ -492,7 +492,7 @@
   // The old copy is inert, without ids, and gone when the motion ends.
   const transitionKey = "gestalt.section-transition";
   const transitionModes = ["slide", "sweep", "off"];
-  const sectionOrder = ["system", "projects", "games", "logs", "setup", "archive"];
+  const sectionOrder = ["system", "projects", "games", "broadcasts", "logs", "setup", "archive"];
   function normalizeTransition(value) { return transitionModes.includes(value) ? value : "slide"; }
   function readTransition(storage) {
     try {
