@@ -224,3 +224,15 @@ const spectrumCss = read("app/pocket-index.css");
 assert.match(spectrumCss, /\.relic-home\[data-index="5"\] \.relic-spectrum i:nth-child\(6\) b \{ opacity: 1; \}/, "The lit bar shows its count");
 assert.match(spectrumCss, /\.relic-spectrum i::before \{ transform-origin: 50% 100%; animation: relic-level/, "Only the bars waver, not their labels");
 console.log("Relic spectrum passed.");
+
+// Handheld fixes: smooth soft backdrops, never the previous picture, Setup taps stay open, a steady page.
+{
+  const js = read("public/relic.js"), css = read("app/pocket-index.css"), app = read("static-app.js");
+  assert.match(js, /for \(let width = 48; width <= 192; width \*= 2\)/, "Soft backdrops grow back in smooth steps");
+  assert.match(js, /const ready = softDone\.get\(url\);\n\s*if \(ready\) \{ setPicture\(layer, ready, true\); return; \}\n\s*setPicture\(layer, url, false\);/, "A layer shows its new picture at once, never its old one");
+  assert.match(app, /!clickTarget\.closest\("\.record-window, \[data-relic-open\]"\)/, "The tap that opens a Relic record doesn't also tuck it away");
+  assert.match(css, /\.relic-home \{\n    min-block-size: 0;\n    block-size: calc\(100dvh - 66px - var\(--pocket-safe-top\)\);\n    margin-block-end: -24px;/, "One screen tall, to the bottom edge");
+  assert.match(css, /\.relic-previews \{ min-block-size: 158px; \}/, "One instrument height for every section");
+  assert.match(css, /@media \(max-width: 760px\) and \(max-height: 709px\) \{\n  \.relic-spectrum \{ display: none; \}/);
+  console.log("Relic handheld fixes passed.");
+}

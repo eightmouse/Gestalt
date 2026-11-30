@@ -1,0 +1,20 @@
+export type LivingDeskMode = "live" | "off";
+export type SkyKind = "clear" | "cloudy" | "fog" | "rain" | "storm" | "snow";
+export type DayPhase = "dawn" | "day" | "golden" | "night" | "late";
+export type SkyWeather = { code: number; tempC?: number | null; wind?: number | null; sunrise?: string; sunset?: string };
+export type Sky = { kind: SkyKind; heavy: boolean; windy: boolean; freezing: boolean };
+declare const ambience: {
+  readonly kinds: readonly SkyKind[];
+  readonly phases: readonly DayPhase[];
+  normalizeMode(value: unknown): LivingDeskMode;
+  readMode(storage?: Pick<Storage, "getItem">): LivingDeskMode;
+  saveMode(value: LivingDeskMode, storage?: Pick<Storage, "setItem">): boolean;
+  skyFrom(weather: Partial<SkyWeather> | null | undefined): Sky | null;
+  phaseFor(date: Date, sun?: { sunrise?: string; sunset?: string }): DayPhase;
+  feed(weather: SkyWeather | null | undefined): SkyWeather | null;
+  preview(location: { search?: string } | null | undefined): { sky: Sky | null; phase: DayPhase | null };
+  passage(date: Date, mode?: LivingDeskMode): readonly string[] | null;
+  mount(doc: Document, options?: { date?: Date; mode?: LivingDeskMode }): { sky: Sky | null; phase: DayPhase } | null;
+  startDroplets(doc: Document, host?: Window): () => void;
+};
+export default ambience;

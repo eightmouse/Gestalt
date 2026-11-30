@@ -160,6 +160,7 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
     // The backdrop's blur, baked once: each picture is drawn at a few dozen pixels and stretched back up,
     // so turning swaps a tiny picture instead of re-blurring a full-screen one on every step.
     const softCache = host.__gestaltSoftBackdrops || (host.__gestaltSoftBackdrops = new Map());
+    const softDone = host.__gestaltSoftReady || (host.__gestaltSoftReady = new Map());
     function soften(url) {
       if (!url || typeof host.Image !== "function") return Promise.resolve(null);
       if (softCache.has(url)) return softCache.get(url);
@@ -169,27 +170,47 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
         image.decoding = "async";
         image.onload = () => {
           try {
-            const width = 40, height = Math.max(1, Math.round(width * (image.naturalHeight || 1) / (image.naturalWidth || 1)));
-            const canvas = doc.createElement("canvas");
-            canvas.width = width; canvas.height = height;
-            canvas.getContext("2d").drawImage(image, 0, 0, width, height);
-            resolve(canvas.toDataURL("image/jpeg", .8));
-          } catch { resolve(null); }
+            // Shrink to 24px (the blur), then grow back in smooth steps to 192px, so the final stretch
+            // to full screen is small and stays soft instead of showing blocks.
+            const ratio = (image.naturalHeight || 1) / (image.naturalWidth || 1);
+            let canvas = doc.createElement("canvas");
+            canvas.width = 24; canvas.height = Math.max(1, Math.round(24 * ratio));
+            let context = canvas.getContext("2d");
+            context.imageSmoothingQuality = "high";
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            for (let width = 48; width <= 192; width *= 2) {
+              const next = doc.createElement("canvas");
+              next.width = width; next.height = Math.max(1, Math.round(width * ratio));
+              context = next.getContext("2d");
+              context.imageSmoothingQuality = "high";
+              context.drawImage(canvas, 0, 0, next.width, next.height);
+              canvas = next;
+            }
+            const soft = canvas.toDataURL("image/jpeg", .82);
+            softDone.set(url, soft);
+            resolve(soft);
+          } catch { softDone.set(url, null); resolve(null); }
         };
-        image.onerror = () => resolve(null);
+        image.onerror = () => { softDone.set(url, null); resolve(null); };
         image.src = url;
       });
       softCache.set(url, job);
       return job;
     }
+    const setPicture = (layer, src, soft) => {
+      layer.style.backgroundImage = `url("${src.replace(/["\\\n]/g, encodeURIComponent)}")`;
+      layer.toggleAttribute("data-soft", soft);
+    };
     function paint(layer, url) {
       layer.dataset.picture = url || "";
       if (!url) { layer.style.backgroundImage = "none"; layer.removeAttribute("data-soft"); return; }
-      soften(url).then((soft) => {
-        if (layer.dataset.picture !== url) return;
-        layer.style.backgroundImage = `url("${(soft || url).replace(/["\\\n]/g, encodeURIComponent)}")`;
-        layer.toggleAttribute("data-soft", Boolean(soft));
-      });
+      // Ready: the soft copy at once. Not yet: the real picture now (blurred the old way), never the
+      // picture this layer showed before, then the soft copy as soon as it's made.
+      const ready = softDone.get(url);
+      if (ready) { setPicture(layer, ready, true); return; }
+      setPicture(layer, url, false);
+      if (softDone.has(url)) return;
+      soften(url).then((soft) => { if (soft && layer.dataset.picture === url) setPicture(layer, soft, true); });
     }
     let arrivalTimers = [];
     function arrive(block) {

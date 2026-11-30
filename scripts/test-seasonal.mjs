@@ -47,7 +47,7 @@ let now = new Date(2026, 9, 22);
 class Clock extends Date { constructor(...args) { super(...(args.length ? args : [now.getTime()])); } }
 let writes = 0;
 const target = { dataset: { season: "october" }, toggleAttribute(name, enabled) { this[name] = enabled; }, set outerHTML(value) { writes++; this.markup = value; this.dataset.season = value.match(/data-season="([^"]*)"/)[1]; } };
-const context = vm.createContext({ Date: Clock, window: { GestaltSeasonal: { ...seasonal, saveMode: (mode) => seasonal.saveMode(mode, storage) } }, state: { seasonalMode: "auto", localMemory: "granted" }, document: { hidden: false, querySelector: () => target }, render() { throw new Error("Seasonal preferences must not rebuild the reader"); } });
+const context = vm.createContext({ Date: Clock, syncAmbience: () => {}, window: { GestaltSeasonal: { ...seasonal, saveMode: (mode) => seasonal.saveMode(mode, storage) } }, state: { seasonalMode: "auto", localMemory: "granted" }, document: { hidden: false, querySelector: () => target }, render() { throw new Error("Seasonal preferences must not rebuild the reader"); } });
 vm.runInContext(names.map((name) => ast.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === name).getText(ast)).join("\n"), context);
 context.syncSeasonalAccent();
 assert.equal(writes, 0, "The existing clock tick must not replace unchanged decorations");

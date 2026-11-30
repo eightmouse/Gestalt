@@ -47,5 +47,17 @@
     }
     return synced;
   }
-  return Object.freeze({ timeText, dateLine, secondsDelay, syncSweep, recallLetters });
+  // The clock ticks on the minute: the digits change the moment the sweep reaches its end, not up to
+  // half a minute later. Each wait is measured again from the real time, so it never drifts.
+  function everyMinute(callback, host = globalThis) {
+    let timer = 0, stopped = false;
+    const schedule = () => {
+      if (stopped) return;
+      const now = Date.now();
+      timer = host.setTimeout(() => { if (stopped) return; callback(); schedule(); }, 60000 - (now % 60000) + 40);
+    };
+    schedule();
+    return () => { stopped = true; host.clearTimeout(timer); };
+  }
+  return Object.freeze({ timeText, dateLine, secondsDelay, syncSweep, everyMinute, recallLetters });
 });

@@ -48,6 +48,7 @@ import { createSteamSnapshotLoader, loadSteamSnapshot, resolveCurrentGame, steam
 import { normalizeEntryAccessMode, readEntryAccessMode, saveEntryAccessMode, shouldPlayEntryAccess, type EntryAccessMode } from "@/lib/entry-access";
 import { inlineNoteIndex, newInlineRecord, supportsInlineEditing, type InlineNoteFile, type InlineSection } from "@/lib/inline-editing";
 import seasonal, { type SeasonalMode } from "@/public/seasonal.js";
+import ambience, { type LivingDeskMode } from "@/public/ambience.js";
 import desktopNavigation, { type DesktopNavigationMode } from "@/public/desktop-navigation.js";
 import { DesktopNavigationChrome, DesktopTerminalRestore, SystemTipsButton, useDesktopNavigation } from "@/components/archive/desktop-navigation";
 
@@ -156,6 +157,10 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const [seasonalMode, setSeasonalMode] = useState<SeasonalMode>("auto");
   // The season (December's lamps, frost, snow and countdown) follows the clock, the section and the setting.
   useEffect(() => { seasonal.mount(document, now ?? new Date(), seasonalMode); }, [now, seasonalMode, activeSection, selectedId]);
+  // The living desk: the visitor's sky and light, on the same clock; droplets on the plates while it rains.
+  const [livingMode, setLivingMode] = useState<LivingDeskMode>("live");
+  useEffect(() => { ambience.mount(document, { date: now ?? new Date(), mode: livingMode }); }, [now, livingMode]);
+  useEffect(() => ambience.startDroplets(document), []);
   const [sectionTransition, setSectionTransition] = useState<SectionTransition>("slide");
   const [cursorMode, setCursorMode] = useState<"gestalt" | "system">("gestalt");
   const [desktopNavigationMode, setDesktopNavigationMode] = useState<DesktopNavigationMode>("terminal");
@@ -229,6 +234,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   useEffect(() => {
     const mode = readEntryAccessMode();
     setSeasonalMode(seasonal.readMode());
+    setLivingMode(ambience.readMode());
     setDesktopNavigationMode(desktopNavigation.readMode());
     setStartupMode(behaviour.readStartupMode());
     setPocketBootMode(pocket.readBootMode());
@@ -328,10 +334,10 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   useEffect(() => {
     const updateClock = () => { if (!document.hidden) { const date = new Date(); appearance.sync(document, date); setNow(date); } };
     updateClock();
-    const interval = window.setInterval(updateClock, 30_000);
+    const stopClock = chromeClock.everyMinute(updateClock, window);
     document.addEventListener("visibilitychange", updateClock);
     return () => {
-      window.clearInterval(interval);
+      stopClock();
       document.removeEventListener("visibilitychange", updateClock);
     };
   }, []);
@@ -830,6 +836,11 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       setSeasonalMode(mode);
       if (localMemory === "granted") seasonal.saveMode(mode);
     }
+    if (key === "living") {
+      const mode = ambience.normalizeMode(value);
+      setLivingMode(mode);
+      if (localMemory === "granted") ambience.saveMode(mode);
+    }
     if (key === "navigation") {
       const mode = desktopNavigation.normalizeMode(value);
       setDesktopNavigationMode(mode);
@@ -889,7 +900,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       }} /> : null}
       {roadmapOpen ? <RoadmapWindow onClose={() => setRoadmapOpen(false)} /> : null}
       {webSearchOpen || connectionsOpen ? <WorkspaceToolWindow mode={connectionsOpen ? "connections" : "search"} remember={localMemory === "granted"} onClose={() => { setWebSearchOpen(false); setConnectionsOpen(false); }} /> : null}
-      {osBehaviourOpen ? <OsBehaviourWindow values={{ entry: entryAccessMode, startup: startupMode, pocketBoot: pocketBootMode, seasonal: seasonalMode, navigation: desktopNavigationMode, appearance: appearanceMode, memory: memoryMode, transition: sectionTransition, cursor: cursorMode }} remember={localMemory === "granted"} onChange={changeOsPreference} onClose={() => setOsBehaviourOpen(false)} /> : null}
+      {osBehaviourOpen ? <OsBehaviourWindow values={{ entry: entryAccessMode, startup: startupMode, pocketBoot: pocketBootMode, seasonal: seasonalMode, living: livingMode, navigation: desktopNavigationMode, appearance: appearanceMode, memory: memoryMode, transition: sectionTransition, cursor: cursorMode }} remember={localMemory === "granted"} onChange={changeOsPreference} onClose={() => setOsBehaviourOpen(false)} /> : null}
       {localMemory === "prompt" && bootComplete ? <LocalMemoryPrompt onAllow={grantLocalMemory} onContinue={continueOnce} /> : null}
       <div className="grain-layer" />
       <div className="scanline-layer" />

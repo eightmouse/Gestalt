@@ -1,6 +1,6 @@
 export type StartupMode = "full" | "quick";
-export type PreferenceKey = "entry" | "startup" | "pocketBoot" | "seasonal" | "navigation" | "appearance" | "memory" | "transition" | "cursor";
-export type PreferenceValues = { entry: "first" | "always" | "off"; startup: StartupMode; pocketBoot?: "once" | "always"; seasonal: "auto" | "off"; navigation: "fixed" | "terminal"; appearance?: "night" | "day" | "auto"; memory?: "trace" | "legacy"; transition?: "slide" | "sweep" | "off"; cursor?: "gestalt" | "system" };
+export type PreferenceKey = "entry" | "startup" | "pocketBoot" | "seasonal" | "living" | "navigation" | "appearance" | "memory" | "transition" | "cursor";
+export type PreferenceValues = { entry: "first" | "always" | "off"; startup: StartupMode; pocketBoot?: "once" | "always"; seasonal: "auto" | "off"; living?: "live" | "off"; navigation: "fixed" | "terminal"; appearance?: "night" | "day" | "auto"; memory?: "trace" | "legacy"; transition?: "slide" | "sweep" | "off"; cursor?: "gestalt" | "system" };
 export type PreferenceHandlers = { onChange(key: PreferenceKey, value: string): boolean | void; onClose(): void };
 export type OsBehaviourController = {
   open(values: PreferenceValues, handlers: PreferenceHandlers, remember: boolean): void;

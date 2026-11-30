@@ -56,7 +56,7 @@ assert.ok(!/\brender\(|setInterval|setTimeout|requestAnimationFrame/.test(declar
 let clockEffect, animationHandler, visibilityHandler;
 function walk(ast, visitor) { function visit(node) { visitor(node); ts.forEachChild(node, visit); } visit(ast); }
 walk(react, (node) => {
-  if (ts.isCallExpression(node) && node.expression.getText(react) === "useEffect" && node.arguments[0]?.getText(react).includes("window.setInterval(updateClock, 30_000)")) clockEffect = node.arguments[0];
+  if (ts.isCallExpression(node) && node.expression.getText(react) === "useEffect" && node.arguments[0]?.getText(react).includes("chromeClock.everyMinute(updateClock, window)")) clockEffect = node.arguments[0];
   if (ts.isJsxAttribute(node) && node.name.getText(react) === "onAnimationEnd" && node.initializer?.getText(react).includes("cipher-ink-lock")) animationHandler = node.initializer.expression;
 });
 walk(shell, (node) => {
@@ -68,10 +68,7 @@ const clockContext = vm.createContext({ exports: {}, document: {
   hidden: false,
   addEventListener: (name, fn) => { assert.equal(name, "visibilitychange"); listener = fn; },
   removeEventListener: (name, fn) => { assert.equal(name, "visibilitychange"); assert.equal(fn, listener); listener = null; }
-}, window: {
-  setInterval: (fn, delay) => { assert.equal(delay, 30_000); intervals++; return 7; },
-  clearInterval: (id) => { assert.equal(id, 7); cleared++; }
-}, appearance: { sync() {} }, setNow: () => updates++ });
+}, window: {}, chromeClock: { everyMinute: (fn, host) => { assert.equal(typeof fn, "function"); intervals++; return () => cleared++; } }, appearance: { sync() {} }, setNow: () => updates++ });
 vm.runInContext(`exports.cleanup = (${clockEffect.getText(react)})();`, clockContext);
 assert.equal(updates, 1); assert.equal(intervals, 1);
 clockContext.document.hidden = true; listener(); assert.equal(updates, 1);

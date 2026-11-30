@@ -55,3 +55,25 @@ console.log("Chrome clock passed: time, date line, sweep offset, seeded out-of-o
   assert.doesNotMatch(read("components/archive-os.tsx"), /--holo-second/);
   console.log("Seconds sweep stays on the clock passed.");
 }
+
+// The clock ticks on the minute, measured again from the real time each time.
+{
+  const minuteClock = require("../public/chrome-clock.js");
+  const waits = [];
+  let pending = null, cleared = 0;
+  const host = { setTimeout: (fn, ms) => { waits.push(ms); pending = fn; return waits.length; }, clearTimeout: () => cleared++ };
+  let ticks = 0;
+  const realNow = Date.now;
+  Date.now = () => 60_000 * 16_666_666 + 42_500; // 42.5s into a minute
+  const stop = minuteClock.everyMinute(() => ticks++, host);
+  assert.equal(waits[0], 60000 - 42_500 + 40, "First tick lands just after the minute turns");
+  Date.now = () => 60_000 * 16_666_667 + 40;
+  pending();
+  assert.equal(ticks, 1);
+  assert.equal(waits[1], 60000 - 40 + 40, "Then once a minute, re-measured");
+  stop(); assert.equal(cleared, 1);
+  Date.now = realNow;
+  assert.match(read("static-app.js"), /window\.GestaltChromeClock\.everyMinute\(syncTime, window\)/);
+  assert.match(read("components/archive-os.tsx"), /chromeClock\.everyMinute\(updateClock, window\)/);
+  console.log("Clock on the minute passed.");
+}

@@ -87,6 +87,7 @@
     { key: "pocketBoot", title: "HANDHELD BOOT", options: [["once", "Play once"], ["always", "Always"]] },
     { key: "transition", title: "SECTION TRANSITION", options: [["slide", "Slide"], ["sweep", "Sweep"], ["off", "Off"]] },
     { key: "seasonal", title: "SEASONAL DETAILS", options: [["auto", "By calendar"], ["off", "Off"]] },
+    { key: "living", title: "LIVING DESK", options: [["live", "Live"], ["off", "Off"]] },
     { key: "navigation", title: "DESKTOP NAVIGATION", options: [["fixed", "Legacy Mode"], ["terminal", "Terminal"]] },
     { key: "cursor", title: "CURSOR", options: [["gestalt", "Gestalt"], ["system", "System"]] },
     { key: "memory", title: "MEMORY STATE", defaultValue: "trace", options: [["legacy", "Legacy Visual"], ["trace", "Code Surface"]] }
@@ -149,13 +150,14 @@
     pocketBoot: { once: "Boots once per session", always: "Boots on every visit" },
     transition: { slide: "Sections drift in, in sidebar order", sweep: "A scan line redraws the bay", off: "Sections switch at once" },
     seasonal: { auto: "Small touches on days that matter", off: "No seasonal touches" },
+    living: { live: "The desk follows your sky and the time of day", off: "A still desk, whatever the weather" },
     navigation: { fixed: "The archive list stays on the left", terminal: "A full-width desk; T opens the terminal" },
     memory: { legacy: "The original drifting visual", trace: "Live code from your session" },
     cursor: { gestalt: "Ink arrow, block caret, busy dots", system: "Your device's own cursor" }
   };
   const previewed = new Set(["appearance", "navigation", "memory", "cursor"]);
   const settingsTabs = [
-    { id: "display", title: "Display", keys: ["appearance", "cursor", "memory"] },
+    { id: "display", title: "Display", keys: ["appearance", "living", "cursor", "memory"] },
     { id: "motion", title: "Motion", keys: ["entry", "transition", "startup", "pocketBoot", "seasonal"] },
     { id: "navigation", title: "Navigation", keys: ["navigation"] },
     { id: "privacy", title: "Privacy", keys: [] }

@@ -9,6 +9,7 @@ import { activityFreshness, cleanSummaryText, noteEntries, recordDisplaySummary,
 import type { ActivityEntry } from "@/components/archive/record-utils";
 import { currentGameCover, steamBannerImage, type CurrentGameDisplay } from "@/public/steam-display.mjs";
 import { SeasonalAccent } from "@/components/archive/seasonal-accent";
+import ambience from "@/public/ambience.js";
 import type { SeasonalMode } from "@/public/seasonal.js";
 import { MemoryState } from "@/components/archive/memory-state";
 import type { MemoryStateMode } from "@/public/memory-state.js";
@@ -289,7 +290,7 @@ export async function loadWeather(): Promise<WeatherState> {
     const location = await resolveWeatherLocation();
     const latitude = location.latitude.toFixed(3);
     const longitude = location.longitude.toFixed(3);
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m&forecast_hours=12&timezone=auto`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m&forecast_hours=12&daily=sunrise,sunset&forecast_days=1&timezone=auto`;
     const response = await fetch(url);
     const data = await response.json();
     const current = data.current ?? {};
@@ -303,6 +304,9 @@ export async function loadWeather(): Promise<WeatherState> {
       loading: false,
       trace: Array.isArray(data.hourly?.temperature_2m) ? data.hourly.temperature_2m : []
     });
+    // The living desk reads the same sky.
+    ambience.feed({ code: Number(current.weather_code), tempC: current.temperature_2m, wind: current.wind_speed_10m, sunrise: data.daily?.sunrise?.[0], sunset: data.daily?.sunset?.[0] });
+    ambience.mount(document, { date: new Date(), mode: ambience.readMode() });
     weatherLoaded = true;
   } catch {
     updateWeather({

@@ -1387,3 +1387,26 @@
   /* Spinning layers get their own surface, so a turn never repaints them. */
   .relic-ticks, .relic-orbit, .relic-ring::after, .relic-core::before { will-change: rotate; }
 }
+
+/* ---------- Relic: a steady dial page ----------
+   The page is exactly one screen tall (it no longer grows when a section's instrument is taller), the
+   instrument slot keeps one height for every section, and the page reaches the bottom edge so no dark
+   strip shows under it (iOS with the address bar on top). The spectrum's row absorbs short screens. */
+@media (max-width: 760px) {
+  .relic-home {
+    min-block-size: 0;
+    block-size: calc(100dvh - 66px - var(--pocket-safe-top));
+    margin-block-end: -24px;
+    padding-block-end: var(--pocket-safe-bottom);
+  }
+  .relic-previews { min-block-size: 158px; }
+  .relic-spectrum { min-block-size: 0; }
+}
+/* Shorter screens: a compact spectrum; the shortest leave it out rather than overlap the instrument. */
+@media (max-width: 760px) and (max-height: 789px) {
+  .relic-spectrum { block-size: 38px; padding-block: 12px 15px; margin-block: 6px 0; }
+  .relic-spectrum i { block-size: calc(var(--h) * 38px); }
+}
+@media (max-width: 760px) and (max-height: 709px) {
+  .relic-spectrum { display: none; }
+}

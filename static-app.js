@@ -186,10 +186,23 @@ function syncSeasonalMotion() {
   document.querySelector("[data-seasonal-accent]")?.toggleAttribute("data-paused", document.hidden);
 }
 
+function syncAmbience() {
+  window.GestaltAmbience?.mount(document, { date: new Date(), mode: state.livingMode });
+}
+
+function changeLivingMode(value) {
+  const api = window.GestaltAmbience;
+  if (!api) return;
+  state.livingMode = api.normalizeMode(value);
+  if (state.localMemory === "granted") api.saveMode(state.livingMode);
+  syncAmbience();
+}
+
 function syncSeasonalAccent() {
   const target = document.querySelector("[data-seasonal-accent]");
   const detail = window.GestaltSeasonal?.seasonFor(new Date(), state.seasonalMode);
   window.GestaltSeasonal?.mount?.(document, new Date(), state.seasonalMode);
+  syncAmbience();
   if (target && target.dataset.season !== (detail?.id || "")) target.outerHTML = seasonalAccentMarkup();
 }
 
@@ -261,6 +274,7 @@ const state = {
   recordAccessPlayed: false,
   entryAccessMode: readEntryAccessMode(),
   seasonalMode: window.GestaltSeasonal?.readMode() || "auto",
+  livingMode: window.GestaltAmbience?.readMode() || "live",
   sectionTransition: window.GestaltSectionMotion?.readTransition() || "slide",
   cursorMode: window.GestaltOsBehaviour?.readCursor() || "gestalt",
   desktopNavigationMode: window.GestaltDesktopNavigation?.readMode() || "terminal",
@@ -1691,7 +1705,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v1.94.0</span>
+        <span>v2.0.0</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1705,7 +1719,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v1.94.0</span>
+        <span class="version-label">v2.0.0</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1725,7 +1739,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v1.94.0</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.0.0</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -3486,7 +3500,7 @@ function syncOsBehaviourDialog() {
     return;
   }
   osBehaviourController ??= api.createController();
-  osBehaviourController.open({ entry: state.entryAccessMode, startup: state.startupMode, pocketBoot: state.pocketBootMode, seasonal: state.seasonalMode, navigation: state.desktopNavigationMode, appearance: window.GestaltAppearance?.getMode() || "night", memory: state.memoryMode, transition: state.sectionTransition, cursor: state.cursorMode }, {
+  osBehaviourController.open({ entry: state.entryAccessMode, startup: state.startupMode, pocketBoot: state.pocketBootMode, seasonal: state.seasonalMode, living: state.livingMode, navigation: state.desktopNavigationMode, appearance: window.GestaltAppearance?.getMode() || "night", memory: state.memoryMode, transition: state.sectionTransition, cursor: state.cursorMode }, {
     onClose() {
       state.osBehaviourOpen = false;
       syncOsBehaviourDialog();
@@ -3503,6 +3517,7 @@ function syncOsBehaviourDialog() {
       if (key === "appearance") window.GestaltAppearance?.setMode(value, state.localMemory === "granted");
       if (key === "entry") changeEntryAccessMode(value);
       if (key === "seasonal") changeSeasonalMode(value);
+      if (key === "living") changeLivingMode(value);
       if (key === "navigation") changeDesktopNavigationMode(value);
       if (key === "memory") changeMemoryMode(value);
       if (key === "cursor") {
@@ -4102,7 +4117,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v1.94.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.0.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
@@ -4607,7 +4622,7 @@ async function requestWeather() {
     const location = await resolveWeatherLocation();
     const latitude = location.latitude.toFixed(3);
     const longitude = location.longitude.toFixed(3);
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m&forecast_hours=12&timezone=auto`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m&forecast_hours=12&daily=sunrise,sunset&forecast_days=1&timezone=auto`;
     const response = await fetch(url);
     const data = await response.json();
     const current = data.current || {};
@@ -4617,6 +4632,9 @@ async function requestWeather() {
     weatherState.meta = `Humidity ${current.relative_humidity_2m ?? "--"}% / Wind ${current.wind_speed_10m ?? "--"} kmh`;
     weatherState.note = `${location.label}, approximate: found from your connection by ipapi.co. Gestalt keeps nothing.`;
     weatherState.trace = Array.isArray(data.hourly?.temperature_2m) ? data.hourly.temperature_2m : [];
+    // The living desk reads the same sky.
+    window.GestaltAmbience?.feed({ code: Number(current.weather_code), tempC: current.temperature_2m, wind: current.wind_speed_10m, sunrise: data.daily?.sunrise?.[0], sunset: data.daily?.sunset?.[0] });
+    syncAmbience();
   } catch {
     weatherState.temp = "--";
     weatherState.condition = "Signal interrupted";
@@ -4955,7 +4973,9 @@ document.addEventListener("click", (event) => {
     target.textContent = state.panelMaximized ? "restore" : "maximize";
   }
 
-  if (state.panelOpen && !recordId && !sectionId && !contentKey && !windowAction && !clickTarget.closest(".record-window")) {
+  // A tap outside an open record tucks it away, unless the tap is what opened it: the handheld's Relic
+  // rooms (Setup's rack, Projects' plates, Games' cards) open records through their own buttons.
+  if (state.panelOpen && !recordId && !sectionId && !contentKey && !windowAction && !clickTarget.closest(".record-window, [data-relic-open]")) {
     minimizeRecord();
   }
 });
@@ -5172,6 +5192,8 @@ window.addEventListener("popstate", syncRecordLocation);
 render();
 let weatherStarted = !pocket?.isHandheld();
 if (weatherStarted) void requestWeather();
+else if (state.livingMode !== "off") window.setTimeout(() => { if (!weatherStarted) { weatherStarted = true; void requestWeather(); } }, 3500);
+window.GestaltAmbience?.startDroplets(document);
 window.matchMedia("(max-width: 760px)").addEventListener("change", (event) => {
   const dispatches = root.querySelector(".pocket-dispatches");
   if (dispatches && event.matches) dispatches.innerHTML = pocketDispatchesMarkup();
@@ -5216,4 +5238,6 @@ window.matchMedia("(max-width: 760px)").addEventListener("change", (event) => {
   }
   if (!event.matches && !weatherStarted) { weatherStarted = true; void requestWeather(); }
 });
-window.setInterval(syncTime, 30_000);
+// The clock ticks on the minute (see chrome-clock.js everyMinute).
+if (window.GestaltChromeClock?.everyMinute) window.GestaltChromeClock.everyMinute(syncTime, window);
+else window.setInterval(syncTime, 30_000);
