@@ -567,7 +567,6 @@ function recentActivity(limit) {
       if (!items.some((item) => item.date >= recordItem.date)) items.push(recordItem);
       return items;
     })
-    .filter((item) => window.GestaltBroadcasts?.onAir?.(item) ?? true)
     .sort((a, b) => b.date.localeCompare(a.date)
       || (b.record.writtenAt || "").localeCompare(a.record.writtenAt || "")
       || (b.record.writtenOrder || 0) - (a.record.writtenOrder || 0)

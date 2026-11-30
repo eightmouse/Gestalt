@@ -249,8 +249,10 @@
   // are full: a record with one or two entries keeps a row each, as before; three or more fold into
   // one row at the newest entry, carrying how many more there are and their titles. Folding frees
   // rows, so reading carries on to the records after it. An item only extends an already folded
-  // record once the rows are full, never pulls in a new one.
-  function condenseActivity(items = [], limit = 6, keyOf = (item) => item?.record?.id) {
+  // record once the rows are full, never pulls in a new one. Broadcasts filed on the same day count as
+  // one bucket too (a batch of watched films and series lands together), so a backfill is one row.
+  const activityKey = (item) => item?.record?.section === "broadcasts" && item?.date ? `broadcasts:${item.date}` : item?.record?.id;
+  function condenseActivity(items = [], limit = 6, keyOf = activityKey) {
     const buckets = new Map();
     let rows = 0;
     (Array.isArray(items) ? items : []).some((item, index) => {
@@ -267,7 +269,9 @@
     const out = [];
     for (const { entries } of buckets.values()) {
       if (entries.length < 3) { out.push(...entries); continue; }
-      const titles = entries.slice(1).map(({ item }) => String(item.noteTitle || item.detail || item.title || "").trim()).filter(Boolean);
+      // One record's notes are named by their note; a batch of different records by their titles.
+      const mixed = new Set(entries.map(({ item }) => item?.record?.id)).size > 1;
+      const titles = entries.slice(1).map(({ item }) => String((mixed ? item.title : item.noteTitle || item.detail || item.title) || "").trim()).filter(Boolean);
       out.push({ item: { ...entries[0].item, more: entries.length - 1, moreTitles: titles }, index: entries[0].index });
     }
     return out.sort((a, b) => a.index - b.index).slice(0, limit).map(({ item }) => item);

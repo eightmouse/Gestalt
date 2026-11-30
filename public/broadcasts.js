@@ -354,10 +354,5 @@
     ];
   }
 
-  // Go-live: the section launched with a backfill of everything already watched (dated up to
-  // 01 / 12 / 2026). Recent Activity only picks Broadcasts up from the launch on, so the backfill doesn't
-  // flood it; the section itself still shows every station.
-  const liveFrom = "2026-12-02";
-  function onAir(item) { return item?.record?.section !== "broadcasts" || String(item?.date || "") >= liveFrom; }
-  return Object.freeze({ liveFrom, onAir, summarySnippet, averageColour, bands, gap, stateLabels, coverOf, kindOf, stateOf, seasonOf, recovered, episodesOf, ratingOf, yearOf, frequency, bandRecords, initialStation, readout, renderPage, bindReceiver, overviewSpecs });
+  return Object.freeze({ summarySnippet, averageColour, bands, gap, stateLabels, coverOf, kindOf, stateOf, seasonOf, recovered, episodesOf, ratingOf, yearOf, frequency, bandRecords, initialStation, readout, renderPage, bindReceiver, overviewSpecs });
 });

@@ -104,16 +104,18 @@ assert.match(cardPage, /data-card-frequency="88\.0 FM" data-card-title="nc"/);
 assert.ok(read("public/broadcasts.js").includes('screen.toggleAttribute("data-card", !src)'));
 console.log("Broadcast test card passed.");
 
-// Go-live: the launch backfill stays out of Recent Activity; anything from the launch on shows.
+// A batch of Broadcasts filed on one day folds into one Recent Activity row (like a busy record),
+// named by their titles; the go-live filter is gone.
 {
-  const live = createRequire(import.meta.url)("../public/broadcasts.js");
-  assert.equal(live.liveFrom, "2026-12-02");
-  assert.equal(live.onAir({ date: "2026-12-01", record: { section: "broadcasts" } }), false, "Backfill is quiet");
-  assert.equal(live.onAir({ date: "2026-12-02", record: { section: "broadcasts" } }), true, "From launch day on, it shows");
-  assert.equal(live.onAir({ date: "2020-01-01", record: { section: "games" } }), true, "Other sections are untouched");
-  assert.equal(live.onAir({ record: { section: "broadcasts" } }), false);
+  const pocketIndex = createRequire(import.meta.url)("../public/pocket-index.js");
+  const watched = (id, date) => ({ id: id + ":record", date, title: id.toUpperCase(), detail: "Serial", record: { id, section: "broadcasts" } });
+  const feed = [watched("a", "2026-12-01"), watched("b", "2026-12-01"), watched("c", "2026-12-01"), watched("d", "2026-12-01"),
+    { id: "log:record", date: "2026-11-30", title: "Log", record: { id: "log", section: "logs" } }, watched("e", "2026-11-29")];
+  const rows = pocketIndex.condenseActivity(feed, 6);
+  assert.deepEqual(rows.map((row) => row.id), ["a:record", "log:record", "e:record"], "One day of Broadcasts is one row");
+  assert.equal(rows[0].more, 3);
+  assert.deepEqual(rows[0].moreTitles, ["B", "C", "D"], "The chip lists the stations, not their kind");
   const source = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-  assert.match(source("static-app.js"), /\.filter\(\(item\) => window\.GestaltBroadcasts\?\.onAir\?\.\(item\) \?\? true\)\n    \.sort\(/, "Static Recent Activity skips the backfill");
-  assert.match(source("components/archive/record-utils.ts"), /\.filter\(\(item\) => broadcasts\.onAir\(item\)\)/, "Studio Recent Activity skips the backfill");
-  console.log("Broadcasts go-live passed.");
+  assert.doesNotMatch(source("static-app.js") + source("components/archive/record-utils.ts") + source("public/broadcasts.js"), /onAir|liveFrom/, "No go-live filter left");
+  console.log("Broadcasts fold in Recent Activity passed.");
 }
