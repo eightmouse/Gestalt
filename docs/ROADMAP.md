@@ -1,5 +1,7 @@
 # Gestalt Roadmap
 
+30 November, v2.0.0: Gestalt 2.0. Recovered Broadcasts files movies and anime on a salvaged receiver; the handheld becomes the Relic, a field device with a dial; sections slide, the cursor is Gestalt's own, Waymarks show who passed through, and the palette opens on any keyboard.
+
 29 November, v1.94.0: The command palette becomes a Gestalt launcher with groups, a cursor, Recent and a Settings gear. The tour opens it, Settings keeps the tour, the focus line follows the keyboard only, and short windows stop clipping.
 
 29 November, v1.93.0: A first visit gets a short guided tour of the desk, terminal, palette and Settings, replayable from System Tips and the palette. It replaces the landing shortcut pop-up and the tray Settings button.

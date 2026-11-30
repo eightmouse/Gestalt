@@ -1,7 +1,7 @@
 {
   "title": "On the desk",
   "intro": "A few things in motion, a few ideas for later. Nothing here is a deadline ~",
-  "updated": "29 / 11 / 2026",
+  "updated": "30 / 11 / 2026",
   "groups": [
     {
       "id": "working",
@@ -13,36 +13,8 @@
       "title": "On the desk",
       "items": [
         {
-          "title": "Dashboard: digital chrome and system tips",
-          "detail": "Explore a hologram-style time and date readout, with distinct cipher and glitch resolves for the Dashboard and footer. Replace the public System Tips button with a bell at the same location as the local publish bell; the public bell keeps tips available even if the welcome prompt is missed. Local publishing stays unchanged."
-        },
-        {
           "title": "Archive Relay",
           "detail": "Discuss after Setup editing. A writing and research companion above Connections: chat, keep a note alongside it, minimize and return. Account support, privacy and public access need checking first; everyone would use their own connection. Simple two-window tiling could follow later. Not in development yet."
-        },
-        {
-          "title": "New section: Movies and Anime",
-          "detail": "A section between Games and Logs for movies and anime, kept apart (one above the other or similar). Layout to be discussed when we get there."
-        },
-        {
-          "title": "Visitors leave a sign",
-          "detail": "Show visits the Gestalt way, not as a counter going up: someone stumbled in and their visit left a mark. Needs a privacy-friendly way to count on a static site, with no tracking of who visited. Design and service to be discussed."
-        },
-        {
-          "title": "Retire the old Studio and tidy up",
-          "detail": "Disconnect the original prototype Studio, clear out what it leaves behind and tidy the project, checking that nothing else depends on it and every check still passes."
-        },
-        {
-          "title": "Handheld: catch up with desktop",
-          "detail": "The desktop has changed a lot; the handheld version needs its own upgrade so it doesn't look older. Design to be discussed when it comes up."
-        },
-        {
-          "title": "A Gestalt cursor",
-          "detail": "A custom pointer that belongs to the OS, with states for links, text and busy moments. It must stay crisp, never lag behind the real pointer, and step aside for touch and accessibility settings. Design to be discussed."
-        },
-        {
-          "title": "Moving between sections",
-          "detail": "Some sort of transition when switching from one section to another, so the desk changes like an OS switching workspaces instead of a page swap. Calm, quick and skipped under Reduced Motion. Design to be discussed."
         }
       ]
     },
@@ -50,6 +22,12 @@
       "id": "done",
       "title": "Filed",
       "items": [
+        {
+          "title": "Gestalt 2.0",
+          "detail": "Recovered Broadcasts files movies and anime on a salvaged receiver. The handheld becomes the Relic, a field device with a dial, live instruments and a pull-down console. Sections slide like workspaces, the cursor is Gestalt's own, the Dashboard clock is projected, Waymarks show who passed through, and the old Studio is retired.",
+          "version": "v2.0.0",
+          "releasedOn": "2026-11-30"
+        },
         {
           "title": "A Gestalt launcher",
           "detail": "The command palette is a narrow launcher over a dimmed desk: grouped results, an arrow-key cursor, Recent entries, > and # prefixes and a Settings gear, with a short open and close. The tour opens it, Settings keeps the tour, the focus line follows the keyboard only, and short windows keep whole rows and cards.",
