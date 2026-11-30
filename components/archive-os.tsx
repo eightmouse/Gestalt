@@ -154,6 +154,8 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const recordAccessPlayedRef = useRef(false);
   const [entryAccessMode, setEntryAccessMode] = useState<EntryAccessMode>("first");
   const [seasonalMode, setSeasonalMode] = useState<SeasonalMode>("auto");
+  // The season (December's lamps, frost, snow and countdown) follows the clock, the section and the setting.
+  useEffect(() => { seasonal.mount(document, now ?? new Date(), seasonalMode); }, [now, seasonalMode, activeSection, selectedId]);
   const [sectionTransition, setSectionTransition] = useState<SectionTransition>("slide");
   const [cursorMode, setCursorMode] = useState<"gestalt" | "system">("gestalt");
   const [desktopNavigationMode, setDesktopNavigationMode] = useState<DesktopNavigationMode>("terminal");
@@ -782,7 +784,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const activeSectionConfig = sections.find((section) => section.id === activeSection) ?? sections[0];
   const routeTitle = activeSection === "system" ? "DASHBOARD" : activeSectionConfig.code;
   // One name per section: the instrument name. The sidebar keeps the short descriptions.
-  const headline = activeSection === "system" ? getGreeting(now) : sectionRegistryLabels[activeSection] ?? activeSectionConfig.label;
+  const headline = activeSection === "system" ? getGreeting(now, seasonalMode) : sectionRegistryLabels[activeSection] ?? activeSectionConfig.label;
   const sectionIndex = activeSectionConfig.code.slice(0, 2);
   const saying = dailyLatinSaying(now);
   const subtext = activeSection === "system" ? (
@@ -1146,10 +1148,12 @@ function LocalMemoryPrompt({ onAllow, onContinue }: { onAllow: () => void; onCon
   );
 }
 
-function getGreeting(date: Date | null): string {
+function getGreeting(date: Date | null, seasonalMode: SeasonalMode = "auto"): string {
   if (!date) {
     return "Opening archive.";
   }
+  const season = seasonal.greeting(date, seasonalMode);
+  if (season) return season;
 
   const hour = date.getHours();
 

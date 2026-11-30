@@ -11811,3 +11811,117 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
 .receiver-card strong { max-inline-size: 26ch; font-weight: 400; font-size: clamp(16px, 2.2vw, 26px); letter-spacing: .08em; line-height: 1.25; text-transform: uppercase; text-shadow: 0 0 8px rgb(217 213 193 / .35); }
 .receiver-screen[data-card]:not(.is-tuning) .receiver-card { display: grid; }
 .receiver-screen[data-card]:not(.is-tuning) .receiver-nosignal { display: none; }
+
+/* ---------- December (2.0): the salvaged desk notices the season (see public/seasonal.js) ----------
+   A strand of indicator lamps on the header rule, frost on the Dashboard plates, light snow behind the
+   desk at Night, and a countdown to the winter signal. On the 24th and 25th every lamp holds steady. */
+.season-lamps {
+  position: fixed;
+  z-index: 3;
+  inset-inline-start: var(--strand-left, 0);
+  inset-block-start: var(--strand-top, 0);
+  inline-size: var(--strand-width, 0);
+  block-size: 16px;
+  margin-block-start: -2px;
+  padding-inline: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+.season-lamps[hidden] { display: none; }
+/* The wire: shallow sags between the bulbs. */
+.season-lamps::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 9px;
+  opacity: .5;
+  background: radial-gradient(ellipse 18px 7px at 50% 0, transparent 82%, rgba(var(--tone-ink, 217, 213, 193), .55) 86% 93%, transparent 97%) 0 0 / 34px 9px repeat-x;
+}
+.season-lamps i {
+  --c: 255 196 122;
+  position: relative;
+  inline-size: 5px;
+  block-size: 7px;
+  margin-block-start: 4px;
+  border-radius: 45% 45% 50% 50%;
+  background: rgb(var(--c));
+  box-shadow: 0 0 5px rgb(var(--c) / .85), 0 0 13px rgb(var(--c) / .32);
+  opacity: .9;
+}
+.season-lamps i:nth-child(even) { margin-block-start: 6px; }
+.season-lamps i[data-gap] { visibility: hidden; }
+.season-lamps i[style*="--hue: 1"] { --c: 150 228 184; }
+.season-lamps i[style*="--hue: 2"] { --c: 154 200 255; }
+/* A cap on each bulb, like a socket. */
+.season-lamps i::before { content: ""; position: absolute; inset-block-start: -2px; inset-inline-start: 1px; inline-size: 3px; block-size: 2px; background: rgba(var(--tone-ink, 217, 213, 193), .55); }
+:root[data-appearance="day"] .season-lamps i { --c: 196 120 52; box-shadow: none; opacity: .8; }
+:root[data-appearance="day"] .season-lamps i[style*="--hue: 1"] { --c: 52 120 86; }
+:root[data-appearance="day"] .season-lamps i[style*="--hue: 2"] { --c: 52 96 160; }
+/* Out of the way while the desk boots. */
+.archive-shell:is(:has(.boot-screen), [data-pocket-booting]) > .season-lamps { opacity: 0; }
+
+/* Frost growing in from the plate edges. */
+:root[data-season="december"] .dashboard-panel {
+  box-shadow: 0 5px 8px -4px var(--dashboard-plate-contact), inset 0 -1px 0 var(--dashboard-plate-contact),
+    inset 20px 20px 26px -22px rgb(214 232 242 / .26), inset -20px -20px 26px -22px rgb(214 232 242 / .16);
+}
+:root[data-season="december"][data-appearance="day"] .dashboard-panel {
+  box-shadow: 0 5px 8px -4px var(--dashboard-plate-contact), inset 0 -1px 0 var(--dashboard-plate-contact),
+    inset 18px 18px 24px -22px rgb(150 190 214 / .32), inset -18px -18px 24px -22px rgb(150 190 214 / .22);
+}
+
+/* Light snow behind the desk, Night only: two sparse layers of irregular flakes on repeating tiles,
+   moved by transform alone so it costs the compositor, not the page. */
+.season-snow { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.season-snow i { position: absolute; inset: -360px 0 0; opacity: 1; will-change: transform; }
+.season-snow i:first-child {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgb(240 246 244 / 1.00) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 47% 6%, rgb(240 246 244 / 0.80) 0 .9px, transparent 1.4px),
+    radial-gradient(circle at 78% 33%, rgb(240 246 244 / 0.95) 0 1.1px, transparent 1.7px),
+    radial-gradient(circle at 31% 61%, rgb(240 246 244 / 0.75) 0 .8px, transparent 1.3px),
+    radial-gradient(circle at 63% 72%, rgb(240 246 244 / 1.00) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 90% 88%, rgb(240 246 244 / 0.80) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 5% 84%, rgb(240 246 244 / 0.85) 0 1px, transparent 1.6px);
+  background-size: 360px 360px;
+}
+.season-snow i + i {
+  inset-block-start: -240px;
+  opacity: .7;
+  background-image:
+    radial-gradient(circle at 22% 12%, rgb(240 246 244 / 1.00) 0 .8px, transparent 1.3px),
+    radial-gradient(circle at 71% 41%, rgb(240 246 244 / 1.00) 0 .7px, transparent 1.2px),
+    radial-gradient(circle at 44% 77%, rgb(240 246 244 / 1.00) 0 .9px, transparent 1.4px),
+    radial-gradient(circle at 88% 64%, rgb(240 246 244 / 0.90) 0 .7px, transparent 1.2px);
+  background-size: 240px 240px;
+}
+:root[data-appearance="day"] .season-snow { display: none; }
+
+/* The countdown slot in the handheld console. */
+.relic-season { margin: 2px 0 0; color: var(--pocket-signal, currentColor); font: 600 9px / 1.4 var(--pocket-mono, monospace); letter-spacing: .24em; text-align: center; }
+.relic-season[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  .season-lamps { block-size: 14px; padding-inline: 12px; }
+  /* On the handheld the snow drifts over the dial home only, sparser, above the projection. */
+  .season-snow { z-index: 2; opacity: .6; }
+  body:not(:has(.relic-home)) > .season-snow { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .season-lamps i { animation: season-twinkle var(--beat, 3s) ease-in-out var(--lag, 0s) infinite; }
+  .season-lamps i[data-failing] { animation: season-failing 7.3s steps(1) infinite; }
+  :root[data-season-eve] .season-lamps i { animation: none; opacity: 1; }
+  .season-snow i:first-child { animation: season-fall 34s linear infinite; }
+  .season-snow i + i { animation: season-fall-far 26s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-snow { display: none; }
+}
+@keyframes season-twinkle { 0%, 100% { opacity: .92; } 50% { opacity: .28; } }
+@keyframes season-failing { 0%, 61%, 64%, 66%, 100% { opacity: .18; } 62%, 65% { opacity: .85; } }
+@keyframes season-fall { to { transform: translate3d(0, 360px, 0); } }
+@keyframes season-fall-far { to { transform: translate3d(240px, 240px, 0); } }

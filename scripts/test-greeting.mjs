@@ -22,7 +22,7 @@ const heading = {
 };
 let queries = 0;
 const document = { hidden: false, querySelector(selector) { queries++; assert.equal(selector, ".workspace-header h1"); return heading; } };
-const context = vm.createContext({ state, document, renderCipherLetters: (text) => text, exports: {} });
+const context = vm.createContext({ state, document, window: {}, seasonal: { greeting: () => null }, renderCipherLetters: (text) => text, exports: {} });
 const reactPolicy = ts.transpileModule(declaration(react, "getGreeting"), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 vm.runInContext(`${declaration(shell, "greeting")}\n${declaration(shell, "syncDashboardGreeting")}\n${reactPolicy}`, context);
 for (const [hour, minute, second, expected] of [

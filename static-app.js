@@ -189,6 +189,7 @@ function syncSeasonalMotion() {
 function syncSeasonalAccent() {
   const target = document.querySelector("[data-seasonal-accent]");
   const detail = window.GestaltSeasonal?.seasonFor(new Date(), state.seasonalMode);
+  window.GestaltSeasonal?.mount?.(document, new Date(), state.seasonalMode);
   if (target && target.dataset.season !== (detail?.id || "")) target.outerHTML = seasonalAccentMarkup();
 }
 
@@ -771,6 +772,8 @@ function formatDate() {
 }
 
 function greeting(date = new Date()) {
+  const seasonal = window.GestaltSeasonal?.greeting?.(date, state.seasonalMode);
+  if (seasonal) return seasonal;
   const hour = date.getHours();
 
   if (hour < 12) {

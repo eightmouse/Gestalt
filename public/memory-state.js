@@ -176,7 +176,8 @@
       schedule(() => {
         const next = (passage + random(1, idlePassages.length - 1)) % idlePassages.length;
         passage = next;
-        current = { lines: idlePassages[next], line: 0, offset: 0, row: null, code: null };
+        const season = random(0, 2) === 0 ? host.GestaltSeasonal?.passage?.(new Date(), host.GestaltSeasonal?.readMode?.()) : null;
+        current = { lines: season || idlePassages[next], line: 0, offset: 0, row: null, code: null };
         write();
       }, first ? random(1200, 2200) : random(6500, 13000));
     }

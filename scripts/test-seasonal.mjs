@@ -71,18 +71,16 @@ assert.ok(!target.markup.includes("<img"), "Off-season renders no image request"
 now = new Date(2026, 11, 1);
 context.syncSeasonalAccent();
 assert.match(target.markup, /data-season="december"/);
-assert.ok(!/ hidden/.test(target.markup), "December dressing becomes visible on the existing clock tick");
-assert.equal((target.markup.match(/<img\b/g) || []).length, 3);
-assert.match(target.markup, /winter-pendant\.svg/);
+assert.ok(!target.markup.includes("<img"), "December has no stickers: the desk itself is dressed (lamps, frost, snow, countdown)");
 const decemberWrites = writes;
 context.syncSeasonalAccent();
-assert.equal(writes, decemberWrites, "Unchanged winter dressing is not rebuilt");
+assert.equal(writes, decemberWrites, "Unchanged December dressing is not rebuilt");
 now = new Date(2027, 0, 1);
 context.syncSeasonalAccent();
 assert.match(target.markup, /data-season="january"/);
 assert.equal((target.markup.match(/<img\b/g) || []).length, 3);
 assert.match(target.markup, /january-star\.svg/);
-assert.ok(!target.markup.includes("winter-pendant"), "Changing seasons removes previous artwork");
+assert.ok(!target.markup.includes('data-season="december"'), "Changing seasons moves on");
 const mountedTarget = context.document.querySelector;
 context.document.querySelector = () => null;
 assert.doesNotThrow(() => context.syncSeasonalMotion());
@@ -122,9 +120,9 @@ for (const month of [0, 9, 11]) {
   }
   if (!detail.decorations.length) assert.match(react, /hidden=""/);
 }
-assert.equal(assets.size, 10, "Seasonal placements use local artwork with only one optional face-glow overlay");
+assert.equal(assets.size, 7, "Seasonal placements use local artwork with only one optional face-glow overlay");
 assert.ok([...assets].reduce((total, file) => total + statSync(new URL(`../${file}`, import.meta.url)).size, 0) < 10240, "All three seasons together stay below 10 KB");
-assert.deepEqual(seasonal.seasonFor(new Date(2026, 11, 23)).decorations.map((item) => item.placement), ["projects-frost", "game-fir", "memory-winter"]);
+assert.deepEqual(seasonal.seasonFor(new Date(2026, 11, 23)).decorations.map((item) => item.placement), [], "December dresses the desk itself, no stickers");
 assert.deepEqual(seasonal.seasonFor(new Date(2027, 0, 23)).decorations.map((item) => item.placement), ["projects-ribbon", "game-year-seal", "memory-star"]);
 assert.deepEqual(seasonal.seasonFor(new Date(2026, 9, 23)).decorations.map((item) => item.placement), ["projects-web", "game-pumpkin", "memory-hanging", "log-web"]);
 assert.ok(!renderToStaticMarkup(createElement(reactContext.exports.SeasonalAccent, { now, mode: "off" })).includes("<img"));
@@ -172,3 +170,26 @@ assert.ok(dashboardNode.getText(ast).includes("${seasonalAccentMarkup()}"));
 assert.ok(!renderNode.getText(ast).includes("${seasonalAccentMarkup()}"));
 assert.match(css, /max-width: 1200px\), \(max-height: 850px\) \{ \.seasonal-accent \{ display: none/);
 console.log("Seasonal checks passed: month boundaries, storage fallback, placement parity, in-place preferences, lightweight motion with visibility/reduced-motion guards, and packaging.");
+
+// December 2.0: the desk notices the season.
+{
+  const dec = (day) => new Date(2026, 11, day, 20);
+  assert.deepEqual([...seasonal.seasonFor(dec(1)).effects], ["lamps", "frost", "snow", "countdown"]);
+  assert.equal(seasonal.countdown(dec(5)).line, "20 days to the winter signal");
+  assert.equal(seasonal.countdown(dec(24)).line, "one night to the winter signal");
+  assert.equal(seasonal.countdown(dec(25)).line, "winter signal received");
+  assert.equal(seasonal.countdown(dec(28)).line, "the winter signal lingers");
+  assert.equal(seasonal.countdown(new Date(2026, 10, 30)), null, "Nothing before December");
+  assert.equal(seasonal.countdown(dec(5), "off"), null, "Seasonal details off means no countdown");
+  assert.equal(seasonal.greeting(dec(23)), null, "The usual greeting until the 24th");
+  assert.equal(seasonal.greeting(dec(24)), "Merry Christmas Eve.");
+  assert.equal(seasonal.greeting(dec(25)), "Merry Christmas.");
+  assert.ok(seasonal.isEve(dec(24)) && seasonal.isEve(dec(25)) && !seasonal.isEve(dec(26)));
+  assert.equal(seasonal.passage(dec(5))[0], "// 20 days to the winter signal");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /:root\[data-season-eve\] \.season-lamps i \{ animation: none; opacity: 1; \}/, "Lamps hold steady on the 24th and 25th");
+  assert.match(css, /:root\[data-appearance="day"\] \.season-snow \{ display: none; \}/, "Snow is Night only");
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n  \.season-snow \{ display: none; \}/, "No snow under Reduced Motion");
+  assert.match(readFileSync(new URL("../public/relic.js", import.meta.url), "utf8"), /data-season-countdown hidden/);
+  console.log("December desk passed.");
+}
