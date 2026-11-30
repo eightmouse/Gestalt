@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 import motion from "../public/record-motion.js";
+import desktopNavigation from "../public/desktop-navigation.js";
 
 const doc = { body: {}, activeElement: null, querySelectorAll: () => [fallback] };
 function control({ hidden = false, disabled = false, inert = false } = {}) {
@@ -118,6 +119,7 @@ const actions = [];
 const state = { bootDismissed: true, localMemory: "session", panelOpen: true, searchOpen: true, expandedImage: { src: "fixture" }, updateHistoryOpen: true, noteSearchQuery: "filter" };
 const keyboard = vm.runInNewContext(keydown.getText(ast), {
   state, HTMLInputElement: class {}, HTMLTextAreaElement: class {}, HTMLElement: class {},
+  window: { GestaltDesktopNavigation: desktopNavigation },
   document: { querySelector: () => null },
   syncSearchPanel: () => actions.push("palette"), syncImageLightbox: () => actions.push("image"),
   setUpdateHistory(value) { state.updateHistoryOpen = value; actions.push("history"); },

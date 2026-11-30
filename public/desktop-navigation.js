@@ -204,7 +204,7 @@
       if (noticesOpen && event.key === "Escape") {
         event.preventDefault(); event.stopPropagation(); closeNotices(); return;
       }
-      if (noticesOpen && !event.repeat && !event.isComposing && !event.ctrlKey && !event.altKey && !event.metaKey && ["t", "s", "~", "`"].includes(event.key?.toLowerCase()) && !event.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) closeNotices(false);
+      if (noticesOpen && !event.repeat && !event.isComposing && ((!event.ctrlKey && !event.altKey && !event.metaKey && ["t", "s"].includes(event.key?.toLowerCase())) || paletteKey(event)) && !event.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) closeNotices(false);
       if (!enabled() || blocked()) return;
       const editing = event.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]');
       if (!editing && !settings.palette && !event.repeat && !event.isComposing && !event.ctrlKey && !event.altKey && !event.metaKey && event.key?.toLowerCase() === "t") {
@@ -285,5 +285,17 @@
       }
     };
   }
-  return Object.freeze({ normalizeMode, readMode, saveMode, directoryRows, listingDate, loginLine, createController });
+  // The command palette key, on any keyboard layout: ~ or ` as typed, the physical key left of 1
+  // (Backquote: \ on Italian, ^ on German, ² on French), or Ctrl/Cmd+K everywhere.
+  function paletteKey(event) {
+    if (!event) return false;
+    const key = String(event.key || "");
+    // A typed ~ or ` counts even through AltGr (which Windows reports as Ctrl+Alt).
+    const altGraph = Boolean(event.ctrlKey && event.altKey) || Boolean(event.getModifierState?.("AltGraph"));
+    if ((key === "~" || key === "`") && !event.metaKey && (altGraph || (!event.ctrlKey && !event.altKey))) return true;
+    if (event.altKey) return false;
+    if (event.ctrlKey || event.metaKey) return key.toLowerCase() === "k" && !event.shiftKey;
+    return event.code === "Backquote";
+  }
+  return Object.freeze({ paletteKey, normalizeMode, readMode, saveMode, directoryRows, listingDate, loginLine, createController });
 });

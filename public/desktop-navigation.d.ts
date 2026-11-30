@@ -13,6 +13,7 @@ declare const navigation: {
   directoryRows(entries: Array<{ section: string; date: string; archived: boolean; title?: string }>): DirectoryRow[];
   listingDate(value: string): string;
   loginLine(lastSession: string | null | undefined, records: number): string;
+  paletteKey(event: { key?: string; code?: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; shiftKey?: boolean } | null | undefined): boolean;
   createController(host?: Window, motionApi?: typeof recordMotion, traceApi?: typeof memoryState): DesktopNavigationController;
 };
 export default navigation;

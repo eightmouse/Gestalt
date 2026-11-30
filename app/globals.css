@@ -3257,7 +3257,7 @@ html:has(body > :is(.web-search-dialog, .connections-dialog)[open]), body:has(> 
   gap: 14px;
 }
 
-.workspace:has(.archive-folder-page) {
+.workspace:has(.archive-folder-page:not([data-section-sweep])) {
   --workspace-pad-bottom: 32px;
   --footer-reserve: 48px;
 }
@@ -3267,7 +3267,7 @@ html:has(body > :is(.web-search-dialog, .connections-dialog)[open]), body:has(> 
   contain: none;
 }
 
-.workspace:has(.section-page--archive.has-folder-window) {
+.workspace:has(.section-page--archive.has-folder-window:not([data-section-sweep])) {
   z-index: 80;
 }
 
@@ -5153,7 +5153,7 @@ html:has(body > :is(.web-search-dialog, .connections-dialog)[open]), body:has(> 
     --workspace-pad-bottom: calc(54px * var(--desktop-size));
     --footer-reserve: calc(72px * var(--desktop-size));
   }
-  .archive-shell > .workspace:has(.archive-folder-page) {
+  .archive-shell > .workspace:has(.archive-folder-page:not([data-section-sweep])) {
     --workspace-pad-bottom: calc(32px * var(--desktop-size));
     --footer-reserve: calc(48px * var(--desktop-size));
   }
@@ -11506,7 +11506,7 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
 :root[data-appearance="day"] .holo-time { color: var(--text-strong); text-shadow: .5px 0 rgb(200 70 50 / .18), -.5px 0 rgb(40 120 190 / .18); -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 2px, rgb(0 0 0 / .86) 2px 3px); mask-image: repeating-linear-gradient(180deg, #000 0 2px, rgb(0 0 0 / .86) 2px 3px); }
 :root[data-appearance="day"] .holo-sweep::after { background: rgba(var(--tone-ink, 40, 48, 44), .55); }
 @media (prefers-reduced-motion: no-preference) {
-  .holo-sweep::after { animation: holo-sweep 60s linear var(--holo-second, 0s) infinite; }
+  .holo-sweep::after { animation: holo-sweep 60s linear infinite; }
   .holo-clock { animation: holo-flicker 260s steps(1) 40s infinite; }
 }
 @keyframes holo-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }

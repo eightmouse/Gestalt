@@ -103,3 +103,17 @@ assert.match(cardPage, /<span class="receiver-card" aria-hidden="true">[\s\S]*NO
 assert.match(cardPage, /data-card-frequency="88\.0 FM" data-card-title="nc"/);
 assert.ok(read("public/broadcasts.js").includes('screen.toggleAttribute("data-card", !src)'));
 console.log("Broadcast test card passed.");
+
+// Go-live: the launch backfill stays out of Recent Activity; anything from the launch on shows.
+{
+  const live = createRequire(import.meta.url)("../public/broadcasts.js");
+  assert.equal(live.liveFrom, "2026-12-02");
+  assert.equal(live.onAir({ date: "2026-12-01", record: { section: "broadcasts" } }), false, "Backfill is quiet");
+  assert.equal(live.onAir({ date: "2026-12-02", record: { section: "broadcasts" } }), true, "From launch day on, it shows");
+  assert.equal(live.onAir({ date: "2020-01-01", record: { section: "games" } }), true, "Other sections are untouched");
+  assert.equal(live.onAir({ record: { section: "broadcasts" } }), false);
+  const source = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  assert.match(source("static-app.js"), /\.filter\(\(item\) => window\.GestaltBroadcasts\?\.onAir\?\.\(item\) \?\? true\)\n    \.sort\(/, "Static Recent Activity skips the backfill");
+  assert.match(source("components/archive/record-utils.ts"), /\.filter\(\(item\) => broadcasts\.onAir\(item\)\)/, "Studio Recent Activity skips the backfill");
+  console.log("Broadcasts go-live passed.");
+}

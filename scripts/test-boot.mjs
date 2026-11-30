@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import cipherDecode from "../public/cipher-decode.js";
+import desktopNavigation from "../public/desktop-navigation.js";
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const staticSource = read("static-app.js");
@@ -267,6 +268,7 @@ for (const [source, react] of [[reactShortcut, true], [staticShortcut, false]]) 
     shellRef: { current: { querySelectorAll: () => [control] } },
     state: { bootDismissed: false, localMemory: "granted", searchOpen: false, searchQuery: "" },
     HTMLInputElement: class {}, HTMLTextAreaElement: class {}, HTMLElement: class { closest() { return null; } },
+    desktopNavigation, window: { GestaltDesktopNavigation: desktopNavigation },
     render() {}, syncSearchPanel() {},
     setSearchOpen(update) { context.state.searchOpen = typeof update === "function" ? update(context.state.searchOpen) : update; },
     setSearchQuery(value) { context.state.searchQuery = value; }

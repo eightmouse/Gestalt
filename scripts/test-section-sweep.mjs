@@ -47,3 +47,13 @@ for (const source of [staticApp, react]) assert.ok(source.includes("saveTransiti
 assert.match(css, /\.section-sweep-line \{[^}]*pointer-events: none;/);
 assert.match(css, /:root\[data-appearance="day"\] \.section-sweep-line \{/);
 console.log("Section transitions passed: Slide default, Sweep and Off in Settings > Motion, direction by sidebar order, shared helper, no-op without motion or room, inert copy, both readers, Night and Day line.");
+
+// The outgoing copy never steers the layout: per-section rules ignore it, so the new section doesn't
+// settle a few pixels once the slide ends (Archive to Setup used to tick up 2px).
+{
+  const globals = read("app/globals.css"), nav = read("app/desktop-navigation.css");
+  for (const source of [globals, nav]) assert.doesNotMatch(source, /:has\((?:> \.workspace > )?\.(?:archive-folder-page|section-page--logs|section-page--archive\.has-folder-window)\)/, "Section layout rules skip the outgoing copy");
+  assert.match(globals, /\.workspace:has\(\.archive-folder-page:not\(\[data-section-sweep\]\)\) \{/);
+  assert.match(nav, /:has\(> \.workspace > \.section-page--logs:not\(\[data-section-sweep\]\)\)/);
+  console.log("Outgoing copy ignored by layout rules passed.");
+}

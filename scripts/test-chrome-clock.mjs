@@ -35,3 +35,23 @@ const pagesScripts = [...new Set([...prepare.matchAll(/"(public\/[\w-]+\.js)"/g)
 for (const file of pagesScripts) assert.ok(publish.includes(`"${file}"`), `${file} is guarded by the publish check`);
 assert.ok(read("index.html").includes('src="public/chrome-clock.js'));
 console.log("Chrome clock passed: time, date line, sweep offset, seeded out-of-order recall, safe fill, boot/prompt pause, Reduced Motion, both readers, packaging lists in step.");
+
+// The seconds sweep is set from the clock, not by rewriting its delay (which made it jump).
+{
+  const sweepClock = require("../public/chrome-clock.js");
+  const make = (currentTime) => { const animation = { animationName: "holo-sweep", currentTime }; return { animation, node: { querySelector: () => ({ getAnimations: () => [animation] }) } }; };
+  const at = new Date(2026, 10, 30, 17, 31, 42, 500);
+  const drifted = make(36500);
+  assert.equal(sweepClock.syncSweep(drifted.node, at), true);
+  assert.equal(drifted.animation.currentTime, 42500, "A drifted sweep snaps to the clock");
+  const inStep = make(42600);
+  assert.equal(sweepClock.syncSweep(inStep.node, at), false, "In step: left alone, so it never stutters");
+  assert.equal(inStep.animation.currentTime, 42600);
+  const wrapped = make(59950);
+  assert.equal(sweepClock.syncSweep(wrapped.node, new Date(2026, 10, 30, 17, 32, 0, 100)), false, "Across the minute boundary counts as in step");
+  assert.equal(sweepClock.syncSweep(null, at), false);
+  assert.doesNotMatch(read("app/globals.css"), /holo-sweep 60s linear var\(--holo-second/, "No delay rewrites");
+  assert.doesNotMatch(read("static-app.js"), /--holo-second/);
+  assert.doesNotMatch(read("components/archive-os.tsx"), /--holo-second/);
+  console.log("Seconds sweep stays on the clock passed.");
+}

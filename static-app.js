@@ -567,6 +567,7 @@ function recentActivity(limit) {
       if (!items.some((item) => item.date >= recordItem.date)) items.push(recordItem);
       return items;
     })
+    .filter((item) => window.GestaltBroadcasts?.onAir?.(item) ?? true)
     .sort((a, b) => b.date.localeCompare(a.date)
       || (b.record.writtenAt || "").localeCompare(a.record.writtenAt || "")
       || (b.record.writtenOrder || 0) - (a.record.writtenOrder || 0)
@@ -744,7 +745,7 @@ function formatClock() {
 function holoClock(date = new Date()) {
   const clock = window.GestaltChromeClock;
   if (!clock) return `<span data-time-clock>${formatClock()}</span>`;
-  return `<div class="holo-clock" style="--holo-second: ${clock.secondsDelay(date)}">
+  return `<div class="holo-clock">
             <span class="holo-time" data-holo-time>${clock.timeText(date)}</span>
             <span class="holo-date" data-holo-date>${clock.dateLine(date)}</span>
             <span class="holo-sweep" aria-hidden="true"></span>
@@ -4108,7 +4109,7 @@ function desktopDirectory() {
       <p class="desktop-terminal-prompt desktop-terminal-next" aria-hidden="true"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-cursor"></span></p>
     </div>
     <footer class="desktop-terminal-status" aria-hidden="true"><span>NORMAL · <b data-terminal-focus>${current?.name || ""}</b></span><span>↑↓ move · ↵ open · esc close</span><time data-terminal-clock></time></footer>
-  </section><section class="system-notices-panel" id="system-notices" role="region" aria-label="System Tips" aria-hidden="true" tabindex="-1" inert><header><span>// SYSTEM TIPS</span><div class="window-actions"><button type="button" data-window-action="close" data-system-notices-close aria-label="Close System Tips">close</button></div></header><dl><div class="terminal-shortcut-line"><dt><kbd>T</kbd></dt><dd>Open terminal</dd></div><div><dt><kbd>~</kbd></dt><dd><button type="button" class="system-notices-link" data-palette-open>Command palette</button></dd></div><div><dt><kbd>S</kbd></dt><dd>Web search</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close the active window</dd></div></dl></section>`;
+  </section><section class="system-notices-panel" id="system-notices" role="region" aria-label="System Tips" aria-hidden="true" tabindex="-1" inert><header><span>// SYSTEM TIPS</span><div class="window-actions"><button type="button" data-window-action="close" data-system-notices-close aria-label="Close System Tips">close</button></div></header><dl><div class="terminal-shortcut-line"><dt><kbd>T</kbd></dt><dd>Open terminal</dd></div><div><dt><kbd>~</kbd> <kbd>Ctrl K</kbd></dt><dd><button type="button" class="system-notices-link" data-palette-open>Command palette</button></dd></div><div><dt><kbd>S</kbd></dt><dd>Web search</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close the active window</dd></div></dl></section>`;
 }
 
 // One name per section: the instrument name. The sidebar keeps the short descriptions.
@@ -4377,7 +4378,7 @@ function syncTime() {
   if (holoTime && window.GestaltChromeClock) {
     holoTime.textContent = window.GestaltChromeClock.timeText(now);
     if (holoDate) holoDate.textContent = window.GestaltChromeClock.dateLine(now);
-    holoTime.closest(".holo-clock")?.style.setProperty("--holo-second", window.GestaltChromeClock.secondsDelay(now));
+    window.GestaltChromeClock.syncSweep(holoTime.closest(".holo-clock"), now);
   }
   const clockTarget = document.querySelector("[data-time-clock]");
   const dateTarget = document.querySelector("[data-time-date]");
@@ -5041,11 +5042,8 @@ document.addEventListener("keydown", (event) => {
   }
 
   if (
-    (event.key === "~" || event.key === "`") &&
-    (!isInputTarget || isPaletteInput) &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.altKey
+    window.GestaltDesktopNavigation?.paletteKey(event) &&
+    (!isInputTarget || isPaletteInput)
   ) {
     event.preventDefault();
     const hadNavigation = state.navOpen;

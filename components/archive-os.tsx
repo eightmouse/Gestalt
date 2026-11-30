@@ -146,6 +146,9 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const webSearchAvailable = !panelOpen && !timelineOpen && !roadmapOpen && !osBehaviourOpen && !webSearchOpen && !connectionsOpen && !inlineRecordId;
   webSearchState.current = { ready: bootComplete && (localMemory === "granted" || localMemory === "session"), busy: !webSearchAvailable || searchOpen || navOpen };
   const searchRef = useRef<HTMLDivElement | null>(null);
+  const holoClockRef = useRef<HTMLDivElement | null>(null);
+  // The seconds sweep follows the clock (set from the time, only when it drifts).
+  useEffect(() => { if (now) chromeClock.syncSweep(holoClockRef.current, now); }, [now]);
   const recordAccessTimerRef = useRef<number | null>(null);
   const recordMotionRef = useRef<ReturnType<typeof recordMotion.createController> | null>(null);
   const recordAccessPlayedRef = useRef(false);
@@ -391,11 +394,11 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       const isInputTarget = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && (target.isContentEditable || Boolean(target.closest('select, [role="textbox"]'))));
       const isPaletteInput = target instanceof HTMLInputElement && target.id === "archive-search";
 
-      if (!bootComplete || localMemory === "prompt" || localMemory === "checking" || (inlineRecordId && panelOpen) || event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || (isInputTarget && !isPaletteInput)) {
+      if (!bootComplete || localMemory === "prompt" || localMemory === "checking" || (inlineRecordId && panelOpen) || event.repeat || event.isComposing || (isInputTarget && !isPaletteInput)) {
         return;
       }
 
-      if (event.key === "~" || event.key === "`" || (event.key === "Escape" && searchOpen)) {
+      if (desktopNavigation.paletteKey(event) || (event.key === "Escape" && searchOpen && !event.metaKey && !event.ctrlKey && !event.altKey)) {
         event.preventDefault();
         event.stopPropagation();
         setSearchOpen(!searchOpen);
@@ -950,7 +953,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
           <MastheadCounter value={sectionIndex} />
           <div className="masthead-actions" data-masthead-actions="" />
           <div className="time-block" aria-label="Local time">
-            <div className="holo-clock" style={{ "--holo-second": now ? chromeClock.secondsDelay(now) : "0s" } as CSSProperties}>
+            <div className="holo-clock" ref={holoClockRef}>
               <span className="holo-time">{now ? chromeClock.timeText(now) : "--:--"}</span>
               <span className="holo-date">{now ? chromeClock.dateLine(now) : "--- · -- --- ----"}</span>
               <span className="holo-sweep" aria-hidden="true" />

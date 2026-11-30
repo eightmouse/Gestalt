@@ -413,3 +413,25 @@ assert.ok(read("static-app.js").includes("syncDesktopNavigation();"));
 assert.ok(read("static-app.js").includes('!clickTarget.closest("[data-directory-section]")'), "The palette outside-click guard must not swallow directory navigation");
 assert.ok(read("components/archive-os.tsx").includes("useDesktopNavigation(shellRef"));
 console.log("Desktop navigation passed: T shortcut, input guards, System Tips, window controls, Legacy default, real dates, static reattach, mobile fallback and packaging.");
+
+// The palette opens on any keyboard layout.
+{
+  const { paletteKey } = navigation;
+  assert.equal(paletteKey({ key: "~" }), true, "US tilde");
+  assert.equal(paletteKey({ key: "`", code: "Backquote" }), true, "US backtick");
+  assert.equal(paletteKey({ key: "\\", code: "Backquote" }), true, "Italian: the key left of 1");
+  assert.equal(paletteKey({ key: "Dead", code: "Backquote" }), true, "German: ^ is a dead key");
+  assert.equal(paletteKey({ key: "²", code: "Backquote" }), true, "French: ²");
+  assert.equal(paletteKey({ key: "~", ctrlKey: true, altKey: true }), true, "Tilde through AltGr");
+  assert.equal(paletteKey({ key: "k", ctrlKey: true }), true, "Ctrl+K");
+  assert.equal(paletteKey({ key: "K", metaKey: true }), true, "Cmd+K");
+  assert.equal(paletteKey({ key: "K", ctrlKey: true, shiftKey: true }), false);
+  assert.equal(paletteKey({ key: "k" }), false, "A plain k is just a letter");
+  assert.equal(paletteKey({ key: "~", ctrlKey: true }), false, "Ctrl+~ stays with the browser");
+  assert.equal(paletteKey({ key: "~", altKey: true }), false, "Alt+~ stays with the browser");
+  assert.equal(paletteKey({ key: "1", code: "Digit1" }), false);
+  assert.equal(paletteKey({ key: "\\", code: "Backquote", altKey: true }), false);
+  assert.match(readFileSync(new URL("../static-app.js", import.meta.url), "utf8"), /window\.GestaltDesktopNavigation\?\.paletteKey\(event\) &&/);
+  assert.match(readFileSync(new URL("../components/archive-os.tsx", import.meta.url), "utf8"), /if \(desktopNavigation\.paletteKey\(event\) \|\|/);
+  console.log("Palette key on any layout passed.");
+}

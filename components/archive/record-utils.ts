@@ -1,6 +1,7 @@
 import type { RecordEntry } from "@/lib/types";
 import { logArchiveDate } from "@/lib/log-archive";
 import noteInline from "@/public/note-inline.js";
+import broadcasts from "@/public/broadcasts.js";
 
 export type ArchiveMetrics = {
   activeGame?: Pick<RecordEntry, "title">;
@@ -199,6 +200,7 @@ export function recentActivity(records: RecordEntry[], limit: number): ActivityE
       if (!items.some((item) => item.date >= recordItem.date)) items.push(recordItem);
       return items;
     })
+    .filter((item) => broadcasts.onAir(item))
     .sort((a, b) => b.date.localeCompare(a.date)
       || (b.record.writtenAt || "").localeCompare(a.record.writtenAt || "")
       || (b.record.writtenOrder || 0) - (a.record.writtenOrder || 0)

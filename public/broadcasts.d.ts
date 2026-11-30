@@ -3,6 +3,8 @@ type Band = "features" | "serials";
 declare const broadcasts: {
   readonly bands: readonly { id: Band; title: string; unit: string; base: number; step: number; digits: number }[];
   readonly gap: number;
+  readonly liveFrom: string;
+  onAir(item: { date?: string; record?: { section?: string } } | null | undefined): boolean;
   averageColour(pixels: ArrayLike<number>): string | null;
   summarySnippet(record: Partial<RecordEntry>): { label: string; text: string } | null;
   coverOf(record: Partial<RecordEntry>): string;

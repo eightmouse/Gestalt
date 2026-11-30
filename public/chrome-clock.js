@@ -31,5 +31,21 @@
     return chars.map((char, index) => ({ char, delay: delays.has(index) ? delays.get(index) : null }));
   }
 
-  return Object.freeze({ timeText, dateLine, secondsDelay, recallLetters });
+  // Keep the seconds sweep on the clock. The sweep is one running 60s animation; rewriting its delay on
+  // every tick shifted it each time (the bar jumped), so instead its position is set from the clock, and
+  // only when it has drifted (a hidden tab, a slow frame), so it never stutters while it is in step.
+  function syncSweep(clockNode, date = new Date()) {
+    const sweep = clockNode?.querySelector?.(".holo-sweep");
+    if (!sweep?.getAnimations) return false;
+    const target = date.getSeconds() * 1000 + date.getMilliseconds();
+    let synced = false;
+    for (const animation of sweep.getAnimations({ subtree: true })) {
+      if (animation.animationName !== "holo-sweep") continue;
+      const at = Number(animation.currentTime) % 60000;
+      const drift = Math.min(Math.abs(at - target), 60000 - Math.abs(at - target));
+      if (!Number.isFinite(at) || drift > 250) { animation.currentTime = target; synced = true; }
+    }
+    return synced;
+  }
+  return Object.freeze({ timeText, dateLine, secondsDelay, syncSweep, recallLetters });
 });

@@ -17,8 +17,8 @@
     --window-tray-popup-gap: calc(18px * var(--desktop-size, 1));
     --window-tray-clearance: calc(var(--window-tray-bottom) + var(--window-tray-control) + 8px * var(--desktop-size, 1));
   }
-  .archive-shell:not([data-nav-wide]):has(> .workspace > .section-page--logs) { --window-rail-max-inline: var(--section-split-max-inline); }
-  .archive-shell:not([data-nav-wide]):has(> .workspace > .archive-folder-page) { --window-rail-max-inline: var(--archive-content-max-inline); }
+  .archive-shell:not([data-nav-wide]):has(> .workspace > .section-page--logs:not([data-section-sweep])) { --window-rail-max-inline: var(--section-split-max-inline); }
+  .archive-shell:not([data-nav-wide]):has(> .workspace > .archive-folder-page:not([data-section-sweep])) { --window-rail-max-inline: var(--archive-content-max-inline); }
   .archive-shell > .workspace {
     --workspace-pad-inline: var(--window-rail-pad);
     padding-block-end: max(calc(var(--workspace-pad-bottom) + var(--footer-reserve)), var(--window-tray-clearance));

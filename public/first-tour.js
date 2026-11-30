@@ -12,7 +12,7 @@
     { id: "welcome", title: "Welcome to Gestalt", body: "A personal archive run like an old machine: projects, games and field notes, filed as they happen." },
     { id: "desk", target: ".workspace .dashboard-grid", title: "The desk", body: "Each plate is a live readout. Open one to step into its section." },
     { id: "terminal", target: ".desktop-nav-terminal", fallback: ".sidebar", title: "Terminal", key: "T", body: "Every section lives here. Press T anywhere to open it; arrow keys move, Enter opens.", fallbackBody: "Every section lives in this list on the left." },
-    { id: "palette", target: ".workspace-header > .command-panel:not([data-closing])", title: "Palette and search", key: "~", body: "Press ~ from anywhere to jump to any entry, note or command. Press S to search the web." },
+    { id: "palette", target: ".workspace-header > .command-panel:not([data-closing])", title: "Palette and search", key: "~", body: "Press ~ (or Ctrl K) from anywhere to jump to any entry, note or command. Press S to search the web." },
     { id: "settings", title: "Customize your experience", body: "Look, motion and navigation can all be changed in Settings, the gear at the foot of the palette. The tour waits there too." }
   ]);
   const desktopQuery = "(min-width: 761px) and (hover: hover) and (pointer: fine)";

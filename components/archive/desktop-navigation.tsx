@@ -27,7 +27,7 @@ export function DesktopNavigationChrome({ records, filedLogs, activeSection, las
     <button className="desktop-nav-backdrop" data-desktop-nav-dismiss type="button" aria-label="Close archive navigation" tabIndex={-1} />
     <section className="system-notices-panel" id="system-notices" role="region" aria-label="System Tips" aria-hidden="true" tabIndex={-1} inert>
       <header><span>// SYSTEM TIPS</span><div className="window-actions"><button type="button" data-window-action="close" data-system-notices-close aria-label="Close System Tips">close</button></div></header>
-      <dl><div className="terminal-shortcut-line"><dt><kbd>T</kbd></dt><dd>Open terminal</dd></div><div><dt><kbd>~</kbd></dt><dd><button type="button" className="system-notices-link" data-palette-open>Command palette</button></dd></div><div><dt><kbd>S</kbd></dt><dd>Web search</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close the active window</dd></div></dl>
+      <dl><div className="terminal-shortcut-line"><dt><kbd>T</kbd></dt><dd>Open terminal</dd></div><div><dt><kbd>~</kbd> <kbd>Ctrl K</kbd></dt><dd><button type="button" className="system-notices-link" data-palette-open>Command palette</button></dd></div><div><dt><kbd>S</kbd></dt><dd>Web search</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close the active window</dd></div></dl>
     </section>
     <section className="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
       <header className="desktop-terminal-bar">

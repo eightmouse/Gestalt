@@ -65,7 +65,7 @@ assert.match(policy, /\.section-signal \{ transform: scale\(var\(--desktop-size\
 assert.match(policy, /\.section-page-header h2 \{ font-size: calc\(34px \* var\(--desktop-size\)\)/, "Setup/Archive manifests keep the 34px desktop heading ratio");
 assert.match(policy, /\.section-page-header \{ grid-template-columns: calc\(34px \* var\(--desktop-size\)\)/);
 assert.match(policy, /\.setup-tile strong \{ font-size: calc\(16px \* var\(--desktop-size\)\)/);
-assert.match(policy, /\.workspace:has\(\.archive-folder-page\) \{\s*--workspace-pad-bottom: calc\(32px \* var\(--desktop-size\)\);\s*--footer-reserve: calc\(48px \* var\(--desktop-size\)\)/, "Archive keeps its own baseline footer clearance at larger tiers");
+assert.match(policy, /\.workspace:has\(\.archive-folder-page:not\(\[data-section-sweep\]\)\) \{\s*--workspace-pad-bottom: calc\(32px \* var\(--desktop-size\)\);\s*--footer-reserve: calc\(48px \* var\(--desktop-size\)\)/, "Archive keeps its own baseline footer clearance at larger tiers");
 const frameStart = css.indexOf("/* Shared workspace frame");
 const sharedFrame = css.slice(frameStart, css.indexOf("@media (min-width: 761px) and (max-height: 850px)", frameStart));
 assert.match(sharedFrame, /@media \(min-width: 761px\)/, "The shared frame is desktop only; handheld keeps its own flow");
