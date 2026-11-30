@@ -104,7 +104,7 @@ assert.match(cardPage, /data-card-frequency="88\.0 FM" data-card-title="nc"/);
 assert.ok(read("public/broadcasts.js").includes('screen.toggleAttribute("data-card", !src)'));
 console.log("Broadcast test card passed.");
 
-// A batch of Broadcasts filed on one day folds into one Recent Activity row (like a busy record),
+// A run of Broadcasts folds into one Recent Activity row (like a busy record), across days,
 // named by their titles; the go-live filter is gone.
 {
   const pocketIndex = createRequire(import.meta.url)("../public/pocket-index.js");
@@ -112,9 +112,9 @@ console.log("Broadcast test card passed.");
   const feed = [watched("a", "2026-12-01"), watched("b", "2026-12-01"), watched("c", "2026-12-01"), watched("d", "2026-12-01"),
     { id: "log:record", date: "2026-11-30", title: "Log", record: { id: "log", section: "logs" } }, watched("e", "2026-11-29")];
   const rows = pocketIndex.condenseActivity(feed, 6);
-  assert.deepEqual(rows.map((row) => row.id), ["a:record", "log:record", "e:record"], "One day of Broadcasts is one row");
-  assert.equal(rows[0].more, 3);
-  assert.deepEqual(rows[0].moreTitles, ["B", "C", "D"], "The chip lists the stations, not their kind");
+  assert.deepEqual(rows.map((row) => row.id), ["a:record", "log:record"], "Broadcasts from different days are still one row");
+  assert.equal(rows[0].more, 4);
+  assert.deepEqual(rows[0].moreTitles, ["B", "C", "D", "E"], "The chip lists the stations, not their kind");
   const source = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
   assert.doesNotMatch(source("static-app.js") + source("components/archive/record-utils.ts") + source("public/broadcasts.js"), /onAir|liveFrom/, "No go-live filter left");
   console.log("Broadcasts fold in Recent Activity passed.");

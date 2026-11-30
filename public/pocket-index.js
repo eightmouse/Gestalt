@@ -249,9 +249,9 @@
   // are full: a record with one or two entries keeps a row each, as before; three or more fold into
   // one row at the newest entry, carrying how many more there are and their titles. Folding frees
   // rows, so reading carries on to the records after it. An item only extends an already folded
-  // record once the rows are full, never pulls in a new one. Broadcasts filed on the same day count as
-  // one bucket too (a batch of watched films and series lands together), so a backfill is one row.
-  const activityKey = (item) => item?.record?.section === "broadcasts" && item?.date ? `broadcasts:${item.date}` : item?.record?.id;
+  // record once the rows are full, never pulls in a new one. Broadcasts count as one bucket too (films
+  // and series are often filed in batches), so a run of them is one row, like a busy record.
+  const activityKey = (item) => item?.record?.section === "broadcasts" ? "broadcasts" : item?.record?.id;
   function condenseActivity(items = [], limit = 6, keyOf = activityKey) {
     const buckets = new Map();
     let rows = 0;
