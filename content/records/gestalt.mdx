@@ -4,7 +4,7 @@ section: "projects"
 type: "Project Log"
 status: "Active"
 started: "2026-04-05"
-updated: "2026-11-27"
+updated: "2026-11-30"
 summary: "Currently working on this blog / portfolio-ish thing. I have not stopped working on the other projects, still working on KiraPatch, but I wanted a dedicated place for the stuff that usually ends up scattered in notes."
 samples: ["/media/records/gestalt/1779269816210-screenshot-2026-05-20-152713.png"]
 progress: 90
@@ -12,6 +12,29 @@ priority: 1
 technicalStack: "JavaScript\nTypeScript\nCSS\nMDX\nHTML"
 milestones: "Archive Shell|100|Ready; Static Preview|100|Ready; Studio Workflow|100|Ready; GitHub Pages|100|Ready"
 ---
+:::note 30 / 11 / 2026 - Gestalt 2.0 (v2.0) {#n-063e5f6e72bd144db20a39c00cc9fe15}
+It's finally out! 2.0 took a while, I've been reshaping things over and over for weeks, but I think it was worth it. It's the biggest update so far, so here's the rundown.
+
+## What's new
+- Recovered Broadcasts: a brand new section for movies and anime, built like an old receiver you tune. More about it in the Logs.
+- Handheld, aka the Relic: the mobile version got a full overhaul and it's now its own thing, a salvaged field device. You turn a dial to move between sections, each one shows a little live instrument before you enter, and there's a pull-down console with the clock, weather and the latest notes. Every section got its own look too.
+- Moving between sections: sections now slide sideways like switching workspaces. If you prefer, there's a scan line sweep instead, or you can turn it off in Settings.
+- Cursor: Gestalt has its own cursor now, the system one is still there in Settings if you want it.
+- Dashboard: the clock is a projected readout with a seconds bar, the greeting decodes itself, and the footer recalls its line like a memory coming back.
+- Waymarks: visits leave a mark on a wall instead of a counter going up, so you know you're not the first one to stumble in here. No tracking, nothing personal, just a mark.
+
+## Behind the scenes
+I retired the old prototype Studio and cleaned up a lot of leftovers: unused media, dead styles, duplicates. Pictures lose their hidden photo info when uploaded, and there are a few more safety checks in place. Security it's still a secret shhh.
+
+## Bugs squashed
+- The command palette only opened with ~, so a friend without that key was basically locked out heh. Now it also works with the key left of 1 on any keyboard, or Ctrl K.
+- The clock's seconds bar was jumping around instead of keeping time.
+- Switching from Archive to Setup had the bottom of the page nudge up a few pixels after the slide.
+- Plus a bunch of small ones I caught while testing the handheld.
+
+Next up I'll be filling Broadcasts properly and, well, more ideas are already piling up on the roadmap ~
+:::
+
 :::note 28 / 11 / 2026 - A real shell and a proper control panel (v1.90) {#n-6e294a9c66277f283cccbf2f29f2d87b}
 The Terminal is a real session now: it greets me with my last login, types its own ls -l, and lists every section with its permissions, how many records it holds and the newest one, with a status bar at the bottom and arrow keys to move. Closing it folds it away like a record.
 
