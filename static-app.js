@@ -2092,6 +2092,17 @@ function sectionPage(sectionId) {
   const splitSection = splitSectionRecords(sectionId, visibleRecords);
   const readout = sectionReadout(visibleRecords, splitSection, sectionId);
 
+  // Handheld: Projects and Games are relic modules (public/relic.js).
+  if ((sectionId === "projects" || sectionId === "games") && splitSection && pocket?.isHandheld() && window.GestaltRelic?.renderModule) {
+    const position = pocket.directory.findIndex(([id]) => id === sectionId);
+    const label = pocket.directory[position]?.[2] || section.label;
+    return `<section class="section-page section-page--${sectionId} relic-section" aria-label="${escapeHtml(label)}">${window.GestaltRelic.renderModule(sectionId, splitSection, {
+      code: `${String(position + 1).padStart(2, "0")} / ${String(pocket.directory.length).padStart(2, "0")}`,
+      label, readout: window.GestaltRelic.readouts(records)[sectionId], escape: escapeHtml,
+      image: (record) => (sectionId === "games" ? steamDisplayModule?.steamBannerImage(record.banner) : null) || record.banner
+    })}</section>`;
+  }
+
   if (sectionId === "setup") {
     return renderSetupBay(section, visibleRecords, countLabel, readout);
   }
@@ -2380,9 +2391,26 @@ function renderSelectorTiles(sectionRecords, loadedId = "") {
   }).join("");
 }
 
+// The relic's dial binds once per rendered home.
+let relicNode = null, stopRelic = null, relicModuleNode = null, stopRelicModule = null;
+function syncRelic() {
+  const moduleNode = root.querySelector(".workspace > .relic-section [data-relic-module]");
+  if (moduleNode !== relicModuleNode) {
+    stopRelicModule?.();
+    relicModuleNode = moduleNode;
+    stopRelicModule = moduleNode ? window.GestaltRelic?.bindModule(moduleNode, { onOpen: (id) => openRecord(id, "overview") }) : null;
+  }
+  const node = root.querySelector(".pocket-index > [data-relic-home]");
+  if (node === relicNode) return;
+  stopRelic?.();
+  relicNode = node;
+  stopRelic = node ? window.GestaltRelic?.bindDial(node) : null;
+}
+
 // The receiver binds once per rendered page; a new render brings a new receiver.
 let receiverNode = null, stopReceiver = null;
 function syncReceiver() {
+  syncRelic();
   const node = root.querySelector(".workspace > .section-page--broadcasts [data-broadcast-receiver]");
   if (node === receiverNode) return;
   stopReceiver?.();
@@ -3730,9 +3758,17 @@ function pocketHeader() {
 function pocketIndex() {
   if (!pocket) return "";
   return `<div class="pocket-context"><button type="button" data-home>${pocketIcon('<path d="m12 19-7-7 7-7M5 12h14"/>')}Back to Index</button></div>
-    <div class="pocket-index"><div class="pocket-register"><div><small>// FIELD DIRECTORY</small><h1>Archive index</h1></div>${pocket.stamp}</div>
+    <div class="pocket-index">${relicHome() || `<div class="pocket-register"><div><small>// FIELD DIRECTORY</small><h1>Archive index</h1></div>${pocket.stamp}</div>
     <nav class="pocket-directory" aria-label="Archive sections">${pocket.directory.map(([id, number, label]) => `<button type="button" data-open-section="${id}"><small aria-hidden="true">${number}</small><span class="nav-mark" data-icon="${id}" aria-hidden="true"></span><strong>${label}</strong>${pocketIcon('<path d="m9 18 6-6-6-6"/>')}</button>`).join("")}</nav>
-    <section class="pocket-dispatches" aria-label="Recent dispatches">${pocket.isHandheld() ? pocketDispatchesMarkup() : ""}</section></div>`;
+    <section class="pocket-dispatches" aria-label="Recent dispatches">${pocket.isHandheld() ? pocketDispatchesMarkup() : ""}</section>`}</div>`;
+}
+
+// The relic's home: the core dial (public/relic.js), turned to where it was left this session.
+function relicHome() {
+  const relic = window.GestaltRelic;
+  if (!relic) return "";
+  const latest = latestLogRecord();
+  return relic.renderHome(pocket.directory, { readout: relic.readouts(records), latest: latest ? { id: latest.id, title: latest.title } : null, start: relic.savedIndex(pocket.directory.length) ?? 0, escape: escapeHtml });
 }
 
 function pocketDispatchesMarkup() {

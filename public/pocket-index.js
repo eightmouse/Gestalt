@@ -10,9 +10,13 @@
   const bootKey = "gestalt.handheld-boot";
   const seenKey = "gestalt.handheld-boot-seen";
   const stamp = '<span class="pocket-stamp" aria-hidden="true"><i></i><i></i><i></i></span>';
-  const bootMarkup = `<div class="pocket-boot" aria-hidden="true"><div class="pocket-boot-screen"><div class="pocket-boot-panel">
-    <div class="pocket-boot-ledger"><p>Checking systems...</p><dl><div><dt>Archive storage</dt><dd>Mounted</dd></div><div><dt>Server</dt><dd>Online</dd></div><div><dt>Reactor</dt><dd>Operational</dd></div></dl></div>
-    <div class="pocket-boot-face"><div><strong>GESTALT</strong><span>HANDHELD FIELD MODE</span></div>${stamp}<div class="pocket-boot-meter"><i></i></div></div>
+  // Waking the relic (2.0): dark glass, a line of light opens, a calibration ring fills, the device
+  // names itself and checks its systems, then collapses to a line and the dial is waiting.
+  const bootMarkup = `<div class="pocket-boot relic-boot" aria-hidden="true"><div class="pocket-boot-screen"><i class="relic-wake-line"></i><div class="pocket-boot-panel">
+    <div class="relic-calibrate"><i class="relic-calibrate-ring"></i><i class="relic-calibrate-core"></i></div>
+    <div class="relic-boot-title"><strong>GESTALT</strong><span>FIELD RELIC · SIGNAL FOUND</span></div>
+    <dl class="relic-boot-checks"><div><dt>POWER CELL</dt><dd>STABLE</dd></div><div><dt>ARCHIVE LINK</dt><dd>MOUNTED</dd></div><div><dt>CORE DIAL</dt><dd>ALIGNED</dd></div></dl>
+    <div class="pocket-boot-meter"><i></i></div>
     </div></div><div class="pocket-boot-scan"></div></div>`;
 
   function isHandheld(host = globalThis.window) {

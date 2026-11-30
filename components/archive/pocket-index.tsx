@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowUpRight, ChevronRight, Search, Settings } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import relic from "@/public/relic.js";
 import { shortDate, type ActivityEntry } from "@/components/archive/record-utils";
 import pocket from "@/public/pocket-index.js";
 import type { RecordEntry, RecordSection } from "@/lib/types";
@@ -15,7 +16,26 @@ export function PocketHeader({ searchOpen, onHome, onSearch, onSettings, localRe
   </header>;
 }
 
-export function PocketIndex({ latest, dispatches, onSection, onRead, onBack }: {
+// The relic's home: the shared core dial, so the Studio and the public reader turn alike.
+function RelicHome({ records, latest, onSection, onRead }: { records: RecordEntry[]; latest?: RecordEntry; onSection: (section: RecordSection) => void; onRead: (record: RecordEntry) => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const markup = useMemo(() => relic.renderHome(pocket.directory, {
+    readout: relic.readouts(records),
+    latest: latest ? { id: latest.id, title: latest.title } : null,
+    start: typeof window === "undefined" ? 0 : relic.savedIndex(pocket.directory.length) ?? 0
+  }), [records, latest]);
+  const handlers = useRef({ onSection, onRead, latest });
+  handlers.current = { onSection, onRead, latest };
+  useEffect(() => relic.bindDial(host.current, {
+    host: window,
+    onEnter: (section) => handlers.current.onSection(section as RecordSection),
+    onLatest: () => { if (handlers.current.latest) handlers.current.onRead(handlers.current.latest); }
+  }), [markup]);
+  return <div ref={host} className="relic-home-host" style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: markup }} />;
+}
+
+export function PocketIndex({ records, latest, dispatches, onSection, onRead, onBack }: {
+  records?: RecordEntry[];
   latest?: RecordEntry;
   dispatches: ActivityEntry[];
   onSection: (section: RecordSection) => void;
@@ -26,6 +46,10 @@ export function PocketIndex({ latest, dispatches, onSection, onRead, onBack }: {
     button.focus({ preventScroll: true });
     onRead(record, dispatch);
   };
+  if (records) return <>
+    <div className="pocket-context"><button type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />Back to Index</button></div>
+    <div className="pocket-index"><RelicHome records={records} latest={latest} onSection={onSection} onRead={(record) => onRead(record)} /></div>
+  </>;
   return <>
     <div className="pocket-context"><button type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />Back to Index</button></div>
     <div className="pocket-index">

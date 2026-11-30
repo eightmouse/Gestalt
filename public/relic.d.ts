@@ -1,0 +1,11 @@
+type Entry = readonly [string, string, string];
+declare const relic: {
+  readonly step: number;
+  readouts(records?: { section?: string; status?: string; gamePlacement?: string; meta?: Record<string, unknown> }[]): Record<string, string>;
+  savedIndex(count: number, host?: Window): number | null;
+  renderHome(entries: readonly Entry[], options?: { readout?: Record<string, string>; latest?: { id: string; title: string } | null; start?: number; escape?: (value: string) => string }): string;
+  renderModule(kind: "projects" | "games", groups: { title: string; records: { id: string; title: string; status?: string; summary?: string; banner?: string; updated?: string; progress?: number; milestones?: unknown; meta?: Record<string, unknown> }[] }[], options?: { code?: string; label?: string; readout?: string; escape?: (value: string) => string; image?: (record: { banner?: string }) => string | undefined }): string;
+  bindModule(node: Element | null, options?: { onOpen?: (id: string) => void; onBack?: (() => void) | null; host?: Window }): () => void;
+  bindDial(node: Element | null, options?: { onEnter?: ((section: string) => void) | null; onLatest?: ((id: string) => void) | null; host?: Window }): () => void;
+};
+export default relic;

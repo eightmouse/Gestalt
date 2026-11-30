@@ -15,6 +15,7 @@ import recordLinks from "@/public/record-links.js";
 import sectionMotion from "@/public/section-motion.js";
 import noteInline from "@/public/note-inline.js";
 import broadcasts from "@/public/broadcasts.js";
+import relic from "@/public/relic.js";
 import { InlineVideo } from "@/components/archive/record-content";
 
 type ArchiveSectionConfig = {
@@ -74,6 +75,10 @@ export function SectionPage({ handheld, records, filingDay, section, onOpenRecor
   const splitSection = splitSectionRecords(section.id, sortedRecords);
   const readout = sectionReadout(sortedRecords, splitSection, section.id);
 
+  if (handheld && (section.id === "projects" || section.id === "games") && splitSection) {
+    return <RelicModule kind={section.id} groups={splitSection} records={sortedRecords} onOpenRecord={onOpenRecord} onBack={onBack} />;
+  }
+
   if (section.id === "setup") {
     return <SetupBay handheld={handheld} countLabel={countLabel} onCreateRecord={onCreateSetupRecord} onOpenRecord={onOpenRecord} onEditTool={onEditSetupTool} readout={readout} records={sortedRecords} section={section} />;
   }
@@ -98,6 +103,28 @@ export function SectionPage({ handheld, records, filingDay, section, onOpenRecor
       )}
     </section>
   );
+}
+
+// Handheld Projects and Games: the relic's modules (public/relic.js), the same markup as the public reader.
+function RelicModule({ kind, groups, records, onOpenRecord, onBack }: { kind: "projects" | "games"; groups: SelectorGroup[]; records: RecordEntry[]; onOpenRecord: SectionPageProps["onOpenRecord"]; onBack?: () => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const position = pocket.directory.findIndex(([id]) => id === kind);
+  const label = pocket.directory[position]?.[2] ?? kind;
+  const markup = useMemo(() => relic.renderModule(kind, groups, {
+    code: `${String(position + 1).padStart(2, "0")} / ${String(pocket.directory.length).padStart(2, "0")}`,
+    label, readout: relic.readouts(records)[kind],
+    image: (record) => (kind === "games" ? steamBannerImage(record.banner) : null) || record.banner
+  }), [kind, groups, records, position, label]);
+  const latest = useRef({ records, onOpenRecord, onBack });
+  latest.current = { records, onOpenRecord, onBack };
+  useEffect(() => relic.bindModule(host.current, {
+    host: window,
+    onBack: () => latest.current.onBack?.(),
+    onOpen: (id) => { const record = latest.current.records.find((entry) => entry.id === id); if (record) latest.current.onOpenRecord(record); }
+  }), [markup]);
+  return <section className={`section-page section-page--${kind} relic-section`} aria-label={label}>
+    <div ref={host} style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: markup }} />
+  </section>;
 }
 
 // Recovered Broadcasts: the shared receiver (public/broadcasts.js) drawn into the page and bound

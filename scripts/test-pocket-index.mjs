@@ -190,7 +190,8 @@ assert.deepEqual(pocket.recentDispatches("featured", [
   firstNote, firstNote, secondNote, dispatch("third-note", 11, "logs")
 ], today), [firstNote, secondNote], "At most two recent real notes, no future items, featured duplicates or non-note project updates");
 assert.deepEqual(pocket.recentDispatches(undefined, [dispatch("stale", 10, "logs")], today), [], "Quiet weeks do not get archive filler");
-assert.match(pocket.bootMarkup, /<dt>Server<\/dt><dd>Online<\/dd>/);
+assert.match(pocket.bootMarkup, /<dt>ARCHIVE LINK<\/dt><dd>MOUNTED<\/dd>/);
+assert.match(pocket.bootMarkup, /class="pocket-boot-screen"[\s\S]*class="pocket-boot-meter"><i><\/i>/, "The relic boot keeps the hooks runBoot times");
 assert.doesNotMatch(readFileSync(new URL("../public/pocket-index.js", import.meta.url), "utf8"), /fetch\(|navigator\.|setInterval\(/);
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 assert.match(read("index.html"), /name="viewport"[^>]+viewport-fit=cover/);

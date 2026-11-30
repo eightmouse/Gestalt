@@ -516,3 +516,148 @@
 @keyframes pocket-boot-wipe { from { clip-path: inset(0); } to { clip-path: inset(100% 0 0); } }
 @keyframes pocket-boot-scan { from { visibility: visible; transform: translateY(0); } to { visibility: visible; transform: translateY(100%); } }
 @keyframes pocket-boot-mark { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ---------- The relic (2.0): status strip, core dial home and the waking boot ---------- */
+@property --relic-fill { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@media (max-width: 760px) {
+  /* Status strip: the device's own chrome. */
+  .pocket-header { position: relative; background: linear-gradient(180deg, color-mix(in srgb, var(--pocket-plate) 70%, transparent), transparent); }
+  .pocket-header::after { content: ""; position: absolute; inset: auto 16px 0; block-size: 1px; background: linear-gradient(90deg, transparent, var(--pocket-signal) 50%, transparent); opacity: .55; }
+  .pocket-brand strong { letter-spacing: .12em; }
+  .pocket-brand small { letter-spacing: .22em; }
+
+  /* Home: the face above, the core dial under the thumb. */
+  .pocket-index:has(> .relic-home) { margin: 0; }
+  .relic-home { position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-block-size: calc(100dvh - 66px - var(--pocket-safe-top) - var(--pocket-safe-bottom) - 24px); margin-inline: -16px; overflow: hidden; color: var(--pocket-ink); }
+  :root:not([data-appearance="day"]) .relic-home { background: radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--pocket-signal) 14%, transparent), transparent 62%), repeating-linear-gradient(0deg, rgb(255 255 255 / .018) 0 1px, transparent 1px 3px); }
+  :root[data-appearance="day"] .relic-home { background: radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--pocket-signal) 10%, transparent), transparent 62%); }
+  .relic-face { display: grid; justify-items: center; gap: 8px; padding: max(7vh, 36px) 20px 0; text-align: center; }
+  .relic-code { color: var(--pocket-muted); font: 500 11px var(--pocket-mono); letter-spacing: .34em; }
+  .relic-name { margin: 0; font: 400 clamp(32px, 11vw, 46px) / 1.05 var(--pocket-mono); letter-spacing: .04em; overflow-wrap: anywhere; }
+  :root:not([data-appearance="day"]) .relic-name { text-shadow: 0 0 14px color-mix(in srgb, var(--pocket-ink) 45%, transparent); }
+  .relic-readout { margin: 0; color: var(--pocket-signal); font: 500 11px / 1.5 var(--pocket-mono); letter-spacing: .2em; }
+  .relic-latest { justify-self: center; display: grid; gap: 3px; max-inline-size: calc(100% - 48px); margin-block-start: 22px; padding: 9px 14px; border: 1px solid var(--pocket-line); background: color-mix(in srgb, var(--pocket-plate) 60%, transparent); color: inherit; text-align: center; font: 500 13px / 1.35 var(--pocket-mono); }
+  .relic-latest small { color: var(--pocket-muted); font-size: 10px; letter-spacing: .26em; }
+  .relic-latest strong { font-weight: 500; overflow-wrap: anywhere; }
+  .relic-dial { position: relative; align-self: end; block-size: 300px; outline: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .relic-home.is-dragging .relic-dial { cursor: grabbing; }
+  .relic-ring { position: absolute; inset-inline-start: 50%; inset-block-start: 44px; inline-size: 360px; block-size: 360px; margin-inline-start: -180px; border: 1px solid var(--pocket-line); border-radius: 50%; transform: rotate(calc(var(--turn, 0) * -40deg + var(--drag, 0deg))); transition: transform 460ms cubic-bezier(.3, 0, .15, 1); }
+  .relic-home { --turn: 0; }
+  .relic-ring { --turn: inherit; }
+  .relic-home.is-dragging .relic-ring { transition: none; }
+  .relic-ticks { position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(from -.3deg, var(--pocket-line) 0 .6deg, transparent .6deg 4.8deg); -webkit-mask: radial-gradient(circle, transparent calc(50% - 9px), #000 calc(50% - 8px)); mask: radial-gradient(circle, transparent calc(50% - 9px), #000 calc(50% - 8px)); opacity: .9; }
+  .relic-mark { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; padding: 6px 4px; border: 0; background: none; color: var(--pocket-muted); font: 500 11px var(--pocket-mono); letter-spacing: .14em; white-space: nowrap; transform: translate(-50%, -50%) rotate(calc(var(--k) * 40deg)) translateY(-150px); opacity: .55; transition: color 200ms ease; cursor: inherit; }
+  .relic-mark[data-current] { color: var(--pocket-ink); opacity: 1; }
+  :root:not([data-appearance="day"]) .relic-mark[data-current] { text-shadow: 0 0 10px color-mix(in srgb, var(--pocket-ink) 60%, transparent); }
+  .relic-needle { position: absolute; inset-inline-start: 50%; inset-block-start: 30px; inline-size: 2px; block-size: 26px; margin-inline-start: -1px; background: var(--pocket-signal); pointer-events: none; }
+  :root:not([data-appearance="day"]) .relic-needle { box-shadow: 0 0 10px var(--pocket-signal); }
+  .relic-core { position: absolute; inset-inline-start: 50%; inset-block-start: calc(44px + 180px - 48px); display: grid; place-items: center; align-content: center; gap: 6px; inline-size: 96px; block-size: 96px; margin-inline-start: -48px; border: 1px solid var(--pocket-ink); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--pocket-plate) 90%, transparent), var(--pocket-paper)); color: var(--pocket-ink); font: 500 10px var(--pocket-mono); letter-spacing: .3em; }
+  :root:not([data-appearance="day"]) .relic-core { box-shadow: 0 0 22px color-mix(in srgb, var(--pocket-signal) 30%, transparent), inset 0 0 14px color-mix(in srgb, var(--pocket-signal) 18%, transparent); }
+  .relic-core .nav-mark { position: relative; inline-size: 24px; block-size: 26px; color: var(--pocket-ink); }
+  .relic-core:active { transform: scale(.96); }
+  .relic-dial:focus-visible .relic-core { outline: 1px solid var(--pocket-signal); outline-offset: 4px; }
+  .relic-sections { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* Waking the relic. */
+  .relic-boot .pocket-boot-screen { background: #050606; color: #d9d5c1; }
+  .relic-boot .pocket-boot-panel { display: grid; justify-items: center; gap: 18px; inline-size: min(100%, 280px); }
+  .relic-wake-line { position: absolute; inset-inline: 0; inset-block-start: 50%; block-size: 2px; margin-block-start: -1px; background: #d9d5c1; box-shadow: 0 0 14px #aed0b7; transform: scaleX(0); opacity: 0; }
+  .relic-calibrate { position: relative; inline-size: 128px; block-size: 128px; }
+  .relic-calibrate-ring { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#aed0b7 var(--relic-fill), rgb(217 213 193 / .12) 0); -webkit-mask: radial-gradient(circle, transparent 58px, #000 59px); mask: radial-gradient(circle, transparent 58px, #000 59px); box-shadow: 0 0 18px rgb(174 208 183 / .25); }
+  .relic-calibrate-core { position: absolute; inset: 40px; border: 1px solid rgb(217 213 193 / .5); border-radius: 50%; box-shadow: 0 0 16px rgb(174 208 183 / .35), inset 0 0 10px rgb(174 208 183 / .3); }
+  .relic-boot-title { display: grid; justify-items: center; gap: 6px; text-align: center; }
+  .relic-boot-title strong { font: 400 30px / 1 var(--pocket-mono); letter-spacing: .2em; text-shadow: 0 0 14px rgb(217 213 193 / .45); }
+  .relic-boot-title span { color: #aed0b7; font: 500 10px var(--pocket-mono); letter-spacing: .3em; }
+  .relic-boot-checks { display: grid; gap: 5px; inline-size: 100%; margin: 0; font: 500 11px var(--pocket-mono); letter-spacing: .14em; }
+  .relic-boot-checks div { display: flex; justify-content: space-between; color: rgb(217 213 193 / .6); }
+  .relic-boot-checks dd { margin: 0; color: #aed0b7; }
+  .relic-boot .pocket-boot-meter { inline-size: 100%; block-size: 1px; margin: 0; background: rgb(217 213 193 / .14); }
+  .relic-boot .pocket-boot-meter i { display: block; block-size: 100%; background: #aed0b7; box-shadow: 0 0 8px #aed0b7; transform-origin: left center; }
+  .relic-boot .pocket-boot-scan { display: none; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .archive-shell[data-pocket-booting] .relic-wake-line { animation: relic-wake 900ms cubic-bezier(.2, 0, .1, 1) both; }
+  .archive-shell[data-pocket-booting] .relic-calibrate { animation: pocket-boot-mark 300ms 420ms ease-out both; }
+  .archive-shell[data-pocket-booting] .relic-calibrate-ring { animation: relic-fill 1300ms 520ms cubic-bezier(.4, 0, .2, 1) both; }
+  .archive-shell[data-pocket-booting] .relic-boot-title { animation: relic-title 420ms 1250ms ease-out both; }
+  .archive-shell[data-pocket-booting] .relic-boot-checks div { animation: pocket-boot-mark 200ms var(--check-delay) ease-out both; }
+  .relic-boot-checks div:nth-child(1) { --check-delay: 1700ms; }
+  .relic-boot-checks div:nth-child(2) { --check-delay: 1960ms; }
+  .relic-boot-checks div:nth-child(3) { --check-delay: 2240ms; }
+  .archive-shell[data-pocket-booting] .relic-boot .pocket-boot-screen { animation: relic-collapse 740ms 3120ms cubic-bezier(.5, 0, .2, 1) both, pocket-boot-wipe 1ms 3860ms both; }
+  .relic-home.is-turned .relic-face > * { animation: relic-tune 260ms steps(3) both; }
+}
+@keyframes relic-wake { 0% { opacity: 1; transform: scaleX(0); } 45% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1) scaleY(18); } }
+@keyframes relic-fill { from { --relic-fill: 0%; } to { --relic-fill: 100%; } }
+@keyframes relic-title { 0% { opacity: 0; letter-spacing: .5em; filter: blur(3px); } 100% { opacity: 1; filter: none; } }
+@keyframes relic-collapse { 0% { clip-path: inset(0); } 70% { clip-path: inset(49.6% 0 49.6% 0); } 100% { clip-path: inset(50% 50% 50% 50%); } }
+@keyframes relic-tune { 0% { opacity: .2; transform: translateX(-2px); } 60% { opacity: .8; transform: translateX(1px); } 100% { opacity: 1; transform: none; } }
+
+/* ---------- Relic modules (pass 2): Projects as a depth stack, Games as a cartridge reader ---------- */
+@media (max-width: 760px) {
+  .relic-section { margin-inline: -16px; padding: 0 16px; }
+  .relic-module { display: grid; gap: 14px; padding-block: 12px 8px; color: var(--pocket-ink); }
+  .relic-module-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; }
+  .relic-back { min-block-size: 40px; padding: 0 12px; border: 1px solid var(--pocket-line); background: color-mix(in srgb, var(--pocket-plate) 60%, transparent); color: var(--pocket-ink); font: 500 11px var(--pocket-mono); letter-spacing: .2em; }
+  .relic-module-head small { color: var(--pocket-muted); font: 500 10px var(--pocket-mono); letter-spacing: .3em; }
+  .relic-module-head h2 { margin: 2px 0 0; font: 400 26px / 1.05 var(--pocket-mono); letter-spacing: .04em; }
+  :root:not([data-appearance="day"]) .relic-module-head h2 { text-shadow: 0 0 12px color-mix(in srgb, var(--pocket-ink) 40%, transparent); }
+  .relic-module-head p { grid-column: 1 / -1; margin: 0; color: var(--pocket-signal); font: 500 11px var(--pocket-mono); letter-spacing: .18em; }
+  .relic-switch { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--pocket-line); }
+  .relic-switch button { min-block-size: 40px; border: 0; background: transparent; color: var(--pocket-muted); font: 500 11px var(--pocket-mono); letter-spacing: .16em; }
+  .relic-switch button + button { border-inline-start: 1px solid var(--pocket-line); }
+  .relic-switch button[aria-selected="true"] { background: color-mix(in srgb, var(--pocket-signal) 14%, transparent); color: var(--pocket-ink); box-shadow: inset 0 -2px 0 var(--pocket-signal); }
+  .relic-switch span { color: var(--pocket-signal); }
+  .relic-empty { margin: 24px 0; color: var(--pocket-muted); font: 500 11px var(--pocket-mono); letter-spacing: .24em; text-align: center; }
+
+  /* Projects: process plates stacked in depth. */
+  .relic-stack { position: relative; block-size: clamp(380px, 60dvh, 560px); outline: none; touch-action: none; }
+  .relic-stack[hidden] { display: none; }
+  .relic-plate { position: absolute; inset: 30px 0 26px; display: grid; grid-template-rows: 40% minmax(0, 1fr); overflow: hidden; border: 1px solid var(--pocket-line); background: var(--pocket-paper); transform-origin: 50% 0; transform: translateY(calc(var(--d) * -15px)) scale(calc(1 - var(--d) * .05)); z-index: calc(10 - var(--d)); opacity: calc(1 - var(--d) * .32); transition: transform 460ms cubic-bezier(.3, 0, .15, 1), opacity 320ms ease; cursor: var(--cursor-link, pointer); }
+  .relic-plate[data-gone="far"] { opacity: 0; pointer-events: none; }
+  .relic-plate[data-gone="past"] { opacity: 0; pointer-events: none; transform: translateY(-112%) rotate(-2deg); }
+  :root:not([data-appearance="day"]) .relic-plate:not([aria-hidden]) { box-shadow: 0 18px 40px rgb(0 0 0 / .55), 0 0 0 1px color-mix(in srgb, var(--pocket-signal) 25%, transparent), 0 0 24px color-mix(in srgb, var(--pocket-signal) 12%, transparent); }
+  .relic-plate-art { background: center / cover no-repeat; position: relative; }
+  .relic-plate-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, var(--pocket-paper)), repeating-linear-gradient(0deg, rgb(0 0 0 / .14) 0 1px, transparent 1px 3px); }
+  .relic-plate-art--blank { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--pocket-line) 50%, transparent) 0 1px, transparent 1px 10px), var(--pocket-plate); }
+  .relic-plate-body { display: grid; align-content: start; gap: 8px; min-block-size: 0; padding: 4px 18px 16px; }
+  .relic-plate-body > small { color: var(--pocket-signal); font: 500 10px var(--pocket-mono); letter-spacing: .24em; }
+  .relic-plate-body h3 { margin: 0; font: 400 24px / 1.1 var(--pocket-mono); letter-spacing: .02em; overflow-wrap: anywhere; }
+  .relic-plate-body p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 0; color: var(--pocket-muted); font: 14px / 1.5 system-ui, sans-serif; }
+  .relic-plate-foot { display: flex; align-items: center; gap: 14px; margin-block-start: 4px; font: 500 12px / 1.35 var(--pocket-mono); }
+  .relic-plate-foot small { display: block; color: var(--pocket-muted); font-size: 10px; letter-spacing: .24em; }
+  .relic-progress { position: relative; display: grid; place-items: center; flex: none; inline-size: 54px; block-size: 54px; border-radius: 50%; background: conic-gradient(var(--pocket-signal) calc(var(--p) * 1%), color-mix(in srgb, var(--pocket-line) 70%, transparent) 0); -webkit-mask: radial-gradient(circle, transparent 22px, #000 23px); mask: radial-gradient(circle, transparent 22px, #000 23px); }
+  .relic-progress b { position: absolute; inset: 0; display: grid; place-items: center; font: 500 11px var(--pocket-mono); }
+  .relic-plate-foot .relic-progress { -webkit-mask: none; mask: none; background: radial-gradient(circle, var(--pocket-paper) 22px, transparent 23px), conic-gradient(var(--pocket-signal) calc(var(--p) * 1%), color-mix(in srgb, var(--pocket-line) 70%, transparent) 0); }
+  .relic-plate-open { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .relic-count { position: absolute; inset-block-end: 0; inset-inline-end: 2px; margin: 0; color: var(--pocket-muted); font: 500 11px var(--pocket-mono); letter-spacing: .2em; }
+
+  /* Games: a cartridge reader over a strip of cartridges. */
+  .relic-reader { display: grid; gap: 10px; }
+  .relic-reader-screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 6px solid #0a0c0b; outline: 1px solid var(--pocket-line); background: #050606; box-shadow: inset 0 0 40px rgb(0 0 0 / .8); }
+  :root:not([data-appearance="day"]) .relic-reader-screen { box-shadow: inset 0 0 40px rgb(0 0 0 / .8), 0 0 28px color-mix(in srgb, var(--pocket-signal) 18%, transparent); }
+  .relic-reader-screen img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .relic-reader-screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, rgb(0 0 0 / .16) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / .35)); }
+  .relic-reader-empty { position: absolute; inset: 0; display: grid; place-items: center; color: rgb(217 213 193 / .55); font: 500 11px var(--pocket-mono); letter-spacing: .3em; }
+  .relic-reader-screen:has(img:not([hidden])):not(.is-tuning) .relic-reader-empty { display: none; }
+  .relic-reader-noise { position: absolute; inset: 0; opacity: 0; background: repeating-linear-gradient(0deg, rgb(217 213 193 / .14) 0 1px, transparent 1px 3px); }
+  .relic-reader-screen.is-tuning img { opacity: 0; }
+  .relic-reader-screen.is-tuning .relic-reader-noise { opacity: .9; }
+  .relic-reader-info { display: grid; gap: 4px; min-block-size: 92px; font-family: var(--pocket-mono); }
+  .relic-reader-info small { color: var(--pocket-signal); font-size: 10px; letter-spacing: .24em; }
+  .relic-reader-info h3 { margin: 0; font: 400 21px / 1.15 var(--pocket-mono); overflow-wrap: anywhere; }
+  .relic-reader-info p { margin: 0; color: var(--pocket-muted); font-size: 11px; letter-spacing: .14em; }
+  .relic-reader-boot { justify-self: start; margin-block-start: 6px; min-block-size: 38px; padding: 0 14px; border: 1px solid var(--pocket-ink); background: transparent; color: var(--pocket-ink); font: 500 11px var(--pocket-mono); letter-spacing: .24em; }
+  :root:not([data-appearance="day"]) .relic-reader-boot { box-shadow: 0 0 12px color-mix(in srgb, var(--pocket-signal) 25%, transparent); }
+  .relic-slots { display: flex; gap: 12px; margin-inline: -16px; padding: 14px 16px 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .relic-slots[hidden] { display: none; }
+  .relic-slots::-webkit-scrollbar { display: none; }
+  .relic-cart { flex: 0 0 104px; display: grid; grid-template-rows: 112px auto; gap: 6px; padding: 6px 6px 8px; border: 1px solid var(--pocket-line); border-block-start-width: 3px; background: linear-gradient(180deg, color-mix(in srgb, var(--pocket-plate) 90%, transparent), var(--pocket-paper)); color: var(--pocket-ink); text-align: start; scroll-snap-align: center; transition: transform 260ms cubic-bezier(.3, 0, .15, 1), border-color 200ms ease, box-shadow 200ms ease; }
+  .relic-cart-label { display: block; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--pocket-line) 50%, transparent) 0 1px, transparent 1px 8px) center / cover no-repeat, var(--pocket-plate); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .3); }
+  .relic-cart b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 500 10px / 1.35 var(--pocket-mono); letter-spacing: .06em; text-transform: uppercase; }
+  .relic-cart[data-inserted] { transform: translateY(-10px); border-color: var(--pocket-signal); }
+  :root:not([data-appearance="day"]) .relic-cart[data-inserted] { box-shadow: 0 0 16px color-mix(in srgb, var(--pocket-signal) 35%, transparent); }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .relic-plate, .relic-cart { transition: none; }
+}
