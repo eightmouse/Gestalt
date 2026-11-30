@@ -187,7 +187,55 @@
     return '<div class="relic-module relic-module--games" data-relic-module="games">' + head + reader + tabs + panels + '</div>';
   }
 
+  // ---------- Pass 3: Logs as the field printer, Setup as schematic bays, Archive as vault drawers ----------
+  const fullDay = (value) => { const m = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + " / " + m[2] + " / " + m[1] : ""; };
+  const bayTitles = { systems: "SYSTEMS", tools: "TOOLS", peripherals: "PERIPHERALS", notes: "NOTES" };
+  function renderList(kind, records, { code = "", label = "", readout = "", escape = escapeDefault, excerpt = (record) => record.summary || "", dateOf = (record) => record.updated, groupOf = () => "systems", filedCount = 0 } = {}) {
+    const head = moduleHead(kind, { code, label, readout, escape });
+    const list = Array.isArray(records) ? records : [];
+    if (kind === "logs") {
+      const prints = list.map((record) => '<button class="relic-print" type="button" data-relic-open="' + escape(record.id) + '" data-relic-content="notes"><time>' + escape(fullDay(dateOf(record))) + '</time><strong>' + escape(record.title) + '</strong><p>' + escape(excerpt(record)) + '</p><small>READ &rsaquo;</small></button>').join("");
+      return '<div class="relic-module relic-module--logs" data-relic-module="logs">' + head +
+        '<div class="relic-printer" aria-hidden="true"><span>FIELD PRINTER · ONLINE</span><i></i></div>' +
+        '<div class="relic-tape">' + (prints || '<p class="relic-empty">NOTHING PRINTED YET</p>') + '<p class="relic-tape-end">END OF TAPE' + (filedCount ? ' · ' + String(filedCount).padStart(2, "0") + ' FILED IN THE VAULT' : '') + '</p></div></div>';
+    }
+    if (kind === "setup") {
+      // The loadout rack: machines as plates, tools as a kit of icon tiles, peripherals as tags on a
+      // rail, notes as clipped cards.
+      const order = ["systems", "tools", "peripherals", "notes"];
+      const racks = order.map((id) => ({ id, records: list.filter((record) => (groupOf(record) || "systems") === id) })).filter((rack) => rack.records.length);
+      const icon = (record) => field(record, "iconImage");
+      const monogram = (title) => escape(String(title || "?").replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase() || "?");
+      const open = (record) => 'data-relic-open="' + escape(record.id) + '"';
+      const art = (record, cls) => icon(record) ? '<span class="' + cls + '" style="background-image: url(&quot;' + escape(icon(record)) + '&quot;)"></span>' : '<span class="' + cls + ' is-monogram">' + monogram(record.title) + '</span>';
+      const body = {
+        systems: (records) => '<div class="relic-machines">' + records.map((record) => '<button class="relic-machine" type="button" ' + open(record) + '>' + art(record, "relic-machine-screen") + '<span><strong>' + escape(record.title) + '</strong><small>' + escape([record.type, record.status].filter(Boolean).join(" · ").toUpperCase()) + '</small></span></button>').join("") + '</div>',
+        tools: (records) => '<div class="relic-kit">' + records.map((record) => '<button class="relic-tool" type="button" ' + open(record) + '>' + art(record, "relic-tool-icon") + '<b>' + escape(record.title) + '</b></button>').join("") + '</div>',
+        peripherals: (records) => '<div class="relic-rail"><i class="relic-rail-bar" aria-hidden="true"></i>' + records.map((record) => '<button class="relic-tag" type="button" ' + open(record) + '><i class="relic-tag-hole" aria-hidden="true"></i><strong>' + escape(record.title) + '</strong><small>' + escape(String(record.type || "Peripheral").toUpperCase()) + '</small></button>').join("") + '</div>',
+        notes: (records) => '<div class="relic-clips">' + records.map((record) => '<button class="relic-clip" type="button" ' + open(record) + '><i aria-hidden="true"></i><strong>' + escape(record.title) + '</strong><small>' + escape(String(record.status || "").toUpperCase()) + '</small></button>').join("") + '</div>'
+      };
+      const markup = racks.map((rack, r) => '<section class="relic-rack relic-rack--' + rack.id + '"><h3><span>RACK ' + String(r + 1).padStart(2, "0") + '</span>' + escape(bayTitles[rack.id] || rack.id.toUpperCase()) + '<small>' + String(rack.records.length).padStart(2, "0") + '</small></h3>' + body[rack.id](rack.records) + '</section>').join("");
+      return '<div class="relic-module relic-module--setup" data-relic-module="setup">' + head + (markup || '<p class="relic-empty">THE RACK IS EMPTY</p>') + '</div>';
+    }
+    // Archive: one drawer per year, newest first; the newest starts open.
+    const years = new Map();
+    for (const record of list) {
+      const year = String(dateOf(record) || "").slice(0, 4) || "UNDATED";
+      if (!years.has(year)) years.set(year, []);
+      years.get(year).push(record);
+    }
+    const drawers = [...years.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([year, items], d) => {
+      items.sort((a, b) => String(dateOf(b)).localeCompare(String(dateOf(a))));
+      return '<section class="relic-drawer"><button class="relic-drawer-front" type="button" data-relic-drawer aria-expanded="' + (d === 0) + '"><span>DRAWER</span><strong>' + escape(year) + '</strong><small>' + String(items.length).padStart(2, "0") + ' RECORDS</small><i aria-hidden="true"></i></button>' +
+        '<div class="relic-drawer-body"' + (d === 0 ? '' : ' hidden') + '>' + items.map((record) => '<button class="relic-filed" type="button" data-relic-open="' + escape(record.id) + '" data-relic-content="' + (record.section === "logs" ? "notes" : "overview") + '"><time>' + escape(fullDay(dateOf(record)).slice(0, 7)) + '</time><strong>' + escape(record.title) + '</strong><small>' + escape(record.section === "logs" ? "FIELD NOTE" : String(record.type || "").toUpperCase()) + '</small></button>').join("") + '</div></section>';
+    }).join("");
+    return '<div class="relic-module relic-module--archive" data-relic-module="archive">' + head + (drawers || '<p class="relic-empty">THE VAULT IS EMPTY</p>') + '</div>';
+  }
+  // The Relic header for a section that keeps its own body (Broadcasts).
+  function renderHead(kind, options = {}) { return moduleHead(kind, { escape: escapeDefault, ...options }); }
+
   function bindModule(node, { onOpen = () => {}, onBack = null, host = globalThis.window } = {}) {
+    // onOpen(id, content): content is "notes" for field notes, "overview" otherwise.
     const module = node?.matches?.("[data-relic-module]") ? node : node?.querySelector?.("[data-relic-module]");
     if (!module) return () => {};
     const kind = module.dataset.relicModule;
@@ -231,6 +279,7 @@
     const select = kind === "projects" ? stack : insert;
     function showPanel(k) {
       panel = panels[k] || panels[0];
+      if (!panel) return; // Logs, Setup and Archive have no tabbed panels.
       panels.forEach((entry) => { entry.hidden = entry !== panel; });
       tabs.forEach((tab, i) => tab.setAttribute("aria-selected", String(panels[i] === panel)));
       select(Number(panel.dataset.index) || 0);
@@ -240,8 +289,15 @@
       const tab = event.target.closest("[data-relic-tab]");
       if (tab) { showPanel(Number(tab.dataset.relicTab)); return; }
       if (event.target.closest("[data-relic-back]") && onBack) { event.preventDefault(); event.stopPropagation(); onBack(); return; }
+      const drawer = event.target.closest("[data-relic-drawer]");
+      if (drawer) {
+        const open = drawer.getAttribute("aria-expanded") !== "true";
+        drawer.setAttribute("aria-expanded", String(open));
+        drawer.nextElementSibling.hidden = !open;
+        return;
+      }
       const open = event.target.closest("[data-relic-open]");
-      if (open?.dataset.relicOpen) { onOpen(open.dataset.relicOpen); return; }
+      if (open?.dataset.relicOpen) { onOpen(open.dataset.relicOpen, open.dataset.relicContent || "overview"); return; }
       const item = event.target.closest("[data-relic-item]");
       if (!item || swipe?.moved) return;
       const index = Number(item.dataset.relicItem);
@@ -262,6 +318,7 @@
       stack(Number(panel.dataset.index) + Math.sign(event.deltaY));
     };
     const onKey = (event) => {
+      if (!panel) return;
       const forward = kind === "projects" ? "ArrowDown" : "ArrowRight", back = kind === "projects" ? "ArrowUp" : "ArrowLeft";
       if (event.key === forward || event.key === back) { event.preventDefault(); select(Number(panel.dataset.index) + (event.key === forward ? 1 : -1)); }
       else if (event.key === "Enter" && event.target === panel) { event.preventDefault(); const current = items()[Number(panel.dataset.index)]; if (current) onOpen(current.dataset.record); }
@@ -283,5 +340,5 @@
     };
   }
 
-  return Object.freeze({ step, readouts, savedIndex, renderHome, bindDial, renderModule, bindModule });
+  return Object.freeze({ step, readouts, savedIndex, renderHome, bindDial, renderModule, renderList, renderHead, bindModule });
 });

@@ -57,6 +57,10 @@ const setupCreateLabels: Record<SetupGroupId, string> = {
 };
 
 export function SectionPage({ handheld, records, filingDay, section, onOpenRecord, onBack, onCreateRecord, onCreateSetupRecord, onEditSetupTool, currentGame, filedLogCount = 0 }: SectionPageProps) {
+  if (handheld && (section.id === "logs" || section.id === "setup" || section.id === "archive")) {
+    const list = section.id === "archive" ? (() => { const { folders, looseGroups } = buildFieldArchive(records); return [...looseGroups, ...folders].flatMap((group) => group.records); })() : records;
+    return <RelicList kind={section.id} records={list} filedLogCount={filedLogCount} onOpenRecord={onOpenRecord} onBack={onBack} />;
+  }
   if (section.id === "logs") {
     return <section className="section-page section-page--logs" aria-label="Field Notes">
       <SectionPageHeader handheld={handheld} section={section} countLabel={`${records.length} ${records.length === 1 ? "paper" : "papers"}`} readout={fieldDeskReadout(records, filedLogCount)} onCreateRecord={onCreateRecord} />
@@ -65,7 +69,7 @@ export function SectionPage({ handheld, records, filingDay, section, onOpenRecor
     </section>;
   }
   if (section.id === "broadcasts") {
-    return <BroadcastReceiver handheld={handheld} onCreateRecord={onCreateRecord} onOpenRecord={onOpenRecord} records={records} section={section} />;
+    return <BroadcastReceiver handheld={handheld} onBack={onBack} onCreateRecord={onCreateRecord} onOpenRecord={onOpenRecord} records={records} section={section} />;
   }
   if (section.id === "archive") {
     return <ArchiveFolders handheld={handheld} onOpenRecord={onOpenRecord} records={records} section={section} filingDay={filingDay} />;
@@ -127,9 +131,34 @@ function RelicModule({ kind, groups, records, onOpenRecord, onBack }: { kind: "p
   </section>;
 }
 
+// Handheld Logs, Setup and Archive: the relic's field printer, schematic bays and vault drawers.
+function RelicList({ kind, records, filedLogCount, onOpenRecord, onBack }: { kind: "logs" | "setup" | "archive"; records: RecordEntry[]; filedLogCount: number; onOpenRecord: SectionPageProps["onOpenRecord"]; onBack?: () => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const position = pocket.directory.findIndex(([id]) => id === kind);
+  const label = pocket.directory[position]?.[2] ?? kind;
+  const markup = useMemo(() => relic.renderList(kind, records, {
+    code: `${String(position + 1).padStart(2, "0")} / ${String(pocket.directory.length).padStart(2, "0")}`,
+    label, readout: relic.readouts(records)[kind],
+    excerpt: (record: RecordEntry) => recordDisplaySummary(record),
+    dateOf: (record: RecordEntry) => logArchiveDate(record),
+    groupOf: (record: RecordEntry) => setupGroupFor(record),
+    filedCount: filedLogCount
+  } as Parameters<typeof relic.renderList>[2]), [kind, records, position, label, filedLogCount]);
+  const latest = useRef({ records, onOpenRecord, onBack });
+  latest.current = { records, onOpenRecord, onBack };
+  useEffect(() => relic.bindModule(host.current, {
+    host: window,
+    onBack: () => latest.current.onBack?.(),
+    onOpen: (id, content) => { const record = latest.current.records.find((entry) => entry.id === id); if (record) latest.current.onOpenRecord(record, content as ContentKey); }
+  }), [markup]);
+  return <section className={`section-page section-page--${kind} relic-section`} aria-label={label}>
+    <div ref={host} style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: markup }} />
+  </section>;
+}
+
 // Recovered Broadcasts: the shared receiver (public/broadcasts.js) drawn into the page and bound
 // after each render, so the Studio and the public reader tune exactly alike.
-function BroadcastReceiver({ handheld, onCreateRecord, onOpenRecord, records, section }: Pick<SectionPageProps, "handheld" | "onCreateRecord" | "onOpenRecord" | "records" | "section">) {
+function BroadcastReceiver({ handheld, onBack, onCreateRecord, onOpenRecord, records, section }: Pick<SectionPageProps, "handheld" | "onBack" | "onCreateRecord" | "onOpenRecord" | "records" | "section">) {
   const host = useRef<HTMLDivElement>(null);
   const markup = useMemo(() => broadcasts.renderPage(records), [records]);
   const latest = useRef({ records, onOpenRecord });
@@ -144,7 +173,8 @@ function BroadcastReceiver({ handheld, onCreateRecord, onOpenRecord, records, se
     { label: "RECEIVING", value: count("receiving") },
     { label: "STANDBY", value: count("standby") }
   ];
-  return <section className="section-page section-page--broadcasts" aria-label="Recovered Broadcasts">
+  return <section className={handheld ? "section-page section-page--broadcasts relic-section" : "section-page section-page--broadcasts"} aria-label="Recovered Broadcasts">
+    {handheld ? <div style={{ display: "contents" }} onClick={(event) => { if ((event.target as Element).closest("[data-relic-back]")) onBack?.(); }} dangerouslySetInnerHTML={{ __html: relic.renderHead("broadcasts", { code: `${String(pocket.directory.findIndex(([id]) => id === "broadcasts") + 1).padStart(2, "0")} / ${String(pocket.directory.length).padStart(2, "0")}`, label: "Broadcasts", readout: relic.readouts(records).broadcasts }) }} /> : null}
     <SectionPageHeader handheld={handheld} section={section} countLabel={`${records.length} ${records.length === 1 ? "broadcast" : "broadcasts"}`} readout={readout} onCreateRecord={onCreateRecord} />
     <div ref={host} className="broadcast-receiver-host" dangerouslySetInnerHTML={{ __html: markup }} />
   </section>;

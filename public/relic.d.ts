@@ -5,7 +5,9 @@ declare const relic: {
   savedIndex(count: number, host?: Window): number | null;
   renderHome(entries: readonly Entry[], options?: { readout?: Record<string, string>; latest?: { id: string; title: string } | null; start?: number; escape?: (value: string) => string }): string;
   renderModule(kind: "projects" | "games", groups: { title: string; records: { id: string; title: string; status?: string; summary?: string; banner?: string; updated?: string; progress?: number; milestones?: unknown; meta?: Record<string, unknown> }[] }[], options?: { code?: string; label?: string; readout?: string; escape?: (value: string) => string; image?: (record: { banner?: string }) => string | undefined }): string;
-  bindModule(node: Element | null, options?: { onOpen?: (id: string) => void; onBack?: (() => void) | null; host?: Window }): () => void;
+  renderList(kind: "logs" | "setup" | "archive", records: { id: string; title: string; section?: string; type?: string; status?: string; summary?: string; updated?: string; meta?: Record<string, unknown> }[], options?: { code?: string; label?: string; readout?: string; escape?: (value: string) => string; excerpt?: (record: never) => string; dateOf?: (record: never) => string | undefined; groupOf?: (record: never) => string; filedCount?: number }): string;
+  renderHead(kind: string, options?: { code?: string; label?: string; readout?: string }): string;
+  bindModule(node: Element | null, options?: { onOpen?: (id: string, content: string) => void; onBack?: (() => void) | null; host?: Window }): () => void;
   bindDial(node: Element | null, options?: { onEnter?: ((section: string) => void) | null; onLatest?: ((id: string) => void) | null; host?: Window }): () => void;
 };
 export default relic;

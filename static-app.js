@@ -2044,10 +2044,21 @@ function selectFieldPaper(button) {
   if (fieldPeek) deck.querySelector(".field-paper-front")?.focus({ preventScroll: true });
 }
 
+// Handheld sections drawn by the relic (public/relic.js).
+function relicSection() { return Boolean(pocket?.isHandheld() && window.GestaltRelic?.renderList); }
+function relicHeadFor(sectionId) {
+  const position = pocket.directory.findIndex(([id]) => id === sectionId);
+  return { code: `${String(position + 1).padStart(2, "0")} / ${String(pocket.directory.length).padStart(2, "0")}`, label: pocket.directory[position]?.[2] || sectionId, readout: window.GestaltRelic.readouts(records)[sectionId] };
+}
+function relicList(kind, list, options) {
+  return `<section class="section-page section-page--${kind} relic-section" aria-label="${escapeHtml(relicHeadFor(kind).label)}">${window.GestaltRelic.renderList(kind, list, { ...relicHeadFor(kind), escape: escapeHtml, ...options })}</section>`;
+}
+
 function sectionPage(sectionId) {
   const section = sections.find((entry) => entry.id === sectionId) || sections[0];
   if (sectionId === "logs") {
     const { desk, archived } = partitionFieldLogs(recordsFor("logs"));
+    if (relicSection()) return relicList("logs", desk, { excerpt: recordDisplaySummary, dateOf: logArchiveDate, filedCount: archived.length });
     const readout = [
       { label: "DESK", value: String(desk.length).padStart(2, "0") },
       { label: "FILED", value: String(archived.length).padStart(2, "0") },
@@ -2065,6 +2076,10 @@ function sectionPage(sectionId) {
     ${renderFieldPapers(desk)}</section>`;
   }
   if (sectionId === "archive") {
+    if (relicSection()) {
+      const { folders, looseGroups } = buildFieldArchive([...recordsFor("archive"), ...recordsFor("logs")]);
+      return relicList("archive", [...looseGroups, ...folders].flatMap((group) => group.records), { dateOf: logArchiveDate });
+    }
     return renderArchiveFolders(section, [...recordsFor("archive"), ...recordsFor("logs")]);
   }
   if (sectionId === "broadcasts") {
@@ -2076,7 +2091,8 @@ function sectionPage(sectionId) {
       { label: "RECEIVING", value: count("receiving") },
       { label: "STANDBY", value: count("standby") }
     ];
-    return `<section class="section-page section-page--broadcasts" aria-label="Recovered Broadcasts">
+    return `<section class="section-page section-page--broadcasts${relicSection() ? " relic-section" : ""}" aria-label="Recovered Broadcasts">
+    ${relicSection() ? window.GestaltRelic.renderHead("broadcasts", relicHeadFor("broadcasts")) : ""}
     <header class="section-page-header">
       <span class="nav-mark" data-icon="${section.icon}" aria-hidden="true"></span>
       <div>
@@ -2104,6 +2120,7 @@ function sectionPage(sectionId) {
   }
 
   if (sectionId === "setup") {
+    if (relicSection()) return relicList("setup", visibleRecords, { groupOf: setupGroupFor });
     return renderSetupBay(section, visibleRecords, countLabel, readout);
   }
 
@@ -2398,7 +2415,7 @@ function syncRelic() {
   if (moduleNode !== relicModuleNode) {
     stopRelicModule?.();
     relicModuleNode = moduleNode;
-    stopRelicModule = moduleNode ? window.GestaltRelic?.bindModule(moduleNode, { onOpen: (id) => openRecord(id, "overview") }) : null;
+    stopRelicModule = moduleNode ? window.GestaltRelic?.bindModule(moduleNode, { onOpen: (id, content) => openRecord(id, content || "overview") }) : null;
   }
   const node = root.querySelector(".pocket-index > [data-relic-home]");
   if (node === relicNode) return;
