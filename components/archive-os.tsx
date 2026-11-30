@@ -143,7 +143,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const [inlineBusy, setInlineBusy] = useState(false);
   const [inlineDraftWindow, setInlineDraftWindow] = useState<RecordEntry | null>(null);
   const webSearchState = useRef({ ready: false, busy: true });
-  const webSearchAvailable = !panelOpen && !timelineOpen && !roadmapOpen && !osBehaviourOpen && !webSearchOpen && !connectionsOpen && !inlineRecordId;
+  const webSearchAvailable = !panelOpen && !timelineOpen && !roadmapOpen && !osBehaviourOpen && !webSearchOpen && !connectionsOpen && !(inlineRecordId && panelOpen);
   webSearchState.current = { ready: bootComplete && (localMemory === "granted" || localMemory === "session"), busy: !webSearchAvailable || searchOpen || navOpen };
   const searchRef = useRef<HTMLDivElement | null>(null);
   const holoClockRef = useRef<HTMLDivElement | null>(null);
@@ -852,7 +852,8 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   };
   const showBoot = !bootComplete;
   const deskReady = bootComplete && (localMemory === "granted" || localMemory === "session");
-  const deskBusy = hasFocusWindow || webSearchOpen || connectionsOpen || navOpen || Boolean(inlineRecordId);
+  // A minimized editor keeps its draft but no longer holds the desk: T and S work while it waits in the tray.
+  const deskBusy = hasFocusWindow || webSearchOpen || connectionsOpen || navOpen || Boolean(inlineRecordId && panelOpen);
   useDesktopNavigation(shellRef, desktopNavigationMode, deskReady, deskBusy, searchOpen, localMemory === "granted");
   // The first-landing tour: once on a first desktop visit when the desk settles, and again from
   // Settings ("Take the tour").

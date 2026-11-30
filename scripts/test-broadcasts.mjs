@@ -42,7 +42,7 @@ assert.equal(broadcasts.coverOf({ meta: { headerImage: "/media/h.webp" } }), "/m
 assert.equal(broadcasts.coverOf({ banner: "/b.png", headerImage: "/h.webp" }), "/b.png");
 assert.equal(broadcasts.yearOf(record("j", "feature", "Recovered", { year: "2004" })), "2004");
 
-// Two bands, oldest first along the dial, tuned at open to the most recently updated.
+// Two bands, oldest first along the dial; at open both rest on their first station, the first band tuned.
 const list = [
   record("f-old", "feature", "Recovered", {}, "2026-01-01", "2026-02-01"),
   record("f-new", "feature", "Receiving", {}, "2026-03-01", "2026-03-02"),
@@ -51,10 +51,12 @@ const list = [
 const grouped = broadcasts.bandRecords(list);
 assert.deepEqual(grouped.features.map((r) => r.id), ["f-old", "f-new"]);
 assert.deepEqual(grouped.serials.map((r) => r.id), ["s-one"]);
-assert.deepEqual(broadcasts.initialStation(list), { band: "serials", index: 0 });
+assert.deepEqual(broadcasts.initialStation(list), { band: "features", index: 0 });
+assert.deepEqual(broadcasts.initialStation(list.filter((r) => r.id === "s-one")), { band: "serials", index: 0 }, "No features: the serials band is tuned");
 const page = broadcasts.renderPage(list);
-assert.match(page, /data-band="features"[^>]*data-position="1"/, "The other band rests on its newest station");
-assert.match(page, /data-band="serials"[^>]*data-active/);
+assert.match(page, /data-band="features"[^>]*data-position="0"/, "Both bands start lined up at the left");
+assert.match(page, /data-band="serials"[^>]*data-position="0"/);
+assert.match(page, /data-band="features"[^>]*data-active/, "The first band is tuned in");
 assert.match(page, /<template data-readout="0"[^>]*>[\s\S]*EP 12 \/ 24[\s\S]*AWAITING FULL SIGNAL/);
 assert.match(broadcasts.renderPage([]), /NO SIGNAL/);
 assert.match(broadcasts.readout(record("<x>", "feature", "Recovered", { rating: 8 }), "features", 0), /&lt;x&gt;[\s\S]*SIGNAL QUALITY <b>8<\/b> \/ 10/, "Titles are escaped");

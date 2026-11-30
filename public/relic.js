@@ -157,6 +157,40 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       }, 42);
       items.forEach((item) => decoding.set(item.node, { final: item.final, timer }));
     }
+    // The backdrop's blur, baked once: each picture is drawn at a few dozen pixels and stretched back up,
+    // so turning swaps a tiny picture instead of re-blurring a full-screen one on every step.
+    const softCache = host.__gestaltSoftBackdrops || (host.__gestaltSoftBackdrops = new Map());
+    function soften(url) {
+      if (!url || typeof host.Image !== "function") return Promise.resolve(null);
+      if (softCache.has(url)) return softCache.get(url);
+      const job = new Promise((resolve) => {
+        const doc = host.document, image = new host.Image();
+        try { if (new URL(url, host.location.href).origin !== host.location.origin) image.crossOrigin = "anonymous"; } catch {}
+        image.decoding = "async";
+        image.onload = () => {
+          try {
+            const width = 40, height = Math.max(1, Math.round(width * (image.naturalHeight || 1) / (image.naturalWidth || 1)));
+            const canvas = doc.createElement("canvas");
+            canvas.width = width; canvas.height = height;
+            canvas.getContext("2d").drawImage(image, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", .8));
+          } catch { resolve(null); }
+        };
+        image.onerror = () => resolve(null);
+        image.src = url;
+      });
+      softCache.set(url, job);
+      return job;
+    }
+    function paint(layer, url) {
+      layer.dataset.picture = url || "";
+      if (!url) { layer.style.backgroundImage = "none"; layer.removeAttribute("data-soft"); return; }
+      soften(url).then((soft) => {
+        if (layer.dataset.picture !== url) return;
+        layer.style.backgroundImage = `url("${(soft || url).replace(/["\\\n]/g, encodeURIComponent)}")`;
+        layer.toggleAttribute("data-soft", Boolean(soft));
+      });
+    }
     let arrivalTimers = [];
     function arrive(block) {
       arrivalTimers.forEach((timer) => host.clearInterval(timer));
@@ -209,19 +243,19 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       home.querySelectorAll("[data-relic-preview]").forEach((block) => {
         const shown = block.dataset.relicPreview === mark.dataset.section;
         block.hidden = !shown;
-        if (shown && !reduced()) { block.classList.remove("is-arriving"); void block.offsetWidth; block.classList.add("is-arriving"); arrive(block); }
+        if (shown && !reduced()) { block.classList.remove("is-arriving"); host.requestAnimationFrame(() => block.classList.add("is-arriving")); arrive(block); }
       });
       // The backdrop crossfades to the new section's picture (or fades out if it has none).
       const [shown, hidden] = [...home.querySelectorAll(".relic-backdrop")].sort((a, b) => Number(b.hasAttribute("data-on")) - Number(a.hasAttribute("data-on")));
       if (hidden) {
         const picture = mark.dataset.backdrop;
-        hidden.style.backgroundImage = picture ? `url("${picture.replace(/["\\\n]/g, encodeURIComponent)}")` : "none";
+        paint(hidden, picture);
         hidden.toggleAttribute("data-on", Boolean(picture));
         shown?.removeAttribute("data-on");
       }
       try { host.sessionStorage?.setItem(dialKey, String(index)); } catch {}
       if (changed && buzz && !reduced()) { try { host.navigator?.vibrate?.(8); } catch {} }
-      if (changed) { home.classList.remove("is-turned"); void home.offsetWidth; home.classList.add("is-turned"); }
+      if (changed) { home.classList.remove("is-turned"); host.requestAnimationFrame(() => home.classList.add("is-turned")); }
       if (changed && !reduced()) {
         decode([...mark.querySelectorAll(".relic-glyphs i")], 4);
         decode([home.querySelector("[data-relic-name]")], 3);
@@ -231,7 +265,7 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
         dial.append(ping);
         ping.addEventListener("animationend", () => ping.remove(), { once: true });
         host.setTimeout(() => ping.remove(), 900);
-        home.querySelector('.relic-arc[data-dist="0"]')?.animate?.([{ opacity: 1, filter: "brightness(1.8)" }, { filter: "none" }], { duration: 260, easing: "ease-out" });
+        home.querySelector('.relic-arc[data-dist="0"]')?.animate?.([{ opacity: .4 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
       }
     }
     const onDown = (event) => {
@@ -300,6 +334,10 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       else if (!event.target.closest("button, a, input, .relic-dial, [data-relic-console], .relic-pull")) enter();
     };
     arrive(home.querySelector("[data-relic-preview]:not([hidden])"));
+    // The first backdrop swaps to its soft copy; the other sections' copies are made in the background.
+    const firstLayer = home.querySelector(".relic-backdrop[data-on]");
+    if (firstLayer) paint(firstLayer, marks[index]?.dataset.backdrop);
+    marks.forEach((mark, k) => host.setTimeout(() => soften(mark.dataset.backdrop), 400 + k * 160));
     dial.addEventListener("pointerdown", onDown);
     dial.addEventListener("pointermove", onMove);
     dial.addEventListener("pointerup", onUp);

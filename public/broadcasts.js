@@ -66,14 +66,13 @@
     const sorted = [...(records || [])].filter((record) => record?.section === "broadcasts").sort((a, b) => order(a).localeCompare(order(b)) || text(a.title).localeCompare(text(b.title)));
     return Object.fromEntries(bands.map((band) => [band.id, sorted.filter((record) => kindOf(record) === band.id)]));
   }
-  // Tuned at open: the most recently updated broadcast.
+  // At open the receiver is at rest: both bands start at their first station, lined up on the needle,
+  // and the first band with stations is tuned in. (Tuning to the latest entry left the two bands in
+  // different places, one mid-band and the other at its far end.)
   function initialStation(records) {
     const grouped = bandRecords(records);
-    let best = null;
-    for (const band of bands) grouped[band.id].forEach((record, index) => {
-      if (!best || text(record.updated) > text(best.record.updated)) best = { band: band.id, index, record };
-    });
-    return best ? { band: best.band, index: best.index } : { band: "features", index: 0 };
+    const band = bands.find((entry) => grouped[entry.id].length) || bands[0];
+    return { band: band.id, index: 0 };
   }
 
   // The monitor shows a snippet of the summary (the overall thoughts); notes stay in the entry.
@@ -113,7 +112,7 @@
     const total = bands.reduce((sum, band) => sum + grouped[band.id].length, 0);
     const bandMarkup = bands.map((band) => {
       const list = grouped[band.id];
-      const index = start.band === band.id ? start.index : Math.max(0, list.length - 1);
+      const index = start.band === band.id ? start.index : 0;
       const stations = list.map((record, i) => `<button class="receiver-station" type="button" tabindex="-1" data-station="${i}" data-record="${escape(record.id)}" data-state="${stateOf(record)}" data-title="${escape(text(record.title).toLowerCase())}" style="--station: ${i}" aria-label="${escape(record.title)}, ${frequency(band.id, i)} ${band.unit}">${frequency(band.id, i)}</button>`).join("");
       const templates = list.map((record, i) => `<template data-readout="${i}" data-cover="${escape(coverOf(record) ? image(coverOf(record)) : "")}" data-state="${stateOf(record)}" data-card-frequency="${escape(`${frequency(band.id, i)} ${band.unit}`)}" data-card-title="${escape(text(record.title))}">${readout(record, band.id, i, { escape })}</template>`).join("");
       return `<section class="receiver-band" data-band="${band.id}" data-position="${index}" tabindex="0" aria-label="${band.title.charAt(0) + band.title.slice(1).toLowerCase()} band, ${list.length} ${list.length === 1 ? "station" : "stations"}. Arrow keys tune, Enter opens."${start.band === band.id ? " data-active" : ""}>

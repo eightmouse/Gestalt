@@ -435,3 +435,11 @@ console.log("Desktop navigation passed: T shortcut, input guards, System Tips, w
   assert.match(readFileSync(new URL("../components/archive-os.tsx", import.meta.url), "utf8"), /if \(desktopNavigation\.paletteKey\(event\) \|\|/);
   console.log("Palette key on any layout passed.");
 }
+
+// A minimized note editor keeps its draft but releases the desk (T and S work while it waits in the tray).
+{
+  const os = readFileSync(new URL("../components/archive-os.tsx", import.meta.url), "utf8");
+  assert.match(os, /const deskBusy = [^;]*Boolean\(inlineRecordId && panelOpen\);/, "Only an open editor holds the desk");
+  assert.match(os, /const webSearchAvailable = [^;]*!\(inlineRecordId && panelOpen\);/);
+  console.log("Minimized editor releases the desk passed.");
+}
