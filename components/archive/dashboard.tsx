@@ -68,6 +68,8 @@ const defaultWeatherState: WeatherState = {
 };
 
 let cachedWeather = defaultWeatherState;
+// The handheld console reads the last weather the Dashboard fetched.
+export function weatherReading() { return cachedWeather; }
 let weatherLoaded = false;
 
 export function ArchiveDashboard({
@@ -251,78 +253,82 @@ function dashboardRecordStateKey(status: string): string {
   return status.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "unknown";
 }
 
+// The weather fetch, shared by the Dashboard panel and the handheld console.
+const weatherListeners = new Set<(next: WeatherState) => void>();
+export async function loadWeather(): Promise<WeatherState> {
+  if (cachedWeather.loading) {
+    return cachedWeather;
+  }
+
+  const updateWeather = (next: WeatherState) => {
+    cachedWeather = next;
+    weatherListeners.forEach((listener) => listener(next));
+  };
+
+  if (typeof fetch !== "function") {
+    updateWeather({
+      ...cachedWeather,
+      condition: "Signal unavailable",
+      meta: "This browser cannot read weather",
+      note: "Weather remains client-side; no location is stored.",
+      loading: false
+    });
+    weatherLoaded = true;
+    return cachedWeather;
+  }
+
+  updateWeather({
+    ...cachedWeather,
+    loading: true,
+    condition: "Reading signal",
+    meta: "Resolving approximate sky",
+    note: "No browser permission dialog is required."
+  });
+
+  try {
+    const location = await resolveWeatherLocation();
+    const latitude = location.latitude.toFixed(3);
+    const longitude = location.longitude.toFixed(3);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m&forecast_hours=12&timezone=auto`;
+    const response = await fetch(url);
+    const data = await response.json();
+    const current = data.current ?? {};
+
+    updateWeather({
+      label: "AUTO WEATHER",
+      temp: Number.isFinite(current.temperature_2m) ? `${Math.round(current.temperature_2m)}C` : "--",
+      condition: weatherCodeLabel(Number(current.weather_code)),
+      meta: `Humidity ${current.relative_humidity_2m ?? "--"}% / Wind ${current.wind_speed_10m ?? "--"} kmh`,
+      note: `${location.label}, approximate: found from your connection by ipapi.co. Gestalt keeps nothing.`,
+      loading: false,
+      trace: Array.isArray(data.hourly?.temperature_2m) ? data.hourly.temperature_2m : []
+    });
+    weatherLoaded = true;
+  } catch {
+    updateWeather({
+      label: "AUTO WEATHER",
+      temp: "--",
+      condition: "Signal interrupted",
+      meta: "Weather endpoints did not respond",
+      note: "Try again later; the archive remains offline-safe.",
+      loading: false
+    });
+    weatherLoaded = true;
+  }
+  return cachedWeather;
+}
+
 function WeatherPanel() {
   const mountedRef = useRef(false);
   const [weather, setWeather] = useState<WeatherState>(cachedWeather);
 
-  const requestWeather = async () => {
-    if (cachedWeather.loading) {
-      return;
-    }
-
-    const updateWeather = (next: WeatherState) => {
-      cachedWeather = next;
-
-      if (mountedRef.current) {
-        setWeather(next);
-      }
-    };
-
-    if (typeof fetch !== "function") {
-      updateWeather({
-        ...cachedWeather,
-        condition: "Signal unavailable",
-        meta: "This browser cannot read weather",
-        note: "Weather remains client-side; no location is stored.",
-        loading: false
-      });
-      weatherLoaded = true;
-      return;
-    }
-
-    updateWeather({
-      ...cachedWeather,
-      loading: true,
-      condition: "Reading signal",
-      meta: "Resolving approximate sky",
-      note: "No browser permission dialog is required."
-    });
-
-    try {
-      const location = await resolveWeatherLocation();
-      const latitude = location.latitude.toFixed(3);
-      const longitude = location.longitude.toFixed(3);
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m&forecast_hours=12&timezone=auto`;
-      const response = await fetch(url);
-      const data = await response.json();
-      const current = data.current ?? {};
-
-      updateWeather({
-        label: "AUTO WEATHER",
-        temp: Number.isFinite(current.temperature_2m) ? `${Math.round(current.temperature_2m)}C` : "--",
-        condition: weatherCodeLabel(Number(current.weather_code)),
-        meta: `Humidity ${current.relative_humidity_2m ?? "--"}% / Wind ${current.wind_speed_10m ?? "--"} kmh`,
-        note: `${location.label}, approximate: found from your connection by ipapi.co. Gestalt keeps nothing.`,
-        loading: false,
-        trace: Array.isArray(data.hourly?.temperature_2m) ? data.hourly.temperature_2m : []
-      });
-      weatherLoaded = true;
-    } catch {
-      updateWeather({
-        label: "AUTO WEATHER",
-        temp: "--",
-        condition: "Signal interrupted",
-        meta: "Weather endpoints did not respond",
-        note: "Try again later; the archive remains offline-safe.",
-        loading: false
-      });
-      weatherLoaded = true;
-    }
-  };
+  const requestWeather = () => loadWeather();
 
   useEffect(() => {
     mountedRef.current = true;
     setWeather(cachedWeather);
+    const listener = (next: WeatherState) => { if (mountedRef.current) setWeather(next); };
+    weatherListeners.add(listener);
 
     if (!pocket.isHandheld() && !weatherLoaded && !cachedWeather.loading) {
       void requestWeather();
@@ -330,6 +336,7 @@ function WeatherPanel() {
 
     return () => {
       mountedRef.current = false;
+      weatherListeners.delete(listener);
     };
   }, []);
 

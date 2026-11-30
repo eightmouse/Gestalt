@@ -922,7 +922,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       }} localReview={process.env.NODE_ENV === "development" ? <LocalReviewButton /> : undefined} />
       <section className={hasFocusWindow ? "workspace has-record" : "workspace"} data-pocket-section={activeSection} aria-label={handheld ? "Gestalt Pocket Index" : "Gestalt dashboard"}>
         {publicReader ? <p className="record-link-notice" role="status">{recordLinkMissing ? "This record is not available in the archive." : ""}</p> : null}
-        <PocketIndex records={archiveRecords} latest={latestLog} dispatches={pocketDispatches} onSection={openSection} onBack={openHome} onRead={(record, dispatch) => {
+        <PocketIndex records={archiveRecords} latest={latestLog} dispatches={pocketDispatches} onSearch={() => setSearchOpen((current) => !current)} onSettings={() => { setSearchOpen(false); setSearchQuery(""); setOsBehaviourOpen(true); }} onSection={openSection} onBack={openHome} onRead={(record, dispatch) => {
           if (dispatch?.noteId) openAddressedRecord(record, dispatch.noteId);
           else openRecord(record, dispatch?.content, dispatch?.noteIndex);
         }} />

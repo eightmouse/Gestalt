@@ -1,6 +1,10 @@
 import { ArrowLeft, ArrowUpRight, ChevronRight, Search, Settings } from "lucide-react";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import relic from "@/public/relic.js";
+import { steamBannerImage } from "@/public/steam-display.mjs";
+import chromeClock from "@/public/chrome-clock.js";
+import waymarks from "@/public/waymarks.js";
+import { loadWeather, weatherReading } from "@/components/archive/dashboard";
 import { shortDate, type ActivityEntry } from "@/components/archive/record-utils";
 import pocket from "@/public/pocket-index.js";
 import type { RecordEntry, RecordSection } from "@/lib/types";
@@ -8,6 +12,7 @@ import type { RecordEntry, RecordSection } from "@/lib/types";
 export function PocketHeader({ searchOpen, onHome, onSearch, onSettings, localReview }: { searchOpen: boolean; onHome: () => void; onSearch: () => void; onSettings: () => void; localReview?: ReactNode }) {
   return <header className="pocket-header">
     <button className="pocket-brand" type="button" aria-label="Gestalt home" onClick={onHome}><strong>GESTALT</strong><small>HANDHELD FIELD MODE</small></button>
+    <span className="relic-bar-clock" aria-hidden="true"><b data-relic-clock-time /><small data-relic-clock-date /></span>
     <div className="pocket-tools">
       <button type="button" data-search-toggle aria-expanded={searchOpen} onClick={onSearch}><Search size={16} aria-hidden="true" />Search</button>
       <button type="button" data-open-os-behaviour aria-haspopup="dialog" onClick={onSettings}><Settings size={16} aria-hidden="true" />Settings</button>
@@ -17,15 +22,25 @@ export function PocketHeader({ searchOpen, onHome, onSearch, onSettings, localRe
 }
 
 // The relic's home: the shared core dial, so the Studio and the public reader turn alike.
-function RelicHome({ records, latest, onSection, onRead }: { records: RecordEntry[]; latest?: RecordEntry; onSection: (section: RecordSection) => void; onRead: (record: RecordEntry) => void }) {
+function RelicHome({ records, latest, onSection, onRead, onSearch, onSettings }: { records: RecordEntry[]; latest?: RecordEntry; onSection: (section: RecordSection) => void; onRead: (record: RecordEntry) => void; onSearch?: () => void; onSettings?: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const markup = useMemo(() => relic.renderHome(pocket.directory, {
     readout: relic.readouts(records),
     latest: latest ? { id: latest.id, title: latest.title } : null,
-    start: typeof window === "undefined" ? 0 : relic.savedIndex(pocket.directory.length) ?? 0
-  }), [records, latest]);
-  const handlers = useRef({ onSection, onRead, latest });
-  handlers.current = { onSection, onRead, latest };
+    start: typeof window === "undefined" ? 0 : relic.savedIndex(pocket.directory.length) ?? 0,
+    backdrop: relic.backdrops(records, ((record: RecordEntry) => (record.section === "games" ? steamBannerImage(record.banner) : null) || record.banner || (typeof record.meta.headerImage === "string" ? record.meta.headerImage : "")) as never)
+  }) + relic.renderConsole(relic.consoleNotes(records, pocket.directory)), [records, latest]);
+  const handlers = useRef({ onSection, onRead, latest, records, onSearch, onSettings });
+  handlers.current = { onSection, onRead, latest, records, onSearch, onSettings };
+  useEffect(() => relic.bindConsole(host.current, {
+    host: window,
+    clock: chromeClock,
+    weather: () => { const now = weatherReading(); return now.temp && now.temp !== "--" ? now : loadWeather(); },
+    waymarks: () => waymarks.readCounts(window).then((counts) => counts?.total ?? null),
+    onOpen: (id) => { const record = handlers.current.records.find((entry) => entry.id === id); if (record) handlers.current.onRead(record); },
+    onSearch: () => handlers.current.onSearch?.(),
+    onSettings: () => handlers.current.onSettings?.()
+  }), [markup]);
   useEffect(() => relic.bindDial(host.current, {
     host: window,
     onEnter: (section) => handlers.current.onSection(section as RecordSection),
@@ -34,8 +49,10 @@ function RelicHome({ records, latest, onSection, onRead }: { records: RecordEntr
   return <div ref={host} className="relic-home-host" style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: markup }} />;
 }
 
-export function PocketIndex({ records, latest, dispatches, onSection, onRead, onBack }: {
+export function PocketIndex({ records, latest, dispatches, onSection, onRead, onBack, onSearch, onSettings }: {
   records?: RecordEntry[];
+  onSearch?: () => void;
+  onSettings?: () => void;
   latest?: RecordEntry;
   dispatches: ActivityEntry[];
   onSection: (section: RecordSection) => void;
@@ -48,7 +65,7 @@ export function PocketIndex({ records, latest, dispatches, onSection, onRead, on
   };
   if (records) return <>
     <div className="pocket-context"><button type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />Back to Index</button></div>
-    <div className="pocket-index"><RelicHome records={records} latest={latest} onSection={onSection} onRead={(record) => onRead(record)} /></div>
+    <div className="pocket-index"><RelicHome records={records} latest={latest} onSection={onSection} onRead={(record) => onRead(record)} onSearch={onSearch} onSettings={onSettings} /></div>
   </>;
   return <>
     <div className="pocket-context"><button type="button" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />Back to Index</button></div>

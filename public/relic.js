@@ -34,12 +34,27 @@
     try { const value = Number(host?.sessionStorage?.getItem(dialKey)); return Number.isInteger(value) && value >= 0 && value < count ? value : null; } catch { return null; }
   }
 
+  // A picture per section for the blurred backdrop: the most recently updated record that has one.
+  function backdrops(records = [], pictureOf = (record) => record?.banner || record?.headerImage || record?.meta?.headerImage) {
+    const best = {};
+    for (const record of records) {
+      const picture = pictureOf(record);
+      const section = record?.section === "logs" && record?.archived ? "archive" : record?.section;
+      if (!picture || !section) continue;
+      if (!best[section] || String(record.updated || "") > String(best[section].updated || "")) best[section] = { updated: record.updated, picture };
+    }
+    return Object.fromEntries(Object.entries(best).map(([section, entry]) => [section, entry.picture]));
+  }
+
   // entries: [[id, code, label], ...] (pocket.directory); latest: { id, title } or null.
-  function renderHome(entries, { readout = {}, latest = null, start = 0, escape = escapeDefault } = {}) {
+  function renderHome(entries, { readout = {}, latest = null, start = 0, escape = escapeDefault, backdrop = {} } = {}) {
     const index = Math.max(0, Math.min(entries.length - 1, start));
     const [id, , label] = entries[index] || ["projects", "02", "Projects"];
-    const marks = entries.map(([section, number, name], k) => `<button class="relic-mark" type="button" tabindex="-1" data-relic-mark="${k}" data-section="${escape(section)}" data-code="${escape(number)}" data-label="${escape(name)}" data-readout="${escape(readout[section] || "")}" style="--k: ${k}" aria-label="${escape(name)}"${k === index ? " data-current" : ""}><span>${escape(name.toUpperCase())}</span></button>`).join("");
+    const marks = entries.map(([section, number, name], k) => `<button class="relic-mark" type="button" tabindex="-1" data-relic-mark="${k}" data-section="${escape(section)}" data-code="${escape(number)}" data-label="${escape(name)}" data-readout="${escape(readout[section] || "")}" data-backdrop="${escape(backdrop[section] || "")}" style="--k: ${k}" aria-label="${escape(name)}"${k === index ? " data-current" : ""}><span class="relic-glyphs" style="--n: ${[...name].length}">${[...name.toUpperCase()].map((char, i) => `<i style="--i: ${i}">${char === " " ? "&nbsp;" : escape(char)}</i>`).join("")}</span></button>`).join("");
+    const firstBackdrop = backdrop[id] || "";
+    const layer = (on) => `<i class="relic-backdrop" aria-hidden="true"${on && firstBackdrop ? ` style="background-image: url(&quot;${escape(firstBackdrop)}&quot;)" data-on` : ""}></i>`;
     return `<div class="relic-home" data-relic-home data-index="${index}" style="--turn: ${index}">
+      ${layer(true)}${layer(false)}
       <div class="relic-face" aria-live="polite">
         <small class="relic-code" data-relic-code>${pad(index + 1)} / ${pad(entries.length)}</small>
         <h1 class="relic-name" data-relic-name>${escape(label)}</h1>
@@ -47,8 +62,8 @@
       </div>
       ${latest ? `<button class="relic-latest" type="button" data-open-record="${escape(latest.id)}" data-relic-latest="${escape(latest.id)}"><small>LATEST FIELD NOTE</small><strong>${escape(latest.title)}</strong></button>` : ""}
       <div class="relic-dial" tabindex="0" aria-label="Section dial. Left and right turn it, Enter opens the section." aria-roledescription="dial">
-        <div class="relic-ring" aria-hidden="true"><i class="relic-ticks"></i>${marks}</div>
-        <i class="relic-needle" aria-hidden="true"></i>
+        <div class="relic-ring" aria-hidden="true"><i class="relic-ticks"></i>${entries.map((entry, k) => `<i class="relic-arc" style="--k: ${k}" data-dist="${Math.min(3, Math.abs(k - index))}"></i>`).join("")}${marks}</div>
+        <i class="relic-needle" aria-hidden="true"></i><i class="relic-orbit" aria-hidden="true"></i>
         <button class="relic-core" type="button" data-open-section="${escape(id)}" data-relic-enter aria-label="Open ${escape(label)}"><span class="nav-mark" data-icon="${escape(id)}" aria-hidden="true"></span><small>ENTER</small></button>
       </div>
       <nav class="relic-sections" aria-label="Archive sections">${entries.map(([section, , name]) => `<button type="button" data-open-section="${escape(section)}">${escape(name)}</button>`).join("")}</nav>
@@ -64,6 +79,27 @@
     const core = home.querySelector(".relic-core");
     const reduced = () => host.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let index = Number(home.dataset.index) || 0, drag = null;
+    // The Gestalt click: letters resolve out of cipher glyphs, a few frames, like the Dashboard headline.
+    const cipher = "▚▞▖▗▘▝░▒#%&$@§¤";
+    const decoding = new WeakMap();
+    function decode(nodes, frames) {
+      // One element: its text resolves left to right. Several (the bent ring letters, one per element):
+      // they resolve as one word.
+      const items = nodes.filter(Boolean).map((node) => ({ node, final: decoding.get(node)?.final ?? node.textContent }));
+      const single = items.length === 1;
+      items.forEach(({ node }) => host.clearInterval(decoding.get(node)?.timer));
+      let frame = 0;
+      const scramble = (final, i, total) => final === " " || final === " " || i < (total * frame) / frames ? final : cipher[(i * 7 + frame * 3) % cipher.length];
+      const timer = host.setInterval(() => {
+        frame += 1;
+        items.forEach(({ node, final }, k) => {
+          if (frame > frames) { node.textContent = final; decoding.delete(node); return; }
+          node.textContent = single ? [...final].map((char, i) => scramble(char, i, final.length)).join("") : scramble(final, k, items.length);
+        });
+        if (frame > frames) host.clearInterval(timer);
+      }, 42);
+      items.forEach((item) => decoding.set(item.node, { final: item.final, timer }));
+    }
     function select(next, { buzz = true } = {}) {
       const target = Math.max(0, Math.min(marks.length - 1, next));
       ring.style.removeProperty("--drag");
@@ -74,6 +110,8 @@
       home.dataset.index = String(index);
       home.style.setProperty("--turn", String(index));
       marks.forEach((entry, k) => entry.toggleAttribute("data-current", k === index));
+      // The projected arcs: lit at the needle, half-lit beside it, fading beyond.
+      home.querySelectorAll(".relic-arc").forEach((arc, k) => arc.setAttribute("data-dist", String(Math.min(3, Math.abs(k - index)))));
       // The position on the dial (the Dashboard is not on the handheld dial).
       home.querySelector("[data-relic-code]").textContent = `${pad(index + 1)} / ${pad(marks.length)}`;
       home.querySelector("[data-relic-name]").textContent = mark.dataset.label;
@@ -81,9 +119,28 @@
       core.dataset.openSection = mark.dataset.section;
       core.setAttribute("aria-label", `Open ${mark.dataset.label}`);
       core.querySelector(".nav-mark")?.setAttribute("data-icon", mark.dataset.section);
+      // The backdrop crossfades to the new section's picture (or fades out if it has none).
+      const [shown, hidden] = [...home.querySelectorAll(".relic-backdrop")].sort((a, b) => Number(b.hasAttribute("data-on")) - Number(a.hasAttribute("data-on")));
+      if (hidden) {
+        const picture = mark.dataset.backdrop;
+        hidden.style.backgroundImage = picture ? `url("${picture.replace(/["\\\n]/g, encodeURIComponent)}")` : "none";
+        hidden.toggleAttribute("data-on", Boolean(picture));
+        shown?.removeAttribute("data-on");
+      }
       try { host.sessionStorage?.setItem(dialKey, String(index)); } catch {}
       if (changed && buzz && !reduced()) { try { host.navigator?.vibrate?.(8); } catch {} }
       if (changed) { home.classList.remove("is-turned"); void home.offsetWidth; home.classList.add("is-turned"); }
+      if (changed && !reduced()) {
+        decode([...mark.querySelectorAll(".relic-glyphs i")], 4);
+        decode([home.querySelector("[data-relic-name]")], 3);
+        const ping = host.document.createElement("i");
+        ping.className = "relic-ping";
+        ping.setAttribute("aria-hidden", "true");
+        dial.append(ping);
+        ping.addEventListener("animationend", () => ping.remove(), { once: true });
+        host.setTimeout(() => ping.remove(), 900);
+        home.querySelector('.relic-arc[data-dist="0"]')?.animate?.([{ opacity: 1, filter: "brightness(1.8)" }, { filter: "none" }], { duration: 260, easing: "ease-out" });
+      }
     }
     const onDown = (event) => {
       if (event.button !== 0 || event.target.closest(".relic-core")) return;
@@ -101,7 +158,7 @@
       const { moved, x, mark } = drag;
       drag = null;
       home.classList.remove("is-dragging");
-      if (!moved) { if (mark) select(Number(mark.dataset.relicMark)); return; }
+      if (!moved) { if (mark && Number(mark.dataset.relicMark) !== index) select(Number(mark.dataset.relicMark)); else enter(); return; }
       select(index - Math.round((event.clientX - x) / 64));
     };
     const onWheel = (event) => {
@@ -116,8 +173,36 @@
       else if (event.key === "Home" || event.key === "End") { event.preventDefault(); select(event.key === "Home" ? 0 : marks.length - 1); }
       else if (event.key === "Enter" && event.target === dial) { event.preventDefault(); core.click(); }
     };
+    // Entering: the core, the section name, or a tap on the dial that isn't a mark. The dial spins
+    // away and the face falls through the core, then the section opens (at once with Reduced Motion).
+    let entering = false, passThrough = false, enterTimer = 0;
+    function enter() {
+      if (entering) return;
+      if (reduced()) { passThrough = true; core.click(); return; }
+      entering = true;
+      // A ring of light ripples out from the core first; the dive follows.
+      const ripple = host.document.createElement("i");
+      ripple.className = "relic-ripple";
+      ripple.setAttribute("aria-hidden", "true");
+      dial.append(ripple);
+      ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
+      host.setTimeout(() => ripple.remove(), 1200);
+      home.classList.add("is-entering");
+      try { host.navigator?.vibrate?.(14); } catch {}
+      enterTimer = host.setTimeout(() => {
+        passThrough = true;
+        core.click();
+        entering = false;
+        host.setTimeout(() => home.classList.remove("is-entering"), 600);
+      }, 340);
+    }
     const onClick = (event) => {
-      if (event.target.closest(".relic-core") && onEnter) { event.preventDefault(); event.stopPropagation(); onEnter(core.dataset.openSection); }
+      if (event.target.closest(".relic-core")) {
+        if (!passThrough) { event.preventDefault(); event.stopPropagation(); enter(); return; }
+        passThrough = false;
+        if (onEnter) { event.preventDefault(); event.stopPropagation(); onEnter(core.dataset.openSection); }
+        return;
+      }
       else if (event.target.closest(".relic-sections [data-open-section]") && onEnter) { event.preventDefault(); event.stopPropagation(); onEnter(event.target.closest("[data-open-section]").dataset.openSection); }
       else if (event.target.closest("[data-relic-latest]") && onLatest) { event.preventDefault(); event.stopPropagation(); onLatest(event.target.closest("[data-relic-latest]").dataset.relicLatest); }
     };
@@ -129,6 +214,7 @@
     dial.addEventListener("keydown", onKey);
     home.addEventListener("click", onClick);
     return () => {
+      host.clearTimeout(enterTimer);
       dial.removeEventListener("pointerdown", onDown);
       dial.removeEventListener("pointermove", onMove);
       dial.removeEventListener("pointerup", onUp);
@@ -156,7 +242,9 @@
   }
   function projectPlate(record, index, { escape, image }) {
     const progress = Math.max(0, Math.min(100, Math.round(Number(record.progress) || 0)));
-    const art = record.banner ? image(record) : "";
+    const samples = field(record, "samples");
+    const firstSample = Array.isArray(samples) ? samples[0] : String(samples || "").split(/[,\n]/)[0];
+    const art = (record.banner ? image(record) : "") || String(firstSample || "").trim() || field(record, "headerImage") || "";
     const stop = nextStop(record);
     return '<article class="relic-plate" data-relic-item="' + index + '" data-record="' + escape(record.id) + '" style="--d: ' + index + '"' + (index > 2 ? ' data-gone="far"' : '') + (index ? ' aria-hidden="true"' : '') + '>' +
       (art ? '<div class="relic-plate-art" style="background-image: url(&quot;' + escape(art) + '&quot;)"></div>' : '<div class="relic-plate-art relic-plate-art--blank"></div>') +
@@ -167,10 +255,13 @@
       '<button class="relic-plate-open" type="button" data-relic-open="' + escape(record.id) + '" tabindex="-1">Open ' + escape(record.title) + '</button></div></article>';
   }
   function cartridge(record, index, { escape, image }) {
-    const art = record.banner ? image(record) : "";
+    const art = (record.banner ? image(record) : "") || field(record, "headerImage") || "";
+    const capacity = String(field(record, "playtime") || "").toUpperCase() || String(record.status || "").toUpperCase();
     const facts = [field(record, "playtime"), field(record, "lastPlayed") ? "LAST " + field(record, "lastPlayed") : ""].filter(Boolean).join(" · ");
-    return '<button class="relic-cart" type="button" data-relic-item="' + index + '" data-record="' + escape(record.id) + '" data-cover="' + escape(art) + '" data-title="' + escape(record.title) + '" data-state="' + escape(String(record.status || "").toUpperCase()) + '" data-facts="' + escape(facts) + '" aria-label="Insert ' + escape(record.title) + '">' +
-      '<span class="relic-cart-label"' + (art ? ' style="background-image: url(&quot;' + escape(art) + '&quot;)"' : '') + '></span><b>' + escape(record.title) + '</b></button>';
+    return '<button class="relic-cart relic-sd" type="button" data-relic-item="' + index + '" data-record="' + escape(record.id) + '" data-cover="' + escape(art) + '" data-title="' + escape(record.title) + '" data-state="' + escape(String(record.status || "").toUpperCase()) + '" data-facts="' + escape(facts) + '" style="--i: ' + index + '" aria-label="Insert ' + escape(record.title) + '">' +
+      '<i class="relic-card-led" aria-hidden="true"></i><i class="relic-card-lock" aria-hidden="true"></i>' +
+      '<span class="relic-cart-label' + (art ? ' has-art' : '') + '"' + (art ? ' style="background-image: url(&quot;' + escape(art) + '&quot;)"' : '') + '></span>' +
+      '<span class="relic-card-brand" aria-hidden="true">GESTALT · SD</span><b>' + escape(record.title) + '</b><span class="relic-card-cap">' + escape(capacity) + '</span><i class="relic-card-pins" aria-hidden="true"></i></button>';
   }
   // kind: "projects" | "games"; groups: [{ title, records }] (the readers' own split).
   function renderModule(kind, groups, { code = "", label = "", readout = "", escape = escapeDefault, image = (record) => record.banner } = {}) {
@@ -234,6 +325,141 @@
   // The Relic header for a section that keeps its own body (Broadcasts).
   function renderHead(kind, options = {}) { return moduleHead(kind, { escape: escapeDefault, ...options }); }
 
+  // ---------- The console (2.0): pulled down from under the bar, swiped back up ----------
+  // A big projected clock and date, the weather and the Waymarks count, one card per section with its
+  // latest record, and the Search and Settings keys.
+  const sectionNames = { projects: "PROJECTS", games: "GAMES", broadcasts: "BROADCASTS", logs: "LOGS", setup: "SETUP", archive: "ARCHIVE" };
+  function consoleNotes(records = [], entries = []) {
+    const latest = {};
+    for (const record of records) {
+      const section = record?.section;
+      if (!sectionNames[section]) continue;
+      if (!latest[section] || String(record.updated || "") > String(latest[section].updated || "")) latest[section] = record;
+    }
+    return entries.map(([section]) => latest[section]).filter(Boolean).map((record) => ({
+      id: record.id, section: record.section, title: record.title,
+      detail: [String(record.status || "").toUpperCase(), shortDay(record.updated)].filter(Boolean).join(" · "),
+      content: record.section === "logs" ? "notes" : "overview"
+    }));
+  }
+  function renderConsole(notes = [], { escape = escapeDefault } = {}) {
+    const cards = notes.map((note) => '<button class="relic-note" type="button" data-relic-open="' + escape(note.id) + '" data-relic-content="' + escape(note.content) + '"><span class="nav-mark" data-icon="' + escape(note.section) + '" aria-hidden="true"></span><small>' + escape(sectionNames[note.section] || note.section) + '</small><strong>' + escape(note.title) + '</strong><em>' + escape(note.detail) + '</em></button>').join("");
+    return '<button class="relic-pull" type="button" data-relic-pull aria-label="Open the console" aria-expanded="false"><i aria-hidden="true"></i></button>' +
+      '<div class="relic-console" data-relic-console hidden><div class="relic-console-sheet" role="dialog" aria-label="Console">' +
+      '<div class="relic-console-clock"><b data-relic-clock-time>--:--</b><small data-relic-clock-date></small></div>' +
+      '<div class="relic-console-chips"><span data-relic-weather hidden></span><span data-relic-waymarks hidden></span></div>' +
+      '<p class="relic-console-label">// LATEST SIGNALS</p><div class="relic-console-cards">' + (cards || '<p class="relic-empty">NO SIGNALS YET</p>') + '</div>' +
+      '<div class="relic-console-keys"><button type="button" data-search-toggle data-relic-search aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button type="button" data-open-os-behaviour data-relic-settings aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 3-1 3-3 1v3l-2 2 2 2v3l3 1 1 3h6l1-3 3-1v-3l2-2-2-2V7l-3-1-1-3z"/><circle cx="12" cy="12" r="3"/></svg></button></div>' +
+      '<button class="relic-console-grip" type="button" data-relic-close aria-label="Close the console"><i aria-hidden="true"></i><span>SWIPE UP</span></button></div></div>';
+  }
+  function bindConsole(node, { onOpen = null, onSearch = null, onSettings = null, weather = () => null, waymarks = () => Promise.resolve(null), clock = null, host = globalThis.window } = {}) {
+    const doc = host.document;
+    const pull = node?.querySelector?.("[data-relic-pull]");
+    const panel = node?.querySelector?.("[data-relic-console]");
+    if (!pull || !panel) return () => {};
+    const sheet = panel.querySelector(".relic-console-sheet");
+    const reduced = () => host.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const time = (date) => clock?.timeText ? clock.timeText(date) : date.toTimeString().slice(0, 5);
+    const day = (date) => clock?.dateLine ? clock.dateLine(date) : date.toDateString().toUpperCase();
+    let ticker = 0, drag = null, closeTimer = 0, returning = false, seenAway = false;
+    const shell = doc.querySelector(".archive-shell");
+    const away = () => Boolean(shell?.hasAttribute("data-search-open") || doc.querySelector(".os-behaviour-dialog"));
+    const watcher = host.MutationObserver ? new host.MutationObserver(() => {
+      if (!returning) return;
+      if (away()) { seenAway = true; return; }
+      if (seenAway) { returning = false; seenAway = false; open(); }
+    }) : null;
+    if (watcher) {
+      if (shell) watcher.observe(shell, { attributes: true, attributeFilter: ["data-search-open"] });
+      watcher.observe(doc.body, { childList: true });
+    }
+    function tick() {
+      const now = new Date();
+      doc.querySelectorAll("[data-relic-clock-time]").forEach((el) => { el.textContent = time(now); });
+      doc.querySelectorAll("[data-relic-clock-date]").forEach((el) => { el.textContent = day(now); });
+    }
+    function fill() {
+      // The weather may still be on its way: the chip fills in when it arrives.
+      Promise.resolve(weather()).then((reading) => {
+        const chip = panel.querySelector("[data-relic-weather]");
+        const temp = String(reading?.temp || "").trim();
+        chip.hidden = !/\d/.test(temp);
+        if (!chip.hidden) chip.textContent = [temp, reading?.condition].filter(Boolean).join(" · ").toUpperCase();
+      }).catch(() => {});
+      Promise.resolve(waymarks()).then((total) => {
+        const marks = panel.querySelector("[data-relic-waymarks]");
+        marks.hidden = !Number.isFinite(total);
+        if (!marks.hidden) marks.textContent = total + " PASSED THROUGH";
+      }).catch(() => {});
+    }
+    function open() {
+      if (!panel.hidden && panel.hasAttribute("data-open")) return;
+      host.clearTimeout(closeTimer);
+      tick(); fill();
+      panel.hidden = false;
+      void panel.offsetWidth;
+      panel.setAttribute("data-open", "");
+      pull.setAttribute("aria-expanded", "true");
+      sheet.style.removeProperty("--pull");
+      try { if (!reduced()) host.navigator?.vibrate?.(10); } catch {}
+    }
+    function close() {
+      panel.removeAttribute("data-open");
+      pull.setAttribute("aria-expanded", "false");
+      sheet.style.removeProperty("--pull");
+      closeTimer = host.setTimeout(() => { if (!panel.hasAttribute("data-open")) panel.hidden = true; }, reduced() ? 0 : 420);
+    }
+    // Pull the tab down to open; swipe the sheet up to close (it follows the finger).
+    const onPullDown = (event) => { drag = { y: event.clientY, id: event.pointerId, from: "pull", moved: false }; pull.setPointerCapture?.(event.pointerId); };
+    const onPullMove = (event) => { if (drag?.from === "pull" && event.pointerId === drag.id && event.clientY - drag.y > 8) drag.moved = true; };
+    const onPullUp = (event) => {
+      if (drag?.from !== "pull" || event.pointerId !== drag.id) return;
+      const { moved, y } = drag;
+      drag = null;
+      if (!moved || event.clientY - y > 30) open();
+    };
+    const onSheetDown = (event) => { if (event.target.closest(".relic-note, [data-relic-search], [data-relic-settings]")) return; drag = { y: event.clientY, id: event.pointerId, from: "sheet" }; };
+    const onSheetMove = (event) => {
+      if (drag?.from !== "sheet" || event.pointerId !== drag.id) return;
+      const dy = Math.min(0, event.clientY - drag.y);
+      sheet.style.setProperty("--pull", dy + "px");
+    };
+    const onSheetUp = (event) => {
+      if (drag?.from !== "sheet" || event.pointerId !== drag.id) return;
+      const dy = event.clientY - drag.y;
+      drag = null;
+      if (dy < -60) close(); else sheet.style.removeProperty("--pull");
+    };
+    const onClick = (event) => {
+      if (event.target.closest("[data-relic-close]")) { close(); return; }
+      const note = event.target.closest(".relic-note");
+      if (note) { close(); if (onOpen) { event.stopPropagation(); onOpen(note.dataset.relicOpen, note.dataset.relicContent); } return; }
+      if (event.target.closest("[data-relic-search]")) { returning = true; seenAway = false; close(); if (onSearch) { event.stopPropagation(); onSearch(); } return; }
+      if (event.target.closest("[data-relic-settings]")) { returning = true; seenAway = false; close(); if (onSettings) { event.stopPropagation(); onSettings(); } }
+    };
+    pull.addEventListener("pointerdown", onPullDown);
+    pull.addEventListener("pointermove", onPullMove);
+    pull.addEventListener("pointerup", onPullUp);
+    sheet.addEventListener("pointerdown", onSheetDown);
+    sheet.addEventListener("pointermove", onSheetMove);
+    sheet.addEventListener("pointerup", onSheetUp);
+    sheet.addEventListener("pointercancel", onSheetUp);
+    panel.addEventListener("click", onClick);
+    tick();
+    ticker = host.setInterval(tick, 15000);
+    return () => {
+      host.clearInterval(ticker); host.clearTimeout(closeTimer); watcher?.disconnect();
+      pull.removeEventListener("pointerdown", onPullDown);
+      pull.removeEventListener("pointermove", onPullMove);
+      pull.removeEventListener("pointerup", onPullUp);
+      sheet.removeEventListener("pointerdown", onSheetDown);
+      sheet.removeEventListener("pointermove", onSheetMove);
+      sheet.removeEventListener("pointerup", onSheetUp);
+      sheet.removeEventListener("pointercancel", onSheetUp);
+      panel.removeEventListener("click", onClick);
+    };
+  }
+
   function bindModule(node, { onOpen = () => {}, onBack = null, host = globalThis.window } = {}) {
     // onOpen(id, content): content is "notes" for field notes, "overview" otherwise.
     const module = node?.matches?.("[data-relic-module]") ? node : node?.querySelector?.("[data-relic-module]");
@@ -260,6 +486,7 @@
       if (!carts.length || !reader.screen) return;
       const index = Math.max(0, Math.min(carts.length - 1, next));
       const cart = carts[index];
+      if (cart.hasAttribute("data-inserted") && reader.boot.dataset.relicOpen === cart.dataset.record) return;
       panel.dataset.index = String(index);
       carts.forEach((entry, i) => entry.toggleAttribute("data-inserted", i === index));
       const show = () => {
@@ -277,9 +504,16 @@
       cart.scrollIntoView?.({ inline: "center", block: "nearest", behavior: reduced() ? "auto" : "smooth" });
     }
     const select = kind === "projects" ? stack : insert;
-    function showPanel(k) {
+    function showPanel(k, switching = false) {
+      const previous = panel;
       panel = panels[k] || panels[0];
       if (!panel) return; // Logs, Setup and Archive have no tabbed panels.
+      if (switching && panel !== previous && !reduced()) {
+        panel.classList.remove("is-switching");
+        void panel.offsetWidth;
+        panel.classList.add("is-switching");
+        host.setTimeout(() => panel?.classList.remove("is-switching"), 900);
+      }
       panels.forEach((entry) => { entry.hidden = entry !== panel; });
       tabs.forEach((tab, i) => tab.setAttribute("aria-selected", String(panels[i] === panel)));
       select(Number(panel.dataset.index) || 0);
@@ -287,7 +521,7 @@
     showPanel(0);
     const onClick = (event) => {
       const tab = event.target.closest("[data-relic-tab]");
-      if (tab) { showPanel(Number(tab.dataset.relicTab)); return; }
+      if (tab) { showPanel(Number(tab.dataset.relicTab), true); return; }
       if (event.target.closest("[data-relic-back]") && onBack) { event.preventDefault(); event.stopPropagation(); onBack(); return; }
       const drawer = event.target.closest("[data-relic-drawer]");
       if (drawer) {
@@ -340,5 +574,5 @@
     };
   }
 
-  return Object.freeze({ step, readouts, savedIndex, renderHome, bindDial, renderModule, renderList, renderHead, bindModule });
+  return Object.freeze({ consoleNotes, renderConsole, bindConsole, step, readouts, backdrops, savedIndex, renderHome, bindDial, renderModule, renderList, renderHead, bindModule });
 });

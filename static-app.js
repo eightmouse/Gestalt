@@ -2421,7 +2421,15 @@ function syncRelic() {
   if (node === relicNode) return;
   stopRelic?.();
   relicNode = node;
-  stopRelic = node ? window.GestaltRelic?.bindDial(node) : null;
+  const stopDial = node ? window.GestaltRelic?.bindDial(node) : null;
+  // The console: Search and Settings go through the reader's own delegation; cards open records.
+  const stopConsole = node && window.GestaltRelic?.bindConsole ? window.GestaltRelic.bindConsole(node.parentElement, {
+    onOpen: (id, content) => openRecord(id, content || "overview"),
+    weather: () => (weatherState.temp && weatherState.temp !== "--" ? weatherState : Promise.resolve(requestWeather()).then(() => weatherState)),
+    waymarks: () => window.GestaltWaymarks?.readCounts(window).then((counts) => counts?.total ?? null) ?? null,
+    clock: window.GestaltChromeClock
+  }) : null;
+  stopRelic = () => { stopDial?.(); stopConsole?.(); };
 }
 
 // The receiver binds once per rendered page; a new render brings a new receiver.
@@ -3766,7 +3774,7 @@ function renderNoteLink(noteId) {
 
 function pocketHeader() {
   if (!pocket) return "";
-  return `<header class="pocket-header"><button class="pocket-brand" type="button" aria-label="Gestalt home" data-home><strong>GESTALT</strong><small>HANDHELD FIELD MODE</small></button><div class="pocket-tools">
+  return `<header class="pocket-header"><button class="pocket-brand" type="button" aria-label="Gestalt home" data-home><strong>GESTALT</strong><small>HANDHELD FIELD MODE</small></button><span class="relic-bar-clock" aria-hidden="true"><b data-relic-clock-time></b><small data-relic-clock-date></small></span><div class="pocket-tools">
     <button type="button" data-search-toggle aria-expanded="${state.searchOpen}">${pocketIcon('<circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/>')}Search</button>
     <button type="button" data-open-os-behaviour aria-haspopup="dialog">${pocketIcon('<path d="m9 3-1 3-3 1v3l-2 2 2 2v3l3 1 1 3h6l1-3 3-1v-3l2-2-2-2V7l-3-1-1-3z"/><circle cx="12" cy="12" r="3"/>')}Settings</button>
     </div></header>`;
@@ -3785,7 +3793,9 @@ function relicHome() {
   const relic = window.GestaltRelic;
   if (!relic) return "";
   const latest = latestLogRecord();
-  return relic.renderHome(pocket.directory, { readout: relic.readouts(records), latest: latest ? { id: latest.id, title: latest.title } : null, start: relic.savedIndex(pocket.directory.length) ?? 0, escape: escapeHtml });
+  const picture = (record) => (record.section === "games" ? steamDisplayModule?.steamBannerImage(record.banner) : null) || record.banner || record.headerImage;
+  return relic.renderHome(pocket.directory, { readout: relic.readouts(records), latest: latest ? { id: latest.id, title: latest.title } : null, start: relic.savedIndex(pocket.directory.length) ?? 0, escape: escapeHtml, backdrop: relic.backdrops(records, picture) })
+    + (relic.renderConsole ? relic.renderConsole(relic.consoleNotes(records, pocket.directory), { escape: escapeHtml }) : "");
 }
 
 function pocketDispatchesMarkup() {
