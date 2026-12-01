@@ -1,7 +1,7 @@
 {
   "title": "On the desk",
   "intro": "A few things in motion, a few ideas for later. Nothing here is a deadline ~",
-  "updated": "30 / 11 / 2026",
+  "updated": "01 / 12 / 2026",
   "groups": [
     {
       "id": "working",
@@ -22,6 +22,12 @@
       "id": "done",
       "title": "Filed",
       "items": [
+        {
+          "title": "Gestalt 2.1",
+          "detail": "The living desk follows the visitor's sky and clock, December hangs its lamps, small machine sounds can be switched on, Broadcasts entries read like Projects and Games, and a colder look: a white Memory State and titles in a true monospace. The handheld gets a live meter and a calmer console.",
+          "version": "v2.1.0",
+          "releasedOn": "2026-12-01"
+        },
         {
           "title": "Gestalt 2.0",
           "detail": "Recovered Broadcasts files movies and anime on a salvaged receiver. The handheld becomes the Relic, a field device with a dial, live instruments and a pull-down console. Sections slide like workspaces, the cursor is Gestalt's own, the Dashboard clock is projected, Waymarks show who passed through, and the old Studio is retired.",
