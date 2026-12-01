@@ -1,7 +1,7 @@
 {
   "title": "On the desk",
   "intro": "A few things in motion, a few ideas for later. Nothing here is a deadline ~",
-  "updated": "01 / 12 / 2026",
+  "updated": "02 / 12 / 2026",
   "groups": [
     {
       "id": "working",
@@ -22,6 +22,12 @@
       "id": "done",
       "title": "Filed",
       "items": [
+        {
+          "title": "Gestalt 2.2",
+          "detail": "A colder archive: Night takes the mockup's layered neutral blacks and Day becomes cool paper, with the earlier look kept as Classic in Settings. Settings gets tabs along the top and one column of matching cards, the command palette drops its Go to list, and the Process Reader light comes up slowly.",
+          "version": "v2.2.0",
+          "releasedOn": "2026-12-02"
+        },
         {
           "title": "Gestalt 2.1",
           "detail": "The living desk follows the visitor's sky and clock, December hangs its lamps, small machine sounds can be switched on, Broadcasts entries read like Projects and Games, and a colder look: a white Memory State and titles in a true monospace. The handheld gets a live meter and a calmer console.",
