@@ -236,3 +236,30 @@ console.log("Relic spectrum passed.");
   assert.match(css, /@media \(max-width: 760px\) and \(max-height: 709px\) \{\n  \.relic-spectrum \{ display: none; \}/);
   console.log("Relic handheld fixes passed.");
 }
+
+// Handheld polish: every room opens its entries, the bar carries its tab and lamps, a notification
+// stack in the console, a calm spectrum.
+{
+  const js = read("public/relic.js"), css = read("app/pocket-index.css"), app = read("static-app.js"), seasonal = read("public/seasonal.js");
+  assert.equal((app.match(/state\.panelOpen && !pocket\?\.isHandheld\(\)/g) || []).length, 2, "Neither tap-outside path tucks a record away on the handheld");
+  assert.match(seasonal, /const lampHost = handheldBar \|\| shell;/, "The handheld lamps hang from the bar");
+  assert.match(css, /\.pocket-header > \.season-lamps \{ position: absolute;/);
+  assert.match(css, /\.relic-pull \{ position: absolute; inset-block-start: 0; \}/, "The pull tab moves with the page and the bar");
+  const consoleHtml = relic.renderConsole([{ id: "a", content: "notes", section: "logs", title: "A", detail: "x" }, { id: "b", content: "overview", section: "games", title: "B", detail: "y" }]);
+  assert.match(consoleHtml, /<small data-relic-stack-count>1 \/ 2<\/small>/);
+  assert.match(consoleHtml, /class="relic-console-cards" data-relic-stack aria-roledescription="carousel"/);
+  assert.match(js, /card\.dataset\.o = offset < 3 \? String\(offset\) : "far";/, "One in front, two peeking, the rest waiting");
+  assert.match(css, /\.relic-console-sheet \{ display: flex; flex-direction: column; gap: 12px; \}/, "The sheet can't push the cards out of their row");
+  assert.match(css, /\.relic-console-cards \.relic-note:not\(\[data-o="0"\]\) > \* \{ visibility: hidden; \}/, "Only the front card shows its words");
+  assert.match(css, /\.relic-spectrum i::before \{ animation: none; \}/, "The bars hold still");
+  assert.match(css, /\.relic-spectrum::after \{ animation: relic-read/, "A reading line sweeps the meter");
+  console.log("Relic handheld polish passed.");
+}
+
+// Games reader: never shows the previous game's picture while (or instead of) loading the new one.
+{
+  const js = read("public/relic.js");
+  assert.match(js, /reader\.img\.hidden = true;\n\s*reader\.img\.onload = reader\.img\.onerror = null;\n\s*reader\.img\.removeAttribute\("src"\);/, "The old picture goes at once");
+  assert.match(js, /reader\.img\.onerror = \(\) => settle\(false\);/, "A failed picture leaves the screen empty");
+  console.log("Relic reader pictures passed.");
+}

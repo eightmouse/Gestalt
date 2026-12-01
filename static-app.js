@@ -4783,7 +4783,8 @@ document.addEventListener("click", (event) => {
   const target = clickTarget.closest("button");
 
   if (!target) {
-    if (state.panelOpen && !clickTarget.closest(".record-window")) {
+    // The same rule as below: on the handheld a record fills the screen, so nothing is "outside" it.
+    if (state.panelOpen && !pocket?.isHandheld() && !clickTarget.closest(".record-window, [data-relic-open]")) {
       minimizeRecord();
     }
 
@@ -4975,7 +4976,8 @@ document.addEventListener("click", (event) => {
 
   // A tap outside an open record tucks it away, unless the tap is what opened it: the handheld's Relic
   // rooms (Setup's rack, Projects' plates, Games' cards) open records through their own buttons.
-  if (state.panelOpen && !recordId && !sectionId && !contentKey && !windowAction && !clickTarget.closest(".record-window, [data-relic-open]")) {
+  // On the handheld a record fills the screen, so no tap is "outside" it: never tuck it away there.
+  if (state.panelOpen && !pocket?.isHandheld() && !recordId && !sectionId && !contentKey && !windowAction && !clickTarget.closest(".record-window, [data-relic-open]")) {
     minimizeRecord();
   }
 });

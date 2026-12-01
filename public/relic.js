@@ -502,7 +502,7 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       '<div class="relic-console-clock"><b data-relic-clock-time>--:--</b><small data-relic-clock-date></small></div>' +
       '<div class="relic-console-chips"><span data-relic-weather hidden></span><span data-relic-waymarks hidden></span></div>' +
       '<p class="relic-season" data-season-countdown hidden></p>' +
-      '<p class="relic-console-label">// LATEST SIGNALS</p><div class="relic-console-cards">' + (cards || '<p class="relic-empty">NO SIGNALS YET</p>') + '</div>' +
+      '<p class="relic-console-label">// LATEST SIGNALS' + (notes.length > 1 ? ' <small data-relic-stack-count>1 / ' + notes.length + '</small>' : '') + '</p><div class="relic-console-cards" data-relic-stack' + (notes.length > 1 ? ' aria-roledescription="carousel"' : '') + '>' + (cards || '<p class="relic-empty">NO SIGNALS YET</p>') + '</div>' +
       '<div class="relic-console-keys"><button type="button" data-search-toggle data-relic-search aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button type="button" data-open-os-behaviour data-relic-settings aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7.2" stroke-width="3.2" stroke-dasharray="2.6 3.055"/><circle cx="12" cy="12" r="5" stroke-width="1.6"/><circle cx="12" cy="12" r="1.9" stroke-width="1.6"/></svg></button></div>' +
       '<button class="relic-console-grip" type="button" data-relic-close aria-label="Close the console"><i aria-hidden="true"></i><span>SWIPE UP</span></button></div></div>';
   }
@@ -586,8 +586,52 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       drag = null;
       if (dy < -60) close(); else sheet.style.removeProperty("--pull");
     };
+    // The notification stack (like iOS): one card in front, the next two peeking under it. Swipe left
+    // for the next, right for the previous (it wraps); tap the front card to open it.
+    const stack = panel.querySelector("[data-relic-stack]");
+    const cards = stack ? [...stack.querySelectorAll(".relic-note")] : [];
+    const counter = panel.querySelector("[data-relic-stack-count]");
+    let front = 0, swipe = null, swiped = 0;
+    function layout() {
+      cards.forEach((card, k) => {
+        if (card.dataset.leaving) return;
+        const offset = (k - front + cards.length) % cards.length;
+        card.dataset.o = offset < 3 ? String(offset) : "far";
+        card.tabIndex = offset === 0 ? 0 : -1;
+        card.setAttribute("aria-hidden", String(offset !== 0));
+      });
+      if (counter) counter.textContent = (front + 1) + " / " + cards.length;
+    }
+    function shift(direction) {
+      if (cards.length < 2) return;
+      const leaving = cards[front];
+      front = (front + direction + cards.length) % cards.length;
+      if (direction > 0 && !reduced()) {
+        leaving.dataset.leaving = "left";
+        host.setTimeout(() => {
+          leaving.dataset.snap = "";
+          delete leaving.dataset.leaving;
+          layout();
+          host.requestAnimationFrame(() => host.requestAnimationFrame(() => delete leaving.dataset.snap));
+        }, 300);
+      }
+      layout();
+      try { if (!reduced()) host.navigator?.vibrate?.(6); } catch {}
+    }
+    const onStackDown = (event) => { if (cards.length > 1) swipe = { x: event.clientX, y: event.clientY, id: event.pointerId }; };
+    const onStackUp = (event) => {
+      if (!swipe || event.pointerId !== swipe.id) return;
+      const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
+      swipe = null;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) { swiped = Date.now(); shift(dx < 0 ? 1 : -1); }
+    };
+    const onStackKey = (event) => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); shift(event.key === "ArrowRight" ? 1 : -1); cards[front]?.focus({ preventScroll: true }); }
+    };
+    layout();
     const onClick = (event) => {
       if (event.target.closest("[data-relic-close]")) { close(); return; }
+      if (Date.now() - swiped < 400 && event.target.closest(".relic-note")) return;
       const note = event.target.closest(".relic-note");
       if (note) { close(); if (onOpen) { event.stopPropagation(); onOpen(note.dataset.relicOpen, note.dataset.relicContent); } return; }
       if (event.target.closest("[data-relic-search]")) { returning = true; seenAway = false; close(); if (onSearch) { event.stopPropagation(); onSearch(); } return; }
@@ -601,6 +645,10 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
     sheet.addEventListener("pointerup", onSheetUp);
     sheet.addEventListener("pointercancel", onSheetUp);
     panel.addEventListener("click", onClick);
+    stack?.addEventListener("pointerdown", onStackDown);
+    stack?.addEventListener("pointerup", onStackUp);
+    stack?.addEventListener("pointercancel", () => { swipe = null; });
+    stack?.addEventListener("keydown", onStackKey);
     tick();
     ticker = host.setInterval(tick, 15000);
     return () => {
@@ -646,9 +694,25 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       panel.dataset.index = String(index);
       carts.forEach((entry, i) => entry.toggleAttribute("data-inserted", i === index));
       const show = () => {
-        reader.screen.classList.remove("is-tuning");
-        reader.img.hidden = !cart.dataset.cover;
-        if (cart.dataset.cover) reader.img.src = cart.dataset.cover; else reader.img.removeAttribute("src");
+        // The old picture goes at once; the screen stays on its tuning static until the new one has
+        // actually arrived (a phone can take a moment), and a picture that fails leaves the screen
+        // empty instead of showing the previous game's art.
+        const cover = cart.dataset.cover || "";
+        reader.img.hidden = true;
+        reader.img.onload = reader.img.onerror = null;
+        reader.img.removeAttribute("src");
+        reader.img.dataset.want = cover;
+        if (cover) {
+          reader.screen.classList.add("is-tuning");
+          const settle = (loaded) => {
+            if (reader.img.dataset.want !== cover) return;
+            reader.img.hidden = !loaded;
+            reader.screen.classList.remove("is-tuning");
+          };
+          reader.img.onload = () => settle(true);
+          reader.img.onerror = () => settle(false);
+          reader.img.src = cover;
+        } else reader.screen.classList.remove("is-tuning");
         reader.state.textContent = cart.dataset.state;
         reader.title.textContent = cart.dataset.title;
         reader.facts.textContent = cart.dataset.facts;
