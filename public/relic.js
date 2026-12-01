@@ -377,7 +377,8 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
     const steps = 15;
     const quantize = (value) => Math.max(1, Math.round(value * steps)) / steps;
     const meterTimer = meter.length ? host.setInterval(() => {
-      if (reduced() || host.document.hidden || !home.isConnected) return;
+      // It rests while the handheld isn't on screen (the desktop keeps it folded away), so it never costs the desk a frame.
+      if (reduced() || host.document.hidden || !home.isConnected || !home.getClientRects().length) return;
       const lit = Number(home.dataset.index) || 0;
       meter.forEach((bar, k) => {
         const swing = k === lit ? .34 : .24;
@@ -387,6 +388,9 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
         bar.level = Math.max(.04, Math.min(1, bar.level));
         const live = quantize(bar.level);
         bar.peak = live >= bar.peak ? live : Math.max(live, bar.peak - .018);
+        const next = live.toFixed(3) + "/" + bar.peak.toFixed(3);
+        if (next === bar.shown) return;
+        bar.shown = next;
         bar.node.style.setProperty("--live", live.toFixed(3));
         bar.node.style.setProperty("--peak", bar.peak.toFixed(3));
       });

@@ -182,7 +182,7 @@ const traceRoot = traceCss.nodes.find((node) => node.selector === ".memory-trace
 assert.ok(traceRoot.nodes.some((node) => node.prop === "grid-template-rows" && node.value === "minmax(0, 1fr)"), "The code stream uses the panel height without an extra heading row");
 assert.ok(traceRoot.nodes.some((node) => node.prop === "box-shadow" && node.value.startsWith("var(--trace-bezel),")), "The night stream spills light beyond its inset outline");
 assert.ok(traceRoot.nodes.some((node) => node.prop === "background" && node.value.includes("radial-gradient(ellipse at 50% 44%, var(--trace-screen-glow), transparent 78%)")), "A faint phosphor haze lifts the centre of the tube, not a flat tint");
-assert.ok(traceRoot.nodes.some((node) => node.prop === "--trace-screen" && node.value === "#06110e"), "The tube glass is near black with a faint phosphor glow: a screen that is on");
+assert.ok(traceRoot.nodes.some((node) => node.prop === "--trace-screen" && node.value === "#090b0b"), "The tube glass is near black with a faint white phosphor glow: a screen that is on");
 assert.ok(traceRoot.nodes.some((node) => node.prop === "background" && node.value.includes("repeating-linear-gradient(180deg, transparent 0 2px, var(--trace-scanline) 2px 3px)")), "The CRT scanlines sit behind the code");
 const traceGlass = traceCss.nodes.find((node) => node.selector === ".memory-trace::after");
 assert.ok(traceGlass && traceGlass.nodes.some((node) => node.prop === "background" && node.value === "var(--screen-glare)") && traceGlass.nodes.some((node) => node.prop === "pointer-events" && node.value === "none"), "The shared glare sits in front of the code without catching the pointer");

@@ -1,23 +1,25 @@
 .memory-trace {
   --trace-size: var(--desktop-size, 1);
   /* A phosphor tube: near-black glass, light only where the beam writes. */
-  --trace-screen: #06110e;
-  --trace-screen-glow: rgb(70 186 154 / .2);
+  /* Night: a neutral white phosphor, cold like the rest of the archive (Day keeps its own palette below). */
+  --trace-screen: #090b0b;
+  --trace-screen-glow: rgb(196 206 204 / .13);
   --trace-edge-falloff: rgb(0 0 0 / .48);
   --trace-scanline: rgb(0 0 0 / .3);
-  --trace-rim: rgb(171 230 216 / .16);
+  --trace-rim: rgb(214 222 220 / .14);
   --trace-inset: #000;
   --trace-bezel: inset 0 0 0 1px var(--trace-rim), inset 0 0 14px -5px var(--trace-inset);
-  --trace-halo: rgb(143 228 206 / .3);
-  --trace-ink: #d6f2e7;
-  --trace-command: #b4ece6;
-  --trace-value: #f2cf98;
-  --trace-comment: #8fb3a3;
-  --trace-index: #6f8d82;
-  --trace-live: #effff8;
-  --trace-phosphor: rgb(130 250 215 / .6);
-  --trace-glow: rgb(100 232 196 / .34);
-  --trace-bloom: rgb(90 226 190 / .17);
+  --trace-halo: rgb(222 228 226 / .26);
+  --trace-ink: #e2e6e4;
+  --trace-command: #c3cccb;
+  --trace-value: #ddd1b9;
+  --trace-comment: #8b9592;
+  --trace-index: #6a7270;
+  --trace-live: #fbfdfc;
+  --trace-phosphor: rgb(236 242 240 / .5);
+  --trace-glow: rgb(214 224 221 / .24);
+  --trace-bloom: rgb(204 214 211 / .11);
+  --trace-wash: 206 216 213;
   position: relative;
   min-block-size: 0;
   block-size: 100%;
@@ -30,11 +32,11 @@
     radial-gradient(ellipse at 50% 44%, var(--trace-screen-glow), transparent 78%),
     var(--trace-screen);
   /* A soft spill at the glass edge, no ring; the light it casts lands on the plates (globals.css, Night screen light). */
-  box-shadow: var(--trace-bezel), 0 0 16px -4px rgb(110 230 200 / .18), 0 0 40px -8px rgb(110 230 200 / .1);
+  box-shadow: var(--trace-bezel), 0 0 16px -4px rgb(var(--trace-wash) / .14), 0 0 40px -8px rgb(var(--trace-wash) / .08);
 }
 /* Glass in front of the phosphor: the shared screen glare and a recessed edge (globals.css, Screens). */
 /* The lit tube hazes its own glass: a soft phosphor veil, added as light over the code. */
-.memory-trace::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 85% 75% at 50% 46%, rgb(96 226 192 / .2), rgb(96 226 192 / .08) 55%, rgb(96 226 192 / .02) 85%, transparent); mix-blend-mode: screen; }
+.memory-trace::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 85% 75% at 50% 46%, rgb(var(--trace-wash) / .13), rgb(var(--trace-wash) / .05) 55%, rgb(var(--trace-wash) / .015) 85%, transparent); mix-blend-mode: screen; }
 .memory-trace::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--screen-glare); box-shadow: var(--screen-recess); }
 .memory-trace-lens { position: absolute; overflow: hidden; pointer-events: none; }
 .memory-trace-raster { min-block-size: 0; min-inline-size: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
@@ -62,6 +64,7 @@
   box-shadow: 0 0 5px var(--trace-glow);
 }
 :root[data-appearance="day"] .memory-trace {
+  --trace-halo: rgb(143 228 206 / .3);
   --trace-screen: #cbd6cc;
   --trace-screen-glow: rgb(243 255 241 / .19);
   --trace-edge-falloff: rgb(63 91 78 / .16);

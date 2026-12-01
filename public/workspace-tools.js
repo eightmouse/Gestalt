@@ -24,7 +24,9 @@
   function shouldOpenSearch(event, state, doc) {
     if (String(event.key).toLowerCase() !== "s" || event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !state.ready || state.busy || doc.hidden) return false;
     if (event.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"]')) return false;
-    return !doc.querySelector('dialog[open], [role="dialog"]:not([aria-hidden="true"]):not([inert]), .archive-shell[data-nav-open]');
+    // Only a dialog that is actually showing blocks it: the handheld's Console sheet stays in the page, folded away.
+    const open = doc.querySelectorAll ? [...doc.querySelectorAll('dialog[open], [role="dialog"], .archive-shell[data-nav-open]')] : [doc.querySelector('dialog[open], [role="dialog"], .archive-shell[data-nav-open]')].filter(Boolean);
+    return !open.some((node) => !node.closest?.('[hidden], [inert], [aria-hidden="true"]'));
   }
   function renderConnections() {
     return `<article class="connections-sheet"><div class="connections-acquire" aria-hidden="true"><span>// ACQUIRING SIGNAL</span><i></i></div><header class="connections-heading"><div class="connections-identity"><span>// CONNECTIONS</span><h2>Eightmouse</h2></div><div class="window-actions"><button type="button" data-window-action="close" data-web-close aria-label="Close Connections">close</button></div></header><nav class="connection-register" aria-label="External channels">${connections.map((item) => item.url

@@ -224,6 +224,7 @@ assert.doesNotMatch(relic.renderHome(pocket.directory, { start: 0 }), /relic-spe
 const spectrumCss = read("app/pocket-index.css");
 assert.match(spectrumCss, /\.relic-home\[data-index="5"\] \.relic-spectrum i:nth-child\(6\) b \{ opacity: 1; \}/, "The lit bar shows its count");
 assert.match(spectrumCss, /\.relic-spectrum i::before \{ transform-origin: 50% 100%; animation: relic-level/, "Only the bars waver, not their labels");
+assert.match(read("public/relic.js"), /!home\.isConnected \|\| !home\.getClientRects\(\)\.length\) return;/, "The live meter rests while the handheld isn't on screen, so the desktop's motion never hitches");
 console.log("Relic spectrum passed.");
 
 // Handheld fixes: smooth soft backdrops, never the previous picture, Setup taps stay open, a steady page.

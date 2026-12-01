@@ -24,6 +24,8 @@ for (const flag of ["defaultPrevented", "repeat", "isComposing", "ctrlKey", "met
 for (const state of [{ ready: false }, { ready: true, busy: true }]) assert.equal(tools.shouldOpenSearch(event, state, document), false);
 assert.equal(tools.shouldOpenSearch(event, { ready: true }, { ...document, hidden: true }), false);
 assert.equal(tools.shouldOpenSearch(event, { ready: true }, { ...document, querySelector: () => ({}) }), false, "Dialogs and the open Terminal block the shortcut");
+assert.equal(tools.shouldOpenSearch(event, { ready: true }, { ...document, querySelectorAll: () => [{ closest: () => ({}) }] }), true, "A dialog folded away inside a hidden panel (the handheld Console) does not");
+assert.equal(tools.shouldOpenSearch(event, { ready: true }, { ...document, querySelectorAll: () => [{ closest: () => ({}) }, { closest: () => null }] }), false, "One showing dialog is enough to block it");
 assert.equal(tools.shouldOpenSearch({ ...event, target: { closest: () => ({}) } }, { ready: true }, document), false, "Inputs, editable text, selects, buttons and links are protected");
 const connections = tools.renderConnections();
 assert.match(connections, /https:\/\/x\.com\/Eitomausu/);
