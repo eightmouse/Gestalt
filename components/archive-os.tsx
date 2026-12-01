@@ -49,6 +49,7 @@ import { normalizeEntryAccessMode, readEntryAccessMode, saveEntryAccessMode, sho
 import { inlineNoteIndex, newInlineRecord, supportsInlineEditing, type InlineNoteFile, type InlineSection } from "@/lib/inline-editing";
 import seasonal, { type SeasonalMode } from "@/public/seasonal.js";
 import ambience, { type LivingDeskMode } from "@/public/ambience.js";
+import sound, { type SoundMode } from "@/public/sound.js";
 import desktopNavigation, { type DesktopNavigationMode } from "@/public/desktop-navigation.js";
 import { DesktopNavigationChrome, DesktopTerminalRestore, SystemTipsButton, useDesktopNavigation } from "@/components/archive/desktop-navigation";
 
@@ -159,6 +160,10 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   useEffect(() => { seasonal.mount(document, now ?? new Date(), seasonalMode); }, [now, seasonalMode, activeSection, selectedId]);
   // The living desk: the visitor's sky and light, on the same clock; droplets on the plates while it rains.
   const [livingMode, setLivingMode] = useState<LivingDeskMode>("live");
+  const [soundMode, setSoundMode] = useState<SoundMode>("off");
+  // The launcher blips as it comes up (only when sound is on).
+  const paletteWasOpen = useRef(false);
+  useEffect(() => { if (searchOpen && !paletteWasOpen.current) sound.play("blip"); paletteWasOpen.current = searchOpen; }, [searchOpen]);
   useEffect(() => { ambience.mount(document, { date: now ?? new Date(), mode: livingMode }); }, [now, livingMode]);
   useEffect(() => ambience.startDroplets(document), []);
   const [sectionTransition, setSectionTransition] = useState<SectionTransition>("slide");
@@ -235,6 +240,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
     const mode = readEntryAccessMode();
     setSeasonalMode(seasonal.readMode());
     setLivingMode(ambience.readMode());
+    setSoundMode(sound.setMode(sound.readMode()));
     setDesktopNavigationMode(desktopNavigation.readMode());
     setStartupMode(behaviour.readStartupMode());
     setPocketBootMode(pocket.readBootMode());
@@ -511,6 +517,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
 
   const openRecord = (record: RecordEntry, content: ContentKey = "overview", noteIndex?: number, noteId?: string, searchKey?: string, options: { editSetupTool?: boolean; dashboardNote?: boolean } = {}) => {
     if (inlineBusy) return;
+    if (!(panelOpen && selectedId === record.id)) sound.play("clack");
     if (publicReader && record.section !== "system") recordLinks.open(window, record.id, noteId);
     if (record.section !== "system") archiveSearch.rememberRecent(record.id);
     setLinkedNoteId(noteId);
@@ -836,6 +843,12 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       setSeasonalMode(mode);
       if (localMemory === "granted") seasonal.saveMode(mode);
     }
+    if (key === "sound") {
+      const mode = sound.setMode(value);
+      setSoundMode(mode);
+      if (localMemory === "granted") sound.saveMode(mode);
+      if (mode === "on") sound.play("hum");
+    }
     if (key === "living") {
       const mode = ambience.normalizeMode(value);
       setLivingMode(mode);
@@ -900,7 +913,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       }} /> : null}
       {roadmapOpen ? <RoadmapWindow onClose={() => setRoadmapOpen(false)} /> : null}
       {webSearchOpen || connectionsOpen ? <WorkspaceToolWindow mode={connectionsOpen ? "connections" : "search"} remember={localMemory === "granted"} onClose={() => { setWebSearchOpen(false); setConnectionsOpen(false); }} /> : null}
-      {osBehaviourOpen ? <OsBehaviourWindow values={{ entry: entryAccessMode, startup: startupMode, pocketBoot: pocketBootMode, seasonal: seasonalMode, living: livingMode, navigation: desktopNavigationMode, appearance: appearanceMode, memory: memoryMode, transition: sectionTransition, cursor: cursorMode }} remember={localMemory === "granted"} onChange={changeOsPreference} onClose={() => setOsBehaviourOpen(false)} /> : null}
+      {osBehaviourOpen ? <OsBehaviourWindow values={{ entry: entryAccessMode, startup: startupMode, pocketBoot: pocketBootMode, seasonal: seasonalMode, living: livingMode, sound: soundMode, navigation: desktopNavigationMode, appearance: appearanceMode, memory: memoryMode, transition: sectionTransition, cursor: cursorMode }} remember={localMemory === "granted"} onChange={changeOsPreference} onClose={() => setOsBehaviourOpen(false)} /> : null}
       {localMemory === "prompt" && bootComplete ? <LocalMemoryPrompt onAllow={grantLocalMemory} onContinue={continueOnce} /> : null}
       <div className="grain-layer" />
       <div className="scanline-layer" />

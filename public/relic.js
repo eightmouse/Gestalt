@@ -276,6 +276,7 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       }
       try { host.sessionStorage?.setItem(dialKey, String(index)); } catch {}
       if (changed && buzz && !reduced()) { try { host.navigator?.vibrate?.(8); } catch {} }
+      if (changed && buzz) host.GestaltSound?.play?.("tick", { host });
       if (changed) { home.classList.remove("is-turned"); host.requestAnimationFrame(() => home.classList.add("is-turned")); }
       if (changed && !reduced()) {
         decode([...mark.querySelectorAll(".relic-glyphs i")], 4);

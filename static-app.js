@@ -275,6 +275,7 @@ const state = {
   entryAccessMode: readEntryAccessMode(),
   seasonalMode: window.GestaltSeasonal?.readMode() || "auto",
   livingMode: window.GestaltAmbience?.readMode() || "live",
+  soundMode: window.GestaltSound?.setMode(window.GestaltSound.readMode()) || "off",
   sectionTransition: window.GestaltSectionMotion?.readTransition() || "slide",
   cursorMode: window.GestaltOsBehaviour?.readCursor() || "gestalt",
   desktopNavigationMode: window.GestaltDesktopNavigation?.readMode() || "terminal",
@@ -348,6 +349,7 @@ function selectedRecord() {
 
 function openRecord(recordId, contentKey = "overview", noteIndex = null, noteId = null, searchKey, dashboardNote = false) {
   const record = records.find((entry) => entry.id === recordId);
+  if (record && !(state.panelOpen && state.selectedId === recordId)) window.GestaltSound?.play("clack");
 
   if (!record) {
     return;
@@ -3424,7 +3426,9 @@ function searchPanel() {
 }
 
 function syncSearchPanel(returnKey) {
-  document.querySelector(".archive-shell")?.toggleAttribute("data-search-open", state.searchOpen);
+  const shell = document.querySelector(".archive-shell");
+  if (state.searchOpen && shell && !shell.hasAttribute?.("data-search-open")) globalThis.GestaltSound?.play("blip");
+  shell?.toggleAttribute("data-search-open", state.searchOpen);
   const header = document.querySelector(".workspace-header");
   if (!header) return;
   const panel = header.querySelector(".command-panel:not([data-closing])");
@@ -3508,7 +3512,7 @@ function syncOsBehaviourDialog() {
     return;
   }
   osBehaviourController ??= api.createController();
-  osBehaviourController.open({ entry: state.entryAccessMode, startup: state.startupMode, pocketBoot: state.pocketBootMode, seasonal: state.seasonalMode, living: state.livingMode, navigation: state.desktopNavigationMode, appearance: window.GestaltAppearance?.getMode() || "night", memory: state.memoryMode, transition: state.sectionTransition, cursor: state.cursorMode }, {
+  osBehaviourController.open({ entry: state.entryAccessMode, startup: state.startupMode, pocketBoot: state.pocketBootMode, seasonal: state.seasonalMode, living: state.livingMode, sound: state.soundMode, navigation: state.desktopNavigationMode, appearance: window.GestaltAppearance?.getMode() || "night", memory: state.memoryMode, transition: state.sectionTransition, cursor: state.cursorMode }, {
     onClose() {
       state.osBehaviourOpen = false;
       syncOsBehaviourDialog();
@@ -3526,6 +3530,11 @@ function syncOsBehaviourDialog() {
       if (key === "entry") changeEntryAccessMode(value);
       if (key === "seasonal") changeSeasonalMode(value);
       if (key === "living") changeLivingMode(value);
+      if (key === "sound" && window.GestaltSound) {
+        state.soundMode = window.GestaltSound.setMode(value);
+        if (state.localMemory === "granted") window.GestaltSound.saveMode(state.soundMode);
+        if (state.soundMode === "on") window.GestaltSound.play("hum");
+      }
       if (key === "navigation") changeDesktopNavigationMode(value);
       if (key === "memory") changeMemoryMode(value);
       if (key === "cursor") {

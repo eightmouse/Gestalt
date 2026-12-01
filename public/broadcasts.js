@@ -217,6 +217,8 @@
       screen.classList.remove("is-tuning");
       light();
     }
+    // Static plays for stations you tune to, not for the one tuned on arrival.
+    let live = false;
     function tune(band, index, { focus = false } = {}) {
       const total = count(band);
       if (!total) { bandNodes.forEach((entry) => entry.toggleAttribute("data-active", entry === band)); return; }
@@ -228,6 +230,7 @@
       bandNodes.forEach((entry) => entry.toggleAttribute("data-active", entry === band));
       if (focus) band.focus({ preventScroll: true });
       if (!changed) return;
+      if (live) host.GestaltSound?.play?.("static", { host });
       host.clearTimeout(timer);
       if (reduced()) { show(band, next); return; }
       screen.classList.add("is-tuning");
@@ -236,6 +239,7 @@
     for (const band of bandNodes) { place(band, position(band) * gap, false); mark(band, position(band)); }
     const active = bandNodes.find((band) => band.hasAttribute("data-active") && count(band)) || bandNodes.find(count);
     if (active) tune(active, position(active));
+    live = true;
 
     const onDown = (event) => {
       const band = event.target.closest?.(".receiver-band");
