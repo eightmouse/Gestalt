@@ -83,11 +83,11 @@
       return node;
     };
     const drop = (className) => doc.querySelectorAll(`.${className}`).forEach((node) => node.remove());
-    if (effects.includes("snow")) ensure("season-snow", doc.body, (node) => { node.innerHTML = "<i></i><i></i>"; }); else drop("season-snow");
+    // The handheld keeps its own look: December's lamps and snow are a desktop thing.
+    const handheld = Boolean(view?.matchMedia?.("(max-width: 760px)").matches);
+    if (effects.includes("snow") && !handheld) ensure("season-snow", doc.body, (node) => { node.innerHTML = "<i></i><i></i>"; }); else drop("season-snow");
     // On the handheld the strand hangs from the bar itself, so it moves, slides away and fades with it.
-    const handheldBar = view?.matchMedia?.("(max-width: 760px)").matches ? doc.querySelector(".pocket-header") : null;
-    const lampHost = handheldBar || shell;
-    if (effects.includes("lamps") && lampHost) placeLamps(doc, ensure("season-lamps", lampHost, () => {})); else drop("season-lamps");
+    if (effects.includes("lamps") && shell && !handheld) placeLamps(doc, ensure("season-lamps", shell, () => {})); else drop("season-lamps");
     const count = effects.includes("countdown") ? countdown(date, mode) : null;
     doc.querySelectorAll("[data-season-countdown]").forEach((slot) => {
       slot.hidden = !count;

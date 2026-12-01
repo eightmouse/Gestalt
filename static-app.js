@@ -5194,7 +5194,6 @@ window.addEventListener("popstate", syncRecordLocation);
 render();
 let weatherStarted = !pocket?.isHandheld();
 if (weatherStarted) void requestWeather();
-else if (state.livingMode !== "off") window.setTimeout(() => { if (!weatherStarted) { weatherStarted = true; void requestWeather(); } }, 3500);
 window.GestaltAmbience?.startDroplets(document);
 window.matchMedia("(max-width: 760px)").addEventListener("change", (event) => {
   const dispatches = root.querySelector(".pocket-dispatches");

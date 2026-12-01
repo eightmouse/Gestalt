@@ -351,6 +351,12 @@
       if (!active) return;
       cover.hidden = true;
       stop();
+      // The dial powers on after the boot: a line of light opens into the screen and the parts arrive in
+      // turn (styles in pocket-index.css). Not when motion is reduced or the boot was cut short by size.
+      if (!motion.matches && width.matches) {
+        shell.setAttribute("data-pocket-waking", "");
+        host.setTimeout(() => shell.removeAttribute("data-pocket-waking"), 1700);
+      }
       if (remember && !motion.matches && width.matches) markBootSeen(host);
       onComplete();
     }

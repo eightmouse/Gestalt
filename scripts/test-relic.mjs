@@ -83,8 +83,9 @@ const lit = relic.renderHome(pocket.directory, { start: 1, backdrop: { games: "/
 assert.match(lit, /class="relic-backdrop" aria-hidden="true" style="background-image: url\(&quot;\/new\.jpg&quot;\)" data-on>/);
 assert.match(lit, /data-section="games"[^>]*data-backdrop="\/new\.jpg"/);
 const dialSource = read("public/relic.js");
-assert.match(dialSource, /else enter\(\); return; \}/, "A tap on the dial that isn't another mark enters");
-assert.match(dialSource, /if \(mark && Number\(mark\.dataset\.relicMark\) !== index\) select\(Number\(mark\.dataset\.relicMark\)\); else enter\(\);/, "Tapping the current name on the ring enters; another name turns to it");
+assert.ok(dialSource.includes("else if (mark) enter();"), "Only a still tap on the current name enters; empty ring does nothing");
+assert.ok(dialSource.includes("if (dragged && !passThrough) { dragged = false;"), "A swipe that began on the core turns the dial without entering");
+assert.ok(dialSource.includes("if (mark && Number(mark.dataset.relicMark) !== index) select(Number(mark.dataset.relicMark));"), "Tapping another name on the ring turns to it");
 assert.match(dialSource, /if \(reduced\(\)\) \{ passThrough = true; core\.click\(\); return; \}/, "Reduced Motion enters at once");
 assert.match(read("app/pocket-index.css"), /\.relic-cart-label\.has-art::before \{[^}]*background-image: inherit;[^}]*rotate\(90deg\)/, "Cartridge art runs along the label");
 console.log("Relic queue passed.");
@@ -216,7 +217,7 @@ console.log("Relic docked plate passed.");
 // The archive spectrum: a bar per section, as tall as it's full; the lit one follows the dial.
 assert.deepEqual(live.counts, { projects: 2, games: 1, broadcasts: 1, logs: 1, setup: 2, archive: 2 }, "Archive counts the vault, logs included");
 const spectrumHome = relic.renderHome(pocket.directory, { start: 0, instrument: live });
-assert.match(spectrumHome, /<div class="relic-spectrum" aria-hidden="true"><i style="--k: 0; --h: 1\.000" data-code="01"><b>02<\/b><\/i><i style="--k: 1; --h: 0\.500" data-code="02"><b>01<\/b><\/i>/);
+assert.match(spectrumHome, /<div class="relic-spectrum" aria-hidden="true"><i style="--k: 0; --h: 1\.000" data-code="01"><b>02<\/b><u><\/u><\/i><i style="--k: 1; --h: 0\.500" data-code="02"><b>01<\/b><u><\/u><\/i>/);
 assert.ok(spectrumHome.indexOf("relic-spectrum") < spectrumHome.indexOf("relic-dial"), "The spectrum sits above the dial");
 assert.match(read("app/pocket-index.css"), /.relic-spectrum { align-self: end;/, "It stands on the dial, not centred in the gap, so it stays still between sections");
 assert.doesNotMatch(relic.renderHome(pocket.directory, { start: 0 }), /relic-spectrum/, "No instruments, no spectrum");
@@ -242,17 +243,17 @@ console.log("Relic spectrum passed.");
 {
   const js = read("public/relic.js"), css = read("app/pocket-index.css"), app = read("static-app.js"), seasonal = read("public/seasonal.js");
   assert.equal((app.match(/state\.panelOpen && !pocket\?\.isHandheld\(\)/g) || []).length, 2, "Neither tap-outside path tucks a record away on the handheld");
-  assert.match(seasonal, /const lampHost = handheldBar \|\| shell;/, "The handheld lamps hang from the bar");
-  assert.match(css, /\.pocket-header > \.season-lamps \{ position: absolute;/);
+  assert.ok(seasonal.includes("&& !handheld) placeLamps("), "The handheld has no lamps (desktop only)");
   assert.match(css, /\.relic-pull \{ position: absolute; inset-block-start: 0; \}/, "The pull tab moves with the page and the bar");
   const consoleHtml = relic.renderConsole([{ id: "a", content: "notes", section: "logs", title: "A", detail: "x" }, { id: "b", content: "overview", section: "games", title: "B", detail: "y" }]);
-  assert.match(consoleHtml, /<small data-relic-stack-count>1 \/ 2<\/small>/);
-  assert.match(consoleHtml, /class="relic-console-cards" data-relic-stack aria-roledescription="carousel"/);
-  assert.match(js, /card\.dataset\.o = offset < 3 \? String\(offset\) : "far";/, "One in front, two peeking, the rest waiting");
-  assert.match(css, /\.relic-console-sheet \{ display: flex; flex-direction: column; gap: 12px; \}/, "The sheet can't push the cards out of their row");
-  assert.match(css, /\.relic-console-cards \.relic-note:not\(\[data-o="0"\]\) > \* \{ visibility: hidden; \}/, "Only the front card shows its words");
-  assert.match(css, /\.relic-spectrum i::before \{ animation: none; \}/, "The bars hold still");
-  assert.match(css, /\.relic-spectrum::after \{ animation: relic-read/, "A reading line sweeps the meter");
+  assert.ok(consoleHtml.includes('class="relic-console-cards" data-relic-stack>'), "The signals are one vertical list");
+  assert.ok(js.includes("if (y < 0) { const p = Math.min(1, -y / (h * .9)); scale = 1 - .14 * p; fade = 1 - .92 * p;"), "Cards shrink and fade only as they pass the top edge");
+  assert.ok(css.includes(".relic-console-sheet { display: flex; flex-direction: column; gap: 12px; }"), "The sheet can't push the cards out of their row");
+  assert.match(css, /\.relic-console-cards \{ position: relative;[^}]*max-block-size: 252px; overflow-y: auto;[^}]*scroll-snap-type: y proximity;/, "About three cards show; the rest scroll through");
+  assert.ok(js.includes("const meterTimer = meter.length ? host.setInterval("), "The spectrum is a live meter");
+  assert.ok(js.includes("host.clearInterval(meterTimer);"), "It stops with the dial");
+  assert.ok(css.includes(".relic-spectrum i::before { clip-path: inset(calc((1 - var(--live, var(--h))) * 100%) 0 0);"), "LEDs light up to the live level; without motion, to the count");
+  assert.ok(relic.renderHome(pocket.directory, { start: 0, instrument: live }).includes("<b>02</b><u></u></i>"), "Each bar has a peak marker");
   console.log("Relic handheld polish passed.");
 }
 
@@ -262,4 +263,19 @@ console.log("Relic spectrum passed.");
   assert.match(js, /reader\.img\.hidden = true;\n\s*reader\.img\.onload = reader\.img\.onerror = null;\n\s*reader\.img\.removeAttribute\("src"\);/, "The old picture goes at once");
   assert.match(js, /reader\.img\.onerror = \(\) => settle\(false\);/, "A failed picture leaves the screen empty");
   console.log("Relic reader pictures passed.");
+}
+
+// A quieter handheld: no seasonal or weather effects, notifications fill their room, a Relic record bar,
+// a bare pull arrow, and a wake after the boot.
+{
+  const css = read("app/pocket-index.css");
+  assert.ok(read("public/seasonal.js").includes('if (effects.includes("lamps") && shell && !handheld)'), "No lamps on the handheld");
+  assert.ok(read("public/ambience.js").includes('view?.matchMedia?.("(max-width: 760px)").matches) return clear();'), "No living desk on the handheld");
+  assert.ok(css.includes(".relic-console-cards { flex: 1 1 auto; max-block-size: none;"), "Notifications use the room they have before scrolling");
+  assert.ok(css.includes(".relic-console-cards[data-overflow] {"), "The foot fades only when they overflow");
+  assert.ok(css.includes(".record-window .pocket-record-back::before { content: \"‹\";"), "Records get the Relic bar");
+  assert.ok(css.includes(".relic-pull { inline-size: 64px; block-size: 30px; border: 0; background: none;"), "The pull tab is just its arrow");
+  assert.ok(read("public/pocket-index.js").includes('shell.setAttribute("data-pocket-waking", "");'), "The dial wakes after the boot");
+  assert.ok(css.includes("@keyframes relic-wake-open"), "It opens from a line of light");
+  console.log("Relic quieter handheld passed.");
 }

@@ -117,7 +117,7 @@
         <p class="relic-readout" data-relic-readout>${escape(readout[id] || "")}</p>
       </div>
       <div class="relic-previews">${instrument ? entries.map(([section], k) => `<div class="relic-preview relic-preview--${escape(section)}" data-relic-preview="${escape(section)}"${k === index ? "" : " hidden"}>${renderInstrument(section, instrument[section], escape)}</div>`).join("") : entries.map(([section], k) => `<div class="relic-preview" data-relic-preview="${escape(section)}"${k === index ? "" : " hidden"}>${(preview[section] || []).map((item, t) => `<button class="relic-tile" type="button" style="--t: ${t}" data-open-record="${escape(item.id)}" data-relic-latest="${escape(item.id)}"><span class="relic-tile-art${item.picture ? "" : " is-blank"}"${item.picture ? ` style="background-image: url(&quot;${escape(item.picture)}&quot;)"` : ""}></span><strong>${escape(item.title)}</strong><small>${escape(item.detail)}</small></button>`).join("") || '<p class="relic-empty">NO SIGNAL YET</p>'}</div>`).join("")}</div>
-${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number(instrument.counts[section]) || 0); const most = Math.max(1, ...counts); return `<div class="relic-spectrum" aria-hidden="true">${counts.map((count, k) => `<i style="--k: ${k}; --h: ${Math.max(.1, count / most).toFixed(3)}" data-code="${pad(k + 1)}"><b>${pad(count)}</b></i>`).join("")}</div>`; })() : ""}
+${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number(instrument.counts[section]) || 0); const most = Math.max(1, ...counts); return `<div class="relic-spectrum" aria-hidden="true">${counts.map((count, k) => `<i style="--k: ${k}; --h: ${Math.max(.1, count / most).toFixed(3)}" data-code="${pad(k + 1)}"><b>${pad(count)}</b><u></u></i>`).join("")}</div>`; })() : ""}
       <div class="relic-dial" tabindex="0" aria-label="Section dial. Left and right turn it, Enter opens the section." aria-roledescription="dial">
         <div class="relic-ring" aria-hidden="true"><i class="relic-ticks"></i>${entries.map((entry, k) => `<i class="relic-arc" style="--k: ${k}" data-dist="${Math.min(3, Math.abs(k - index))}"></i>`).join("")}${marks}</div>
         <i class="relic-needle" aria-hidden="true"></i><i class="relic-orbit" aria-hidden="true"></i>
@@ -289,9 +289,11 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
         home.querySelector('.relic-arc[data-dist="0"]')?.animate?.([{ opacity: .4 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
       }
     }
+    let dragged = false;
     const onDown = (event) => {
-      if (event.button !== 0 || event.target.closest(".relic-core")) return;
-      drag = { x: event.clientX, id: event.pointerId, moved: false, mark: event.target.closest(".relic-mark") };
+      if (event.button !== 0) return;
+      dragged = false;
+      drag = { x: event.clientX, id: event.pointerId, moved: false, mark: event.target.closest(".relic-mark"), core: Boolean(event.target.closest(".relic-core")) };
     };
     const onMove = (event) => {
       if (!drag || event.pointerId !== drag.id) return;
@@ -302,10 +304,17 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
     };
     const onUp = (event) => {
       if (!drag || event.pointerId !== drag.id) return;
-      const { moved, x, mark } = drag;
+      const { moved, x, mark, core: fromCore } = drag;
       drag = null;
       home.classList.remove("is-dragging");
-      if (!moved) { if (mark && Number(mark.dataset.relicMark) !== index) select(Number(mark.dataset.relicMark)); else enter(); return; }
+      if (!moved) {
+        // The core's own click handles a tap on it; on the ring only the current name enters.
+        if (fromCore) return;
+        if (mark && Number(mark.dataset.relicMark) !== index) select(Number(mark.dataset.relicMark));
+        else if (mark) enter();
+        return;
+      }
+      dragged = true;
       select(index - Math.round((event.clientX - x) / 64));
     };
     const onWheel = (event) => {
@@ -345,6 +354,8 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
     }
     const onClick = (event) => {
       if (event.target.closest(".relic-core")) {
+        // A swipe that began on the core turned the dial; it doesn't also enter.
+        if (dragged && !passThrough) { dragged = false; event.preventDefault(); event.stopPropagation(); return; }
         if (!passThrough) { event.preventDefault(); event.stopPropagation(); enter(); return; }
         passThrough = false;
         if (onEnter) { event.preventDefault(); event.stopPropagation(); onEnter(core.dataset.openSection); }
@@ -355,6 +366,30 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       else if (!event.target.closest("button, a, input, .relic-dial, [data-relic-console], .relic-pull")) enter();
     };
     arrive(home.querySelector("[data-relic-preview]:not([hidden])"));
+    // The archive spectrum is a live level meter: each bar's LEDs flicker around its true value (a
+    // wandering level pulled back to the count, now and then a surge), and a peak marker holds the
+    // highest recent level and slowly falls. Whole LED steps only, like real hardware.
+    const meter = [...home.querySelectorAll(".relic-spectrum i")].map((node) => {
+      const h = Number.parseFloat(node.style.getPropertyValue("--h")) || 0;
+      return { node, h, level: h, drift: 0, peak: h };
+    });
+    const steps = 15;
+    const quantize = (value) => Math.max(1, Math.round(value * steps)) / steps;
+    const meterTimer = meter.length ? host.setInterval(() => {
+      if (reduced() || host.document.hidden || !home.isConnected) return;
+      const lit = Number(home.dataset.index) || 0;
+      meter.forEach((bar, k) => {
+        const swing = k === lit ? .34 : .24;
+        bar.drift = bar.drift * .62 + (Math.random() - .5) * swing * Math.max(bar.h, .25);
+        bar.level += bar.drift + (bar.h - bar.level) * .28;
+        if (Math.random() < .035) bar.level += Math.max(bar.h, .2) * .35;
+        bar.level = Math.max(.04, Math.min(1, bar.level));
+        const live = quantize(bar.level);
+        bar.peak = live >= bar.peak ? live : Math.max(live, bar.peak - .018);
+        bar.node.style.setProperty("--live", live.toFixed(3));
+        bar.node.style.setProperty("--peak", bar.peak.toFixed(3));
+      });
+    }, 110) : 0;
     // The first backdrop swaps to its soft copy; the other sections' copies are made in the background.
     const firstLayer = home.querySelector(".relic-backdrop[data-on]");
     if (firstLayer) paint(firstLayer, marks[index]?.dataset.backdrop);
@@ -368,6 +403,7 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
     home.addEventListener("click", onClick);
     return () => {
       host.clearTimeout(enterTimer);
+      host.clearInterval(meterTimer);
       dial.removeEventListener("pointerdown", onDown);
       dial.removeEventListener("pointermove", onMove);
       dial.removeEventListener("pointerup", onUp);
@@ -502,7 +538,7 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       '<div class="relic-console-clock"><b data-relic-clock-time>--:--</b><small data-relic-clock-date></small></div>' +
       '<div class="relic-console-chips"><span data-relic-weather hidden></span><span data-relic-waymarks hidden></span></div>' +
       '<p class="relic-season" data-season-countdown hidden></p>' +
-      '<p class="relic-console-label">// LATEST SIGNALS' + (notes.length > 1 ? ' <small data-relic-stack-count>1 / ' + notes.length + '</small>' : '') + '</p><div class="relic-console-cards" data-relic-stack' + (notes.length > 1 ? ' aria-roledescription="carousel"' : '') + '>' + (cards || '<p class="relic-empty">NO SIGNALS YET</p>') + '</div>' +
+      '<p class="relic-console-label">// LATEST SIGNALS</p><div class="relic-console-cards" data-relic-stack>' + (cards || '<p class="relic-empty">NO SIGNALS YET</p>') + '</div>' +
       '<div class="relic-console-keys"><button type="button" data-search-toggle data-relic-search aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button type="button" data-open-os-behaviour data-relic-settings aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7.2" stroke-width="3.2" stroke-dasharray="2.6 3.055"/><circle cx="12" cy="12" r="5" stroke-width="1.6"/><circle cx="12" cy="12" r="1.9" stroke-width="1.6"/></svg></button></div>' +
       '<button class="relic-console-grip" type="button" data-relic-close aria-label="Close the console"><i aria-hidden="true"></i><span>SWIPE UP</span></button></div></div>';
   }
@@ -556,6 +592,7 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       void panel.offsetWidth;
       panel.setAttribute("data-open", "");
       pull.setAttribute("aria-expanded", "true");
+      if (stack) { stack.scrollTop = 0; host.requestAnimationFrame(shape); }
       sheet.style.removeProperty("--pull");
       try { if (!reduced()) host.navigator?.vibrate?.(10); } catch {}
     }
@@ -586,52 +623,30 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       drag = null;
       if (dy < -60) close(); else sheet.style.removeProperty("--pull");
     };
-    // The notification stack (like iOS): one card in front, the next two peeking under it. Swipe left
-    // for the next, right for the previous (it wraps); tap the front card to open it.
+    // The latest signals scroll as a vertical list, like the iOS lock screen: a card shrinks and fades
+    // as it reaches the top edge and softens toward the bottom, so the list reads as a carousel.
     const stack = panel.querySelector("[data-relic-stack]");
     const cards = stack ? [...stack.querySelectorAll(".relic-note")] : [];
-    const counter = panel.querySelector("[data-relic-stack-count]");
-    let front = 0, swipe = null, swiped = 0;
-    function layout() {
-      cards.forEach((card, k) => {
-        if (card.dataset.leaving) return;
-        const offset = (k - front + cards.length) % cards.length;
-        card.dataset.o = offset < 3 ? String(offset) : "far";
-        card.tabIndex = offset === 0 ? 0 : -1;
-        card.setAttribute("aria-hidden", String(offset !== 0));
+    let framePending = false;
+    function shape() {
+      framePending = false;
+      if (!stack || !cards.length) return;
+      const height = stack.clientHeight, top = stack.scrollTop;
+      stack.toggleAttribute("data-overflow", stack.scrollHeight > height + 2);
+      cards.forEach((card) => {
+        const y = card.offsetTop - top, h = card.offsetHeight;
+        let scale = 1, fade = 1, lift = 0;
+        // Passing the top edge: it shrinks, fades and lags a little, as if sliding under the ones below.
+        if (y < 0) { const p = Math.min(1, -y / (h * .9)); scale = 1 - .14 * p; fade = 1 - .92 * p; lift = Math.min(-y, h) * .5; }
+        // Below the bottom edge: softer, waiting to come up.
+        else if (y + h > height) { const q = Math.min(1, (y + h - height) / (h * .9)); scale = 1 - .05 * q; fade = 1 - .55 * q; }
+        card.style.transform = scale === 1 && !lift ? "" : `translateY(${lift.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+        card.style.opacity = fade === 1 ? "" : fade.toFixed(3);
       });
-      if (counter) counter.textContent = (front + 1) + " / " + cards.length;
     }
-    function shift(direction) {
-      if (cards.length < 2) return;
-      const leaving = cards[front];
-      front = (front + direction + cards.length) % cards.length;
-      if (direction > 0 && !reduced()) {
-        leaving.dataset.leaving = "left";
-        host.setTimeout(() => {
-          leaving.dataset.snap = "";
-          delete leaving.dataset.leaving;
-          layout();
-          host.requestAnimationFrame(() => host.requestAnimationFrame(() => delete leaving.dataset.snap));
-        }, 300);
-      }
-      layout();
-      try { if (!reduced()) host.navigator?.vibrate?.(6); } catch {}
-    }
-    const onStackDown = (event) => { if (cards.length > 1) swipe = { x: event.clientX, y: event.clientY, id: event.pointerId }; };
-    const onStackUp = (event) => {
-      if (!swipe || event.pointerId !== swipe.id) return;
-      const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
-      swipe = null;
-      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) { swiped = Date.now(); shift(dx < 0 ? 1 : -1); }
-    };
-    const onStackKey = (event) => {
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); shift(event.key === "ArrowRight" ? 1 : -1); cards[front]?.focus({ preventScroll: true }); }
-    };
-    layout();
+    const onStackScroll = () => { if (!framePending) { framePending = true; host.requestAnimationFrame(shape); } };
     const onClick = (event) => {
       if (event.target.closest("[data-relic-close]")) { close(); return; }
-      if (Date.now() - swiped < 400 && event.target.closest(".relic-note")) return;
       const note = event.target.closest(".relic-note");
       if (note) { close(); if (onOpen) { event.stopPropagation(); onOpen(note.dataset.relicOpen, note.dataset.relicContent); } return; }
       if (event.target.closest("[data-relic-search]")) { returning = true; seenAway = false; close(); if (onSearch) { event.stopPropagation(); onSearch(); } return; }
@@ -645,10 +660,7 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
     sheet.addEventListener("pointerup", onSheetUp);
     sheet.addEventListener("pointercancel", onSheetUp);
     panel.addEventListener("click", onClick);
-    stack?.addEventListener("pointerdown", onStackDown);
-    stack?.addEventListener("pointerup", onStackUp);
-    stack?.addEventListener("pointercancel", () => { swipe = null; });
-    stack?.addEventListener("keydown", onStackKey);
+    stack?.addEventListener("scroll", onStackScroll, { passive: true });
     tick();
     ticker = host.setInterval(tick, 15000);
     return () => {

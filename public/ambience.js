@@ -93,7 +93,8 @@
       for (const name of ["sky", "skyHeavy", "skyWindy", "skyFreezing", "phase"]) delete root.dataset[name];
       return null;
     };
-    if (normalizeMode(mode) === "off") return clear();
+    // The living desk is a desktop thing; the handheld keeps a plain sky.
+    if (normalizeMode(mode) === "off" || view?.matchMedia?.("(max-width: 760px)").matches) return clear();
     const forced = preview(view?.location);
     const sky = forced.sky || skyFrom(fed);
     const phase = forced.phase || phaseFor(date, fed || {});

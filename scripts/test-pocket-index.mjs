@@ -39,6 +39,9 @@ assert.ok(attributes.has("data-pocket-booting"));
 finish();
 assert.equal(completed, 1);
 assert.ok(boot.parentElement.hidden);
+// The dial wakes for a moment after the boot, then the marker clears itself.
+assert.ok(attributes.has("data-pocket-waking"), "The dial powers on after the boot");
+for (const [key, callback] of [...timers]) { timers.delete(key); callback(); }
 assert.equal(timers.size + motion.listeners.size + width.listeners.size + attributes.size, 0);
 assert.equal(cancelled, 1);
 start();
