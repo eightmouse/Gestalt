@@ -278,6 +278,7 @@ const state = {
   soundMode: window.GestaltSound?.setMode(window.GestaltSound.readMode()) || "off",
   sectionTransition: window.GestaltSectionMotion?.readTransition() || "slide",
   cursorMode: window.GestaltOsBehaviour?.readCursor() || "gestalt",
+  paletteMode: window.GestaltOsBehaviour?.readPalette?.() || "cold",
   desktopNavigationMode: window.GestaltDesktopNavigation?.readMode() || "terminal",
   startupMode: window.GestaltOsBehaviour?.readStartupMode() || "full",
   pocketBootMode: pocket?.readBootMode() || "once",
@@ -1715,7 +1716,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v2.1.0</span>
+        <span>v2.2.0</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1729,7 +1730,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v2.1.0</span>
+        <span class="version-label">v2.2.0</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1749,7 +1750,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.1.0</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.2.0</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -3512,7 +3513,7 @@ function syncOsBehaviourDialog() {
     return;
   }
   osBehaviourController ??= api.createController();
-  osBehaviourController.open({ entry: state.entryAccessMode, startup: state.startupMode, pocketBoot: state.pocketBootMode, seasonal: state.seasonalMode, living: state.livingMode, sound: state.soundMode, navigation: state.desktopNavigationMode, appearance: window.GestaltAppearance?.getMode() || "night", memory: state.memoryMode, transition: state.sectionTransition, cursor: state.cursorMode }, {
+  osBehaviourController.open({ entry: state.entryAccessMode, startup: state.startupMode, pocketBoot: state.pocketBootMode, seasonal: state.seasonalMode, living: state.livingMode, sound: state.soundMode, navigation: state.desktopNavigationMode, appearance: window.GestaltAppearance?.getMode() || "night", memory: state.memoryMode, transition: state.sectionTransition, cursor: state.cursorMode, palette: state.paletteMode }, {
     onClose() {
       state.osBehaviourOpen = false;
       syncOsBehaviourDialog();
@@ -3537,6 +3538,10 @@ function syncOsBehaviourDialog() {
       }
       if (key === "navigation") changeDesktopNavigationMode(value);
       if (key === "memory") changeMemoryMode(value);
+      if (key === "palette") {
+        state.paletteMode = api.applyPalette(value);
+        if (state.localMemory === "granted") api.savePalette(state.paletteMode);
+      }
       if (key === "cursor") {
         state.cursorMode = api.applyCursor(value);
         if (state.localMemory === "granted") api.saveCursor(state.cursorMode);
@@ -4134,7 +4139,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.1.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.2.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>

@@ -1,56 +1,56 @@
 :root[data-appearance="day"] {
   color-scheme: light;
   --control-scheme: light;
-  --bg: #bbc0bb;
+  --bg: #bcbec3;
   --archive-image: var(--archive-day-image);
-  --panel: rgba(208, 212, 204, 0.86);
-  --panel-strong: rgba(221, 224, 217, 0.96);
-  --glass-panel: rgba(208, 212, 204, 0.8);
-  --glass-panel-hover: rgba(221, 224, 217, 0.88);
-  --text: #303b34;
-  --text-strong: #252c29;
-  --muted: #3a473f;
-  --muted-2: #3b483f;
-  --accent: #57452d;
-  --accent-dim: rgba(107, 89, 60, 0.24);
-  --line: rgba(37, 44, 41, 0.24);
-  --line-strong: rgba(37, 44, 41, 0.46);
+  --panel: rgba(208, 210, 215, 0.86);
+  --panel-strong: rgba(220, 222, 227, 0.96);
+  --glass-panel: rgba(208, 210, 215, 0.8);
+  --glass-panel-hover: rgba(220, 222, 227, 0.88);
+  --text: #35373c;
+  --text-strong: #27292e;
+  --muted: #414348;
+  --muted-2: #424449;
+  --accent: #3a4454;
+  --accent-dim: rgba(66, 80, 102, 0.24);
+  --line: rgba(39, 41, 46, 0.24);
+  --line-strong: rgba(39, 41, 46, 0.46);
   --surface-edge-light: rgba(255, 255, 255, 0.42);
-  --surface-edge-low: rgba(37, 44, 41, 0.28);
-  --control-edge-signal: rgba(107, 89, 60, 0.62);
-  --window-bar-fill: linear-gradient(180deg, rgba(245, 247, 241, 0.28), rgba(157, 171, 160, 0.12)), #b9c2b8;
-  --window-bar-muted: #3a473f;
-  --window-bar-edge: rgba(37, 44, 41, 0.3);
-  --window-outline: rgba(37, 44, 41, 0.42);
-  --record-focus-scrim: rgba(49, 60, 52, 0.34);
-  --terminal-focus-scrim: rgba(49, 60, 52, 0.24);
-  --window-bar-contact: inset 0 -1px 0 rgba(37, 44, 41, 0.1);
+  --surface-edge-low: rgba(39, 41, 46, 0.28);
+  --control-edge-signal: rgba(66, 80, 102, 0.62);
+  --window-bar-fill: linear-gradient(180deg, rgba(243, 245, 250, 0.28), rgba(164, 166, 171, 0.12)), #bcbec3;
+  --window-bar-muted: #414348;
+  --window-bar-edge: rgba(39, 41, 46, 0.3);
+  --window-outline: rgba(39, 41, 46, 0.42);
+  --record-focus-scrim: rgba(54, 56, 61, 0.34);
+  --terminal-focus-scrim: rgba(54, 56, 61, 0.24);
+  --window-bar-contact: inset 0 -1px 0 rgba(39, 41, 46, 0.1);
   --control-top-light: rgba(255, 255, 255, 0.32);
-  --control-press-fill: rgba(37, 44, 41, 0.1);
-  --control-press-shadow: inset 0 1px 3px rgba(37, 44, 41, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.34);
-  --trace-line: rgba(37, 44, 41, 0.1);
-  --shadow: rgba(35, 43, 38, 0.12);
-  --elevation-panel: 0 3px 10px -4px rgba(35, 43, 38, 0.13), 0 1px 2px rgba(35, 43, 38, 0.05);
-  --elevation-popover: 0 7px 20px -7px rgba(35, 43, 38, 0.18), 0 2px 4px rgba(35, 43, 38, 0.06);
-  --elevation-window: 0 14px 36px -12px rgba(35, 43, 38, 0.2), 0 2px 6px rgba(35, 43, 38, 0.07);
-  --surface-input: #dde0d9;
-  --surface-window: #d0d4cc;
-  --surface-sheet: #d0d4cc;
-  --surface-binding: #b8c0b6;
-  --surface-raised: #d4d9d0;
-  --subtle-text: #3a473f;
+  --control-press-fill: rgba(39, 41, 46, 0.1);
+  --control-press-shadow: inset 0 1px 3px rgba(39, 41, 46, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.34);
+  --trace-line: rgba(39, 41, 46, 0.1);
+  --shadow: rgba(38, 40, 45, 0.12);
+  --elevation-panel: 0 3px 10px -4px rgba(38, 40, 45, 0.13), 0 1px 2px rgba(38, 40, 45, 0.05);
+  --elevation-popover: 0 7px 20px -7px rgba(38, 40, 45, 0.18), 0 2px 4px rgba(38, 40, 45, 0.06);
+  --elevation-window: 0 14px 36px -12px rgba(38, 40, 45, 0.2), 0 2px 6px rgba(38, 40, 45, 0.07);
+  --surface-input: #dcdee3;
+  --surface-window: #d0d2d7;
+  --surface-sheet: #d0d2d7;
+  --surface-binding: #bbbdc2;
+  --surface-raised: #d4d6db;
+  --subtle-text: #414348;
   --danger-text: #8d362d;
-  --tone-ink: 37, 44, 41;
-  --tone-strong: 37, 44, 41;
-  --tone-highlight: 37, 44, 41;
-  --tone-muted: 78, 90, 84;
-  --tone-accent: 107, 89, 60;
-  --tone-ambient: 107, 123, 110;
-  --tone-base: 187, 192, 187;
-  --tone-surface: 208, 212, 204;
-  --tone-recessed: 185, 193, 184;
-  --tone-well: 164, 176, 166;
-  --tone-scrim: 50, 59, 54;
+  --tone-ink: 39, 41, 46;
+  --tone-strong: 39, 41, 46;
+  --tone-highlight: 39, 41, 46;
+  --tone-muted: 84, 86, 91;
+  --tone-accent: 66, 80, 102;
+  --tone-ambient: 116, 118, 123;
+  --tone-base: 188, 190, 195;
+  --tone-surface: 208, 210, 215;
+  --tone-recessed: 188, 190, 195;
+  --tone-well: 170, 172, 177;
+  --tone-scrim: 54, 56, 61;
 }
 
 /* The scenery is washed with light at its existing layer, never over the text. */
@@ -61,7 +61,7 @@
 :root[data-appearance="day"] .archive-shell::before { opacity: 0.42; }
 :root[data-appearance="day"] .grain-layer { opacity: 0.035; }
 :root[data-appearance="day"] .scanline-layer { opacity: 0.045; }
-:root[data-appearance="day"] .archive-shell { background: linear-gradient(180deg, transparent, rgba(70, 86, 73, 0.08)); }
+:root[data-appearance="day"] .archive-shell { background: linear-gradient(180deg, transparent, rgba(var(--day-tint-1), 0.08)); }
 /* Keep nearby panels close to the surface; reserve a wider lift for windows. */
 :root[data-appearance="day"] .workspace::before { box-shadow: none; }
 :root[data-appearance="day"] :is(.search-panel, .command-panel, .latin-tooltip > span, .studio-notification-panel) { box-shadow: var(--elevation-popover); }
@@ -72,11 +72,11 @@
   border-block-end-color: var(--surface-edge-low);
 }
 :root[data-appearance="day"] .dashboard-panel {
-  --dashboard-plate-contact: rgb(43 55 48 / .28);
+  --dashboard-plate-contact: rgb(var(--day-tint-2) / .28);
   --dashboard-plate-rim: rgb(255 255 255 / .66);
   --dashboard-plate-finish: rgb(255 255 255 / .34);
   --dashboard-caption-edge: 0 1px rgb(255 255 255 / .56);
-  --dashboard-readout-ink: #3e5950;
+  --dashboard-readout-ink: var(--day-tint-3);
   --dashboard-plate-bottom: var(--surface-edge-low);
   --dashboard-screen-overflow: hidden;
 }
@@ -86,10 +86,10 @@
 }
 :root[data-appearance="day"] :is(.dashboard-panel h2, .section-record-column h3, .record-aside h3) { color: var(--text-strong); }
 :root[data-appearance="day"] :is(.note-media figcaption, .record-id, .record-meta dt, .system-status dt) { color: var(--muted); }
-:root[data-appearance="day"] :is(.connections-dialog, .web-search-dialog, .roadmap-dialog, .os-behaviour-dialog, .studio-review-dialog)::backdrop { background: rgba(49, 60, 52, 0.4); }
-:root[data-appearance="day"] :is(.archive-folder-backdrop, .local-memory-consent, .archive-nav-backdrop) { background: rgba(49, 60, 52, 0.34); }
-:root[data-appearance="day"] .notebook-binding { background: rgba(100, 116, 103, 0.13); }
-:root[data-appearance="day"] .note-entry--indexed > .note-entry-body { background: rgba(221, 224, 217, 0.3); }
+:root[data-appearance="day"] :is(.connections-dialog, .web-search-dialog, .roadmap-dialog, .os-behaviour-dialog, .studio-review-dialog)::backdrop { background: rgba(var(--day-tint-4), 0.4); }
+:root[data-appearance="day"] :is(.archive-folder-backdrop, .local-memory-consent, .archive-nav-backdrop) { background: rgba(var(--day-tint-4), 0.34); }
+:root[data-appearance="day"] .notebook-binding { background: rgba(var(--day-tint-5), 0.13); }
+:root[data-appearance="day"] .note-entry--indexed > .note-entry-body { background: rgba(var(--day-tint-6), 0.3); }
 :root[data-appearance="day"] :is(.record-heading.has-heading-banner p, .record-heading.has-heading-banner .record-id) { color: var(--text-strong); }
 :root[data-appearance="day"] .record-heading.has-heading-banner {
   --heading-image-opacity: 0.9;
@@ -111,8 +111,131 @@
 :root[data-appearance="day"] :is(.notebook-pagination button img, .notebook-release-index button img) { filter: brightness(0.25); }
 
 /* Media viewers and labels laid directly on photographs keep their dark backing. */
-:root[data-appearance="day"] :is(.note-image-lightbox, .setup-inspection-photo span, .setup-tile--peripherals i) { --text: #d8d2bf; --text-strong: #ece6d3; --muted: #b7b2a4; }
-:root[data-appearance="day"] .note-image-lightbox { background: rgba(18, 24, 20, 0.88); }
-:root[data-appearance="day"] .studio-danger-action { background: #e3cdc7; }
+:root[data-appearance="day"] :is(.note-image-lightbox, .setup-inspection-photo span, .setup-tile--peripherals i) { --text: var(--day-tint-7); --text-strong: var(--day-tint-8); --muted: var(--day-tint-9); }
+:root[data-appearance="day"] .note-image-lightbox { background: rgba(var(--day-tint-10), 0.88); }
+:root[data-appearance="day"] .studio-danger-action { background: var(--day-tint-11); }
 :root[data-appearance="day"] .studio-danger-action:hover { background: #ddbeb7; }
 :root[data-appearance="day"] .seasonal-decoration img:not(.seasonal-glow) { filter: brightness(0.65); }
+
+/* ── Day palette ──────────────────────────────────────────────────────────────────────────────
+   Cold (default): cool paper, the same brightness as before with a breath of blue instead of sage,
+   and a slate accent. Classic: the earlier sage Day, chosen in Settings > Display. */
+:root[data-appearance="day"][data-palette="classic"] {
+  --bg: #bbc0bb;
+  --panel: rgba(208, 212, 204, 0.86);
+  --panel-strong: rgba(221, 224, 217, 0.96);
+  --glass-panel: rgba(208, 212, 204, 0.8);
+  --glass-panel-hover: rgba(221, 224, 217, 0.88);
+  --text: #303b34;
+  --text-strong: #252c29;
+  --muted: #3a473f;
+  --muted-2: #3b483f;
+  --accent: #57452d;
+  --accent-dim: rgba(107, 89, 60, 0.24);
+  --line: rgba(37, 44, 41, 0.24);
+  --line-strong: rgba(37, 44, 41, 0.46);
+  --surface-edge-low: rgba(37, 44, 41, 0.28);
+  --control-edge-signal: rgba(107, 89, 60, 0.62);
+  --window-bar-fill: linear-gradient(180deg, rgba(245, 247, 241, 0.28), rgba(157, 171, 160, 0.12)), #b9c2b8;
+  --window-bar-muted: #3a473f;
+  --window-bar-edge: rgba(37, 44, 41, 0.3);
+  --window-outline: rgba(37, 44, 41, 0.42);
+  --record-focus-scrim: rgba(49, 60, 52, 0.34);
+  --terminal-focus-scrim: rgba(49, 60, 52, 0.24);
+  --window-bar-contact: inset 0 -1px 0 rgba(37, 44, 41, 0.1);
+  --control-press-fill: rgba(37, 44, 41, 0.1);
+  --control-press-shadow: inset 0 1px 3px rgba(37, 44, 41, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.34);
+  --trace-line: rgba(37, 44, 41, 0.1);
+  --shadow: rgba(35, 43, 38, 0.12);
+  --elevation-panel: 0 3px 10px -4px rgba(35, 43, 38, 0.13), 0 1px 2px rgba(35, 43, 38, 0.05);
+  --elevation-popover: 0 7px 20px -7px rgba(35, 43, 38, 0.18), 0 2px 4px rgba(35, 43, 38, 0.06);
+  --elevation-window: 0 14px 36px -12px rgba(35, 43, 38, 0.2), 0 2px 6px rgba(35, 43, 38, 0.07);
+  --surface-input: #dde0d9;
+  --surface-window: #d0d4cc;
+  --surface-sheet: #d0d4cc;
+  --surface-binding: #b8c0b6;
+  --surface-raised: #d4d9d0;
+  --subtle-text: #3a473f;
+  --tone-ink: 37, 44, 41;
+  --tone-strong: 37, 44, 41;
+  --tone-highlight: 37, 44, 41;
+  --tone-muted: 78, 90, 84;
+  --tone-accent: 107, 89, 60;
+  --tone-ambient: 107, 123, 110;
+  --tone-base: 187, 192, 187;
+  --tone-surface: 208, 212, 204;
+  --tone-recessed: 185, 193, 184;
+  --tone-well: 164, 176, 166;
+  --tone-scrim: 50, 59, 54;
+}
+:root[data-appearance="day"] {
+  --day-tint-1: 70, 86, 73;
+  --day-tint-2: 43 55 48;
+  --day-tint-3: #3e5950;
+  --day-tint-4: 49, 60, 52;
+  --day-tint-5: 100, 116, 103;
+  --day-tint-6: 221, 224, 217;
+  --day-tint-7: #d8d2bf;
+  --day-tint-8: #ece6d3;
+  --day-tint-9: #b7b2a4;
+  --day-tint-10: 18, 24, 20;
+  --day-tint-11: #e3cdc7;
+  --day-tint-12: #cfceca;
+  --day-tint-13: #b7b7b3;
+  --day-tint-14: 28 31 29;
+  --day-tint-15: 164 170 162;
+  --day-tint-16: 146 152 144;
+  --day-tint-17: 124 130 122;
+  --day-tint-18: 40 120 190;
+  --day-tint-19: 40 48 44;
+  --day-tint-20: 150 190 214;
+  --day-tint-21: 143 228 206;
+  --day-tint-22: #cbd6cc;
+  --day-tint-23: 243 255 241;
+  --day-tint-24: 63 91 78;
+  --day-tint-25: 44 68 57;
+  --day-tint-26: #8c9c91;
+  --day-tint-27: #a2aea2;
+  --day-tint-28: #293c36;
+  --day-tint-29: #195653;
+  --day-tint-30: #40594d;
+  --day-tint-31: #4f625a;
+  --day-tint-32: #194940;
+  --day-tint-33: 20 24 22;
+}
+:root[data-appearance="day"]:not([data-palette="classic"]) {
+  --day-tint-1: 79, 81, 86;
+  --day-tint-2: 49 51 56;
+  --day-tint-3: #505257;
+  --day-tint-4: 54, 56, 61;
+  --day-tint-5: 109, 111, 116;
+  --day-tint-6: 220, 222, 227;
+  --day-tint-7: #cfd1d6;
+  --day-tint-8: #e3e5ea;
+  --day-tint-9: #afb1b6;
+  --day-tint-10: 19, 21, 26;
+  --day-tint-11: #ced0d5;
+  --day-tint-12: #cbcdd2;
+  --day-tint-13: #b4b6bb;
+  --day-tint-14: 27 29 34;
+  --day-tint-15: 165 167 172;
+  --day-tint-16: 147 149 154;
+  --day-tint-17: 125 127 132;
+  --day-tint-18: 105 107 112;
+  --day-tint-19: 43 45 50;
+  --day-tint-20: 180 182 187;
+  --day-tint-21: 205 207 212;
+  --day-tint-22: #d0d2d7;
+  --day-tint-23: 248 250 255;
+  --day-tint-24: 81 83 88;
+  --day-tint-25: 59 61 66;
+  --day-tint-26: #95979c;
+  --day-tint-27: #a8aaaf;
+  --day-tint-28: #35373c;
+  --day-tint-29: #46484d;
+  --day-tint-30: #505257;
+  --day-tint-31: #5a5c61;
+  --day-tint-32: #3b3d42;
+  --day-tint-33: 20 22 27;
+}
+:root[data-appearance="day"]:not([data-palette="classic"]) body::before { filter: saturate(0.3); }

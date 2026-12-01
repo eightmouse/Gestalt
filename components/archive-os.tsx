@@ -168,6 +168,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   useEffect(() => ambience.startDroplets(document), []);
   const [sectionTransition, setSectionTransition] = useState<SectionTransition>("slide");
   const [cursorMode, setCursorMode] = useState<"gestalt" | "system">("gestalt");
+  const [paletteMode, setPaletteMode] = useState<"cold" | "classic">("cold");
   const [desktopNavigationMode, setDesktopNavigationMode] = useState<DesktopNavigationMode>("terminal");
   const [startupMode, setStartupMode] = useState<StartupMode>("full");
   const [pocketBootMode, setPocketBootMode] = useState<PocketBootMode>("once");
@@ -249,6 +250,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
     setMemoryMode(memoryState.readMode());
     setSectionTransition(sectionMotion.readTransition());
     setCursorMode(behaviour.applyCursor(behaviour.readCursor(), document));
+    setPaletteMode(behaviour.applyPalette(behaviour.readPalette(), document));
     entryAccessModeRef.current = mode;
     setEntryAccessMode(mode);
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -816,6 +818,11 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       if (localMemory === "granted" && !pocket.saveBootMode(mode)) return false;
       setPocketBootMode(mode);
     }
+    if (key === "palette") {
+      const mode = behaviour.applyPalette(value, document);
+      setPaletteMode(mode);
+      if (localMemory === "granted") behaviour.savePalette(mode);
+    }
     if (key === "cursor") {
       const mode = behaviour.applyCursor(value, document);
       setCursorMode(mode);
@@ -913,7 +920,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       }} /> : null}
       {roadmapOpen ? <RoadmapWindow onClose={() => setRoadmapOpen(false)} /> : null}
       {webSearchOpen || connectionsOpen ? <WorkspaceToolWindow mode={connectionsOpen ? "connections" : "search"} remember={localMemory === "granted"} onClose={() => { setWebSearchOpen(false); setConnectionsOpen(false); }} /> : null}
-      {osBehaviourOpen ? <OsBehaviourWindow values={{ entry: entryAccessMode, startup: startupMode, pocketBoot: pocketBootMode, seasonal: seasonalMode, living: livingMode, sound: soundMode, navigation: desktopNavigationMode, appearance: appearanceMode, memory: memoryMode, transition: sectionTransition, cursor: cursorMode }} remember={localMemory === "granted"} onChange={changeOsPreference} onClose={() => setOsBehaviourOpen(false)} /> : null}
+      {osBehaviourOpen ? <OsBehaviourWindow values={{ entry: entryAccessMode, startup: startupMode, pocketBoot: pocketBootMode, seasonal: seasonalMode, living: livingMode, sound: soundMode, navigation: desktopNavigationMode, appearance: appearanceMode, memory: memoryMode, transition: sectionTransition, cursor: cursorMode, palette: paletteMode }} remember={localMemory === "granted"} onChange={changeOsPreference} onClose={() => setOsBehaviourOpen(false)} /> : null}
       {localMemory === "prompt" && bootComplete ? <LocalMemoryPrompt onAllow={grantLocalMemory} onContinue={continueOnce} /> : null}
       <div className="grain-layer" />
       <div className="scanline-layer" />

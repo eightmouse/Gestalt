@@ -55,7 +55,7 @@ for (const file of ["static-app.js", "components/archive/dashboard.tsx"]) {
   assert.match(read(file), /ambience\??\.feed\(\{ code: Number\(current\.weather_code\)/i);
 }
 assert.match(read("public/os-behaviour.js"), /\{ key: "living", title: "LIVING DESK", options: \[\["live", "Live"\], \["off", "Off"\]\] \}/);
-assert.match(read("public/os-behaviour.js"), /keys: \["appearance", "living", "sound", "cursor", "memory"\]/);
+assert.match(read("public/os-behaviour.js"), /keys: \["appearance", "palette", "living", "sound", "cursor", "memory"\]/);
 assert.match(read("components/archive-os.tsx"), /ambience\.mount\(document, \{ date: now \?\? new Date\(\), mode: livingMode \}\)/);
 // Packaged with the site.
 assert.ok(read("index.html").includes('src="public/ambience.js'));

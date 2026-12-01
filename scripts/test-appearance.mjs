@@ -187,7 +187,7 @@ const contrast = (text, surface) => {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 };
 const dayPrefix = ':root[data-appearance="day"]';
-assert.equal(variables.get("--record-focus-scrim"), "rgba(49, 60, 52, 0.34)");
+assert.equal(variables.get("--record-focus-scrim"), "rgba(54, 56, 61, 0.34)");
 const panelEdges = [...dayRules].find(([selector]) => selector.includes(".section-record-column,") && selector.includes(".setup-group"))?.[1];
 assert.equal(panelEdges?.["border-block-start-color"], "var(--surface-edge-light)");
 assert.equal(panelEdges?.["border-block-end-color"], "var(--surface-edge-low)");
@@ -195,7 +195,16 @@ const dashboardPlate = dayRules.get(`${dayPrefix} .dashboard-panel`);
 for (const token of ["contact", "rim", "finish"]) assert.ok(dashboardPlate[`--dashboard-plate-${token}`]);
 assert.equal(dashboardPlate["--dashboard-plate-bottom"], "var(--surface-edge-low)");
 assert.ok(![...shadowRoles.keys()].some((selector) => selector.includes(".dashboard-panel")), "Day tunes the shared plate material without replacing its shadow geometry");
-assert.ok(contrast(dashboardPlate["--dashboard-readout-ink"], variables.get("--surface-raised")) >= 4.5, "The instrument text keeps readable Day contrast");
+{
+  // Day colours outside the token block are named tints; check both palettes' values.
+  const dayCss = read("app/appearance.css");
+  const block = (selector) => { const i = dayCss.lastIndexOf(`\n${selector} {`); return i < 0 ? "" : dayCss.slice(i, dayCss.indexOf("\n}", i)); };
+  const tintValue = (value, selector) => { const name = value.match(/^var\((--day-tint-\d+)\)$/)?.[1]; return name ? block(selector).match(new RegExp(`${name}: ([^;]+);`))?.[1] : value; };
+  const ink = dashboardPlate["--dashboard-readout-ink"];
+  for (const selector of [`${dayPrefix}`, `${dayPrefix}:not([data-palette="classic"])`]) {
+    assert.ok(contrast(tintValue(ink, selector), variables.get("--surface-raised")) >= 4.5, "The instrument text keeps readable Day contrast");
+  }
+}
 for (const selector of [".note-media figcaption", ".record-meta dt", ".system-status dt"]) {
   assert.ok([...dayRules].some(([rule, values]) => rule.includes(selector) && values.color === "var(--muted)"), `${selector} has a readable metadata treatment`);
 }
@@ -277,8 +286,8 @@ for (const file of ["components/archive-os.tsx", "static-app.js"]) {
 const z = (selector) => Number(archiveSheet.nodes.find((node) => node.selector === selector).nodes.find((node) => node.prop === "z-index").value);
 assert.ok(z(".workspace-header") < z(".record-backdrop") && z(".record-backdrop") < z(".record-window"), "Header remains behind the click shield and record, not above their controls");
 const windowEdge = archiveSheet.nodes.find((node) => node.selector?.startsWith(".window-actions button:is(:hover, :focus-visible)"));
-assert.equal(windowEdge.nodes.find((node) => node.prop === "box-shadow").value, "inset 0 1px 0 var(--control-top-light), inset 0 -1px 0 var(--control-edge-signal, rgba(200, 189, 159, 0.42))");
-assert.match(variables.get("--control-edge-signal"), /^rgba\(107, 89, 60, 0\.62\)$/);
+assert.equal(windowEdge.nodes.find((node) => node.prop === "box-shadow").value, "inset 0 1px 0 var(--control-top-light), inset 0 -1px 0 var(--control-edge-signal, rgba(var(--palette-accent), 0.42))");
+assert.match(variables.get("--control-edge-signal"), /^rgba\(66, 80, 102, 0\.62\)$/);
 const decls = (rule) => Object.fromEntries(rule.nodes.filter((node) => node.type === "decl").map((node) => [node.prop, node.value]));
 const material = archiveSheet.nodes.find((node) => node.selector === ".window-bar, .desktop-terminal-bar, .setup-console-prompt, .archive-folder-titlebar");
 assert.deepEqual(decls(material), { background: "var(--window-bar-fill)", "box-shadow": "var(--window-bar-contact)", "border-block-end-color": "var(--window-bar-edge)" }, "One paint-only finish covers the four actual title-bar variants");
@@ -290,13 +299,13 @@ const focusMark = decls(archiveSheet.nodes.find((node) => node.selector?.startsW
 assert.deepEqual(focusMark, { outline: "2px solid transparent", "outline-offset": "-2px", "box-shadow": "var(--focus-mark)" }, "Keyboard focus uses an inset edge, not an outer rectangle");
 assert.equal(decls(archiveSheet.nodes.find((node) => node.selector?.startsWith(".window-actions button:focus-visible,")))["box-shadow"], "inset 0 1px 0 var(--control-top-light), var(--focus-mark)");
 const night = new Map(Object.entries(decls(archiveSheet.nodes.find((node) => node.selector === ":root"))));
-assert.equal(night.get("--window-outline"), "rgba(226, 220, 196, 0.5)", "Night keeps its continuous frame with a softer stroke");
-assert.equal(variables.get("--window-outline"), "rgba(37, 44, 41, 0.42)", "Accepted Day frame stays unchanged");
+assert.equal(night.get("--window-outline"), "rgba(224, 224, 218, 0.5)", "Night keeps its continuous frame with a softer stroke");
+assert.equal(variables.get("--window-outline"), "rgba(39, 41, 46, 0.42)", "Accepted Day frame stays unchanged");
 const readableNight = archiveSheet.nodes.find((node) => node.selector?.startsWith(':root:not([data-appearance="day"]) :is('));
 assert.deepEqual(decls(readableNight), { color: "var(--reading-muted)" }, "Night legibility tuning changes no geometry, background, focus or animation");
 for (const label of [".note-media figcaption", ".record-meta dt", ".record-aside li:not(.is-active)", ".current-game span", ".activity-feed small", ".section-record i", ".archive-file small"]) assert.ok(readableNight.selector.includes(label), `Night reading role covers ${label}`);
-assert.equal(night.get("--muted"), "#827f74", "Decorative muted palette stays intact");
-assert.equal(night.get("--muted-2"), "#5f5e57");
+assert.equal(night.get("--muted"), "#7f7f7b", "Decorative muted palette stays intact");
+assert.equal(night.get("--muted-2"), "#5e5e5b");
 assert.ok(!variables.has("--reading-muted"), "The Night-only role cannot override the accepted Day text treatments");
 const actionCue = decls(archiveSheet.nodes.find((node) => node.selector === ".panel-title-action::after"));
 assert.equal(actionCue["border-inline-end"], "1px solid currentColor", "Only actionable headings have the directional cue");
@@ -313,10 +322,10 @@ assert.equal(summary["text-overflow"], "ellipsis");
 for (const pixel of [0, 64, 128, 192, 255]) {
   const filtered = Math.min(255, Math.max(0, ((pixel - 127.5) * 0.96 + 127.5) * 0.88));
   const scenery = over([filtered, filtered, filtered], 0.52, rgb(night.get("--bg")));
-  const workspace = over([5, 6, 5], 0.52 * 0.16, scenery);
-  const panel = over([217, 213, 193], 0.038, over([217, 213, 193], 0.014, over([255, 255, 255], 0.028, over([8, 9, 8], 0.5, workspace))));
-  const column = over([255, 255, 255], 0.028, over([217, 213, 193], 0.032, over([8, 9, 8], 0.46, workspace)));
-  const reading = over([8, 9, 8], 0.985, scenery);
+  const workspace = over([5, 5, 6], 0.52 * 0.16, scenery);
+  const panel = over([214, 214, 208], 0.038, over([214, 214, 208], 0.014, over([255, 255, 255], 0.028, over([8, 8, 9], 0.5, workspace))));
+  const column = over([255, 255, 255], 0.028, over([214, 214, 208], 0.032, over([8, 8, 9], 0.46, workspace)));
+  const reading = over([8, 8, 9], 0.985, scenery);
   for (const surface of [panel, column, reading]) {
     for (const role of ["--text", "--text-strong", "--reading-muted"]) assert.ok(contrast(night.get(role), surface) >= 4.5, `${role} retains modeled Night contrast over dark/bright scenery`);
   }
@@ -333,7 +342,7 @@ for (const [name, tokens] of [["Night", night], ["Day", variables]]) {
       assert.ok((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5, `${name} ${foreground} remains readable at both title-bar gradient stops`);
     }
     assert.ok(contrast(tokens.get("--muted"), surface) >= 3, `${name} secondary control icons retain non-text contrast`);
-    if (name === "Night") assert.ok(contrast(surface, [8, 9, 8]) >= 1.1, "Graphite bar stays distinct from the dark reading plane at both stops");
+    if (name === "Night") assert.ok(contrast(surface, [12, 12, 12]) >= 1.1, "Graphite bar stays distinct from the dark reading plane at both stops");
     const tint = tokens.get("--control-press-fill").match(/^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/);
     const inset = over(tint.slice(1, 4).map(Number), Number(tint[4]), surface);
     const a = luminance(tokens.get("--text")), b = luminance(inset);
@@ -341,9 +350,9 @@ for (const [name, tokens] of [["Night", night], ["Day", variables]]) {
   }
 }
 assert.equal(decls(archiveSheet.nodes.find((node) => node.selector === ".record-backdrop")).background, "var(--record-focus-scrim)");
-assert.equal(night.get("--record-focus-scrim"), "rgba(2, 4, 3, 0.16)");
-assert.equal(night.get("--terminal-focus-scrim"), "rgba(2, 4, 3, 0.44)");
-assert.equal(variables.get("--terminal-focus-scrim"), "rgba(49, 60, 52, 0.24)");
+assert.equal(night.get("--record-focus-scrim"), "rgba(4, 4, 4, 0.16)");
+assert.equal(night.get("--terminal-focus-scrim"), "rgba(4, 4, 4, 0.44)");
+assert.equal(variables.get("--terminal-focus-scrim"), "rgba(54, 56, 61, 0.24)");
 const desktop = postcss.parse(read("app/desktop-navigation.css"));
 const desktopRoles = new Map();
 desktop.walkRules((rule) => desktopRoles.set(rule.selector, decls(rule)));

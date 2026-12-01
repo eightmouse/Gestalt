@@ -1,7 +1,7 @@
 (function (root, factory) {
   const api = root.GestaltOsBehaviour || factory();
   if (typeof module === "object" && module.exports) module.exports = api;
-  else { root.GestaltOsBehaviour = api; api.initializeBootPresentation(); api.applyCursor(api.readCursor()); }
+  else { root.GestaltOsBehaviour = api; api.initializeBootPresentation(); api.applyCursor(api.readCursor()); api.applyPalette(api.readPalette()); }
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const startupKey = "gestalt.startup";
   const bootProfiles = Object.freeze(["staged", "probe", "stream", "verify"]);
@@ -82,6 +82,7 @@
   }
   const groups = [
     { key: "appearance", title: "APPEARANCE", options: [["night", "Night"], ["day", "Day"], ["auto", "Auto"]] },
+    { key: "palette", title: "PALETTE", options: [["cold", "Cold"], ["classic", "Classic"]] },
     { key: "entry", title: "ENTRY ANIMATION", options: [["first", "First entry only"], ["always", "Every entry"], ["off", "Off"]] },
     { key: "startup", title: "NEXT STARTUP", options: [["full", "Full welcome"], ["quick", "Quick start"]] },
     { key: "pocketBoot", title: "HANDHELD BOOT", options: [["once", "Play once"], ["always", "Always"]] },
@@ -116,6 +117,29 @@
     else doc?.documentElement?.removeAttribute?.("data-cursor");
     return mode;
   }
+  // The palette lives on <html data-palette>; Cold is the default and needs no attribute.
+  const paletteKey = "gestalt.palette";
+  function normalizePalette(value) { return value === "classic" ? "classic" : "cold"; }
+  function readPalette(storage) {
+    try {
+      const local = storage || globalThis.localStorage;
+      return local.getItem("gestalt.local-memory") === "granted" ? normalizePalette(local.getItem(paletteKey)) : "cold";
+    } catch { return "cold"; }
+  }
+  function savePalette(value, storage) {
+    try {
+      const local = storage || globalThis.localStorage;
+      if (local.getItem("gestalt.local-memory") !== "granted") return false;
+      local.setItem(paletteKey, normalizePalette(value));
+      return true;
+    } catch { return false; }
+  }
+  function applyPalette(value, doc = globalThis.document) {
+    const mode = normalizePalette(value);
+    if (mode === "classic") doc?.documentElement?.setAttribute?.("data-palette", "classic");
+    else doc?.documentElement?.removeAttribute?.("data-palette");
+    return mode;
+  }
   function normalizeStartupMode(value) { return value === "quick" ? "quick" : "full"; }
   function readStartupMode(storage) {
     try {
@@ -146,6 +170,7 @@
   // carry a small drawn preview (CSS, so it never goes stale). Handheld shows every panel stacked.
   const optionDetails = {
     appearance: { night: "Dark plates, lit screens", day: "Paper light, no glow", auto: "Day from 7:00, Night from 19:00" },
+    palette: { cold: "Neutral blacks at Night, cool paper by Day", classic: "The earlier cream and olive Night, sage Day" },
     entry: { first: "The open beat plays once per visit", always: "Every record opens on the beat", off: "Records open instantly" },
     startup: { full: "Power-on, readiness and login", quick: "A short boot, straight to work" },
     pocketBoot: { once: "Boots once per session", always: "Boots on every visit" },
@@ -157,9 +182,9 @@
     memory: { legacy: "The original drifting visual", trace: "Live code from your session" },
     cursor: { gestalt: "Ink arrow, block caret, busy dots", system: "Your device's own cursor" }
   };
-  const previewed = new Set(["appearance", "navigation", "memory", "cursor"]);
+  const previewed = new Set(["appearance", "palette", "living", "sound", "navigation", "memory", "cursor"]);
   const settingsTabs = [
-    { id: "display", title: "Display", keys: ["appearance", "living", "sound", "cursor", "memory"] },
+    { id: "display", title: "Display", keys: ["appearance", "palette", "living", "sound", "cursor", "memory"] },
     { id: "motion", title: "Motion", keys: ["entry", "transition", "startup", "pocketBoot", "seasonal"] },
     { id: "navigation", title: "Navigation", keys: ["navigation"] },
     { id: "privacy", title: "Privacy", keys: [] }
@@ -270,5 +295,5 @@
     }
     return { open, update, close, destroy: close };
   }
-  return { normalizeCursor, readCursor, saveCursor, applyCursor, bootProfiles, bootReadiness, trackKeyboardFocus, readLastSession, saveLastSession, lastSessionLabel, bootModules, initializeBootPresentation, normalizeStartupMode, readStartupMode, saveStartupMode, normalizeValues, renderContent, createController };
+  return { normalizeCursor, readCursor, saveCursor, applyCursor, normalizePalette, readPalette, savePalette, applyPalette, bootProfiles, bootReadiness, trackKeyboardFocus, readLastSession, saveLastSession, lastSessionLabel, bootModules, initializeBootPresentation, normalizeStartupMode, readStartupMode, saveStartupMode, normalizeValues, renderContent, createController };
 });

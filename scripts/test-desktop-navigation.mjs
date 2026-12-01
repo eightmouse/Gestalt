@@ -365,7 +365,14 @@ assert.match(css, /\.workspace-window-tray\s*\{ display: contents; \}/, "Handhel
 assert.match(css, /workspace-window-tray\s*\{[^}]+display: flex;/, "Minimized controls share one row instead of overlapping fixed coordinates");
 assert.match(css, /desktop-terminal-bar\s*\{[^}]+38px/, "Keep the terminal titlebar compact");
 assert.match(css, /desktop-nav-terminal\s*\{[^}]+block-size: min\(calc\(520px/, "The normal terminal uses the shorter landscape frame with the viewport cap");
-assert.match(css, /--terminal-surface: #111917;/, "The terminal surface stays dark independent of the archive theme");
+{
+  // The surface is a palette tint: dark green in Classic (and Day), dark neutral in Cold.
+  const tint = css.match(/--terminal-surface: var\((--palette-tint-\d+)\);/)?.[1];
+  assert.ok(tint, "The terminal surface follows the Night palette");
+  const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const values = [...globals.matchAll(new RegExp(`${tint}: (#[0-9a-f]{6});`, "g"))].map((m) => m[1]);
+  assert.deepEqual(values, ["#111917", "#171717"], "The terminal surface stays dark independent of the archive theme");
+}
 assert.match(css, /\.desktop-nav-terminal::before\s*\{[^}]*background: var\(--terminal-surface\)/, "The title bar keeps its own paint, above the dark terminal surface");
 assert.match(css, /\.desktop-terminal-body nav button\s*\{[^}]*color: var\(--terminal-ink\)/, "Directory text uses the dark console palette rather than Day text ink");
 assert.ok(!css.includes("data-nav-minimized] > .desktop-nav-terminal"), "No minimized window floats over the page");

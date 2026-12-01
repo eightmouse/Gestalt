@@ -121,10 +121,11 @@
     const recent = recentIds.map((id) => byId.get(id)).filter((record) => record && record.section !== "system").slice(0, 4)
       .map((record) => ({ kind: "record", record, detail: `${record.type} / ${record.status}` }));
     const command = (id) => commands.find((entry) => entry.id === id);
+    // System first, Recent last. No "Go to" list: the sidebar and Terminal already go everywhere,
+    // and typing a section's name still finds its command.
     return [
-      { id: "recent", label: "RECENT", items: recent },
-      { id: "goto", label: "GO TO", items: ["cmd-dashboard", "cmd-projects", "cmd-games", "cmd-logs"].map(command) },
-      { id: "system", label: "SYSTEM", items: ["cmd-timeline", "cmd-roadmap", "cmd-connections"].map(command) }
+      { id: "system", label: "SYSTEM", items: ["cmd-timeline", "cmd-roadmap", "cmd-connections"].map(command) },
+      { id: "recent", label: "RECENT", items: recent }
     ].filter((group) => group.items.length);
   }
   // Results filed under headings, in the order the search ranked them.

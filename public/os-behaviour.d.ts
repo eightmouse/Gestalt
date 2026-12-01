@@ -1,6 +1,6 @@
 export type StartupMode = "full" | "quick";
-export type PreferenceKey = "entry" | "startup" | "pocketBoot" | "seasonal" | "living" | "sound" | "navigation" | "appearance" | "memory" | "transition" | "cursor";
-export type PreferenceValues = { entry: "first" | "always" | "off"; startup: StartupMode; pocketBoot?: "once" | "always"; seasonal: "auto" | "off"; living?: "live" | "off"; sound?: "off" | "on"; navigation: "fixed" | "terminal"; appearance?: "night" | "day" | "auto"; memory?: "trace" | "legacy"; transition?: "slide" | "sweep" | "off"; cursor?: "gestalt" | "system" };
+export type PreferenceKey = "entry" | "startup" | "pocketBoot" | "seasonal" | "living" | "sound" | "palette" | "navigation" | "appearance" | "memory" | "transition" | "cursor";
+export type PreferenceValues = { entry: "first" | "always" | "off"; startup: StartupMode; pocketBoot?: "once" | "always"; seasonal: "auto" | "off"; living?: "live" | "off"; sound?: "off" | "on"; navigation: "fixed" | "terminal"; appearance?: "night" | "day" | "auto"; palette?: "cold" | "classic"; memory?: "trace" | "legacy"; transition?: "slide" | "sweep" | "off"; cursor?: "gestalt" | "system" };
 export type PreferenceHandlers = { onChange(key: PreferenceKey, value: string): boolean | void; onClose(): void };
 export type OsBehaviourController = {
   open(values: PreferenceValues, handlers: PreferenceHandlers, remember: boolean): void;
@@ -21,6 +21,10 @@ declare const behaviour: {
   readCursor(storage?: Pick<Storage, "getItem">): "gestalt" | "system";
   saveCursor(value: string, storage?: Pick<Storage, "getItem" | "setItem">): boolean;
   applyCursor(value: string, doc?: Document): "gestalt" | "system";
+  normalizePalette(value: unknown): "cold" | "classic";
+  readPalette(storage?: Pick<Storage, "getItem">): "cold" | "classic";
+  savePalette(value: string, storage?: Pick<Storage, "getItem" | "setItem">): boolean;
+  applyPalette(value: string, doc?: Document): "cold" | "classic";
   normalizeStartupMode(value: unknown): StartupMode;
   readStartupMode(storage?: Pick<Storage, "getItem">): StartupMode;
   saveStartupMode(value: StartupMode, storage?: Pick<Storage, "getItem" | "setItem">): boolean;

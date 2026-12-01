@@ -64,19 +64,19 @@
   box-shadow: 0 0 5px var(--trace-glow);
 }
 :root[data-appearance="day"] .memory-trace {
-  --trace-halo: rgb(143 228 206 / .3);
-  --trace-screen: #cbd6cc;
-  --trace-screen-glow: rgb(243 255 241 / .19);
-  --trace-edge-falloff: rgb(63 91 78 / .16);
-  --trace-scanline: rgb(44 68 57 / .09);
-  --trace-rim: #8c9c91;
-  --trace-inset: #a2aea2;
-  --trace-ink: #293c36;
-  --trace-command: #195653;
+  --trace-halo: rgb(var(--day-tint-21) / .3);
+  --trace-screen: var(--day-tint-22);
+  --trace-screen-glow: rgb(var(--day-tint-23) / .19);
+  --trace-edge-falloff: rgb(var(--day-tint-24) / .16);
+  --trace-scanline: rgb(var(--day-tint-25) / .09);
+  --trace-rim: var(--day-tint-26);
+  --trace-inset: var(--day-tint-27);
+  --trace-ink: var(--day-tint-28);
+  --trace-command: var(--day-tint-29);
   --trace-value: #624017;
-  --trace-comment: #40594d;
-  --trace-index: #4f625a;
-  --trace-live: #194940;
+  --trace-comment: var(--day-tint-30);
+  --trace-index: var(--day-tint-31);
+  --trace-live: var(--day-tint-32);
   --trace-phosphor: rgb(255 255 255 / .62);
   --trace-glow: rgb(255 255 255 / .68);
   --trace-bloom: transparent;

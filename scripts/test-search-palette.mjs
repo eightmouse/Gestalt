@@ -82,7 +82,8 @@ assert.match(pages.searchPanel(), /data-palette-group="entries"/, "Results are f
 pages.state.searchQuery = "";
 const home = pages.searchPanel();
 assert.equal(home.match(/data-open-os-behaviour/g)?.length, 1, "The empty palette offers Settings exactly once");
-assert.ok(home.includes('data-palette-group="goto"') && home.includes('data-palette-group="system"') && !home.includes("data-tour-start"), "The empty palette lists sections and system commands; the tour lives in Settings");
+assert.ok(!home.includes('data-palette-group="goto"') && home.includes('data-palette-group="system"') && !home.includes("data-tour-start"), "The empty palette lists system commands (no Go to list); the tour lives in Settings");
+assert.deepEqual(archiveSearch.home(records, ["log"]).map((g) => g.id), ["system", "recent"], "System at the top, Recent at the bottom");
 assert.match(home, /<footer class="palette-status">[\s\S]*class="palette-settings-gear" data-open-os-behaviour[^>]*aria-label="Settings"/, "Settings is a gear in the palette's footer");
 assert.ok(!home.includes('data-palette-group="settings"'), "The empty list itself has no Settings row");
 assert.ok(home.includes("eightmouse@gestalt:~$ find") && home.includes('class="palette-status"') && home.includes("data-palette-close"), "Prompt line, status bar and close button");
@@ -100,7 +101,7 @@ assert.deepEqual(archiveSearch.readRecent(recentStorage), ["game", "log"], "Rece
 const sessionOnly = new Map();
 archiveSearch.rememberRecent("plain", { getItem: (key) => sessionOnly.get(key) ?? null, setItem: (key, value) => sessionOnly.set(key, value) });
 assert.equal(sessionOnly.size, 0, "Without local memory Recent is never written");
-assert.equal(archiveSearch.home(records, ["log", "missing"])[0].items[0].record.id, "log", "Recent skips entries that no longer exist");
+assert.equal(archiveSearch.home(records, ["log", "missing"]).find((g) => g.id === "recent").items[0].record.id, "log", "Recent skips entries that no longer exist");
 const rows = [0, 1, 2].map(() => { const attributes = new Set(); return { attributes, hasAttribute: (name) => attributes.has(name), setAttribute: (name) => attributes.add(name), removeAttribute: (name) => attributes.delete(name) }; });
 const list = { querySelectorAll: () => rows, querySelector: (selector) => selector === "button[data-cursor]" ? rows.find((row) => row.attributes.has("data-cursor")) ?? null : rows[0] };
 assert.equal(archiveSearch.cursorRow(list), rows[0], "Enter opens the first row before the cursor moves");
