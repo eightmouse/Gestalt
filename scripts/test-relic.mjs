@@ -279,3 +279,15 @@ console.log("Relic spectrum passed.");
   assert.ok(css.includes("@keyframes relic-wake-open"), "It opens from a line of light");
   console.log("Relic quieter handheld passed.");
 }
+
+// The record bar fits its row (no overlap on notes); the console comes back from Search/Settings still.
+{
+  const css = read("app/pocket-index.css"), js = read("public/relic.js");
+  assert.ok(css.includes(".record-window .window-bar { padding-inline: 10px; align-items: center;"), "The handheld record bar keeps the window's own bar height");
+  assert.ok(!/\.record-window \.window-bar \{ min-block-size: calc\(54px/.test(css), "No taller bar spilling over the content");
+  assert.ok(js.includes('panel.toggleAttribute("data-returned", instant);'), "A returning console is marked");
+  assert.ok(css.includes(".relic-console[data-returned] .relic-note { animation: none !important; }"), "Its cards don't replay their arrival");
+  assert.ok(js.includes("if (!instant) stack.scrollTop = 0;"), "It keeps your place in the list");
+  console.log("Relic record bar and console return passed.");
+}
+assert.ok(read("app/pocket-index.css").includes(".record-window .pocket-record-back { min-inline-size: 40px; min-block-size: 40px; padding: 0 6px; justify-content: center; border: 0; background: none;"), "The record back key is a bare arrow");

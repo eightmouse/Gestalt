@@ -57,3 +57,12 @@ console.log("Section transitions passed: Slide default, Sweep and Off in Setting
   assert.match(nav, /:has\(> \.workspace > \.section-page--logs:not\(\[data-section-sweep\]\)\)/);
   console.log("Outgoing copy ignored by layout rules passed.");
 }
+
+// Desktop notes read as pages: lamps step out of open windows, notes are justified, "← Notes" is a text link.
+{
+  const globals = read("app/globals.css");
+  assert.ok(globals.includes(".archive-shell:is(.has-record, [data-search-open]) > .season-lamps { opacity: 0; }"), "The lamps never hang across an open window");
+  assert.ok(globals.includes(".record-window .record-body :is(p, li) { text-align: justify; hyphens: auto;"), "Desktop notes are set flush left and right, hyphenated");
+  assert.ok(globals.includes(".focused-note-full { min-block-size: 0; padding: 4px 2px; border: 0; background: none;"), "The way back to the notes is a quiet link");
+  console.log("Desktop note pages passed.");
+}

@@ -587,12 +587,14 @@ ${instrument?.counts ? (() => { const counts = entries.map(([section]) => Number
       host.clearTimeout(closeTimer);
       tick(); fill();
       panel.classList.toggle("is-instant", instant);
+      // Coming back from Search or Settings: the cards stay as they were (no second arrival).
+      panel.toggleAttribute("data-returned", instant);
       if (instant) host.setTimeout(() => panel.classList.remove("is-instant"), 600);
       panel.hidden = false;
       void panel.offsetWidth;
       panel.setAttribute("data-open", "");
       pull.setAttribute("aria-expanded", "true");
-      if (stack) { stack.scrollTop = 0; host.requestAnimationFrame(shape); }
+      if (stack) { if (!instant) stack.scrollTop = 0; host.requestAnimationFrame(shape); }
       sheet.style.removeProperty("--pull");
       try { if (!reduced()) host.navigator?.vibrate?.(10); } catch {}
     }

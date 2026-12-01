@@ -1480,15 +1480,25 @@
    the device: the bar's glass, mono lettering, a notched "‹ BACK" chip like the rooms' "‹ DIAL", and the
    link key in the signal colour. */
 @media (max-width: 760px) {
-  .record-window .window-bar { min-block-size: calc(54px + var(--pocket-safe-top)); padding: calc(8px + var(--pocket-safe-top)) 12px 8px; align-items: center; border-block-end: 1px solid color-mix(in srgb, var(--pocket-signal) 32%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--pocket-paper) 96%, transparent), color-mix(in srgb, var(--pocket-paper) 84%, transparent)); font-family: var(--pocket-mono); }
+  .record-window .window-bar { padding-inline: 10px; align-items: center; border-block-end: 1px solid color-mix(in srgb, var(--pocket-signal) 32%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--pocket-paper) 96%, transparent), color-mix(in srgb, var(--pocket-paper) 84%, transparent)); font-family: var(--pocket-mono); }
   :root:not([data-appearance="day"]) .record-window .window-bar { box-shadow: 0 0 20px color-mix(in srgb, var(--pocket-signal) 14%, transparent), 0 8px 18px rgb(0 0 0 / .35); }
   :root[data-appearance="day"] .record-window .window-bar { background: rgb(246 247 242 / .94); border-block-end-color: color-mix(in srgb, var(--pocket-ink) 22%, transparent); box-shadow: 0 6px 14px rgb(43 55 48 / .1); }
   .record-window .window-bar .record-window-caption { color: var(--pocket-ink); font: 600 11px var(--pocket-mono); letter-spacing: .26em; text-transform: uppercase; }
-  .record-window .pocket-record-back { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--pocket-signal) 60%, transparent); background: color-mix(in srgb, var(--pocket-signal) 9%, transparent); box-shadow: inset 0 0 12px color-mix(in srgb, var(--pocket-signal) 16%, transparent); color: var(--pocket-ink); font: 600 10px var(--pocket-mono); letter-spacing: .24em; text-transform: uppercase; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+  .record-window .pocket-record-back { display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 0 11px; border: 1px solid color-mix(in srgb, var(--pocket-signal) 60%, transparent); background: color-mix(in srgb, var(--pocket-signal) 9%, transparent); box-shadow: inset 0 0 12px color-mix(in srgb, var(--pocket-signal) 16%, transparent); color: var(--pocket-ink); font: 600 10px var(--pocket-mono); letter-spacing: .24em; text-transform: uppercase; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
   .record-window .pocket-record-back svg { display: none; }
   .record-window .pocket-record-back::before { content: "‹"; font-size: 15px; line-height: 1; letter-spacing: 0; }
   :root:not([data-appearance="day"]) .record-window .pocket-record-back { text-shadow: 0 0 8px var(--pocket-signal); }
   :root[data-appearance="day"] .record-window .pocket-record-back { background: rgb(250 251 247 / .82); border-color: color-mix(in srgb, var(--pocket-ink) 35%, transparent); box-shadow: none; }
   .record-window .window-bar :is(button, a):not(.pocket-record-back) { color: var(--pocket-signal); }
   :root[data-appearance="day"] .record-window .window-bar :is(button, a):not(.pocket-record-back) { color: var(--pocket-ink); }
+}
+@media (max-width: 760px) {
+  /* A console reopened on the way back from Search or Settings keeps its cards still. */
+  .relic-console[data-returned] .relic-note { animation: none !important; }
+}
+@media (max-width: 760px) {
+  /* The record back key is just its arrow (the word stays for screen readers). */
+  .record-window .pocket-record-back { min-inline-size: 40px; min-block-size: 40px; padding: 0 6px; justify-content: center; border: 0; background: none; box-shadow: none; clip-path: none; font-size: 0; letter-spacing: 0; color: var(--pocket-signal); }
+  .record-window .pocket-record-back::before { font-size: 28px; line-height: 1; translate: 0 -2px; }
+  :root[data-appearance="day"] .record-window .pocket-record-back { background: none; box-shadow: none; color: var(--pocket-ink); }
 }

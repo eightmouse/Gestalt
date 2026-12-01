@@ -12041,3 +12041,16 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
 @keyframes ambience-fall-snow-far { to { transform: translate3d(240px, 240px, 0); } }
 @keyframes ambience-flash { 0%, 88%, 100% { opacity: 0; } 88.4% { opacity: .9; } 89% { opacity: .15; } 89.6% { opacity: .6; } 91% { opacity: 0; } }
 @keyframes ambience-drip { 0% { opacity: 0; transform: translateY(0); } 12% { opacity: 1; } 85% { opacity: .9; } 100% { opacity: 0; transform: translateY(var(--fall, 120px)); } }
+
+/* ---------- Desktop notes: a page, not a panel ----------
+   The lamps step out while a window or the palette is open, so they never hang across a note. Notes are
+   pages: on desktop their paragraphs and list items are set flush left and right, with hyphenation (the
+   measure is wide enough to keep word spacing even); the handheld keeps a ragged edge for its narrow
+   column. "← Notes" becomes a quiet text link in the page's own type, not a boxed button. */
+.archive-shell:is(.has-record, [data-search-open]) > .season-lamps { opacity: 0; }
+@media (min-width: 761px) {
+  .record-window .record-body :is(p, li) { text-align: justify; hyphens: auto; -webkit-hyphens: auto; text-wrap: pretty; }
+  .focused-note-full { min-block-size: 0; padding: 4px 2px; border: 0; background: none; box-shadow: none; color: var(--text-muted, currentColor); font-size: calc(13px * var(--desktop-size, 1)); letter-spacing: .04em; }
+  .focused-note-full:hover, .focused-note-full:focus-visible { border: 0; color: var(--text-strong); text-decoration: underline; text-underline-offset: 4px; }
+  .focused-note-full svg { inline-size: 14px; block-size: 14px; }
+}
