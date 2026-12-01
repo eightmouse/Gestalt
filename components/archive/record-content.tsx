@@ -47,6 +47,13 @@ export function getRecordContents(record: RecordEntry): Array<{ key: ContentKey;
     return hasRecordAttachments(record) ? [...contents, { key: "attachments", label: "Attachments" }] : contents;
   }
 
+  if (record.section === "broadcasts") {
+    return [
+      { key: "overview", label: "Overview" },
+      { key: "notes", label: "Notes" }
+    ];
+  }
+
   if (record.section === "projects") {
     const contents: Array<{ key: ContentKey; label: string }> = [
       { key: "overview", label: "Overview" },

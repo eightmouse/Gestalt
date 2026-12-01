@@ -79,7 +79,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
   const windowRef = useRecordFocus(minimized, record.id);
   const logs = record.section === "logs";
   const paper = logs && !editor;
-  const noteDirectory = record.section === "games" || record.section === "projects";
+  const noteDirectory = record.section === "games" || record.section === "projects" || record.section === "broadcasts";
   const readingLayout = noteDirectory || logs;
   const contents = getRecordContents(record);
   const readingContents = pocket.readingContents(record.section, contents);

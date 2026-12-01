@@ -121,3 +121,12 @@ console.log("Broadcast test card passed.");
   assert.doesNotMatch(source("static-app.js") + source("components/archive/record-utils.ts") + source("public/broadcasts.js"), /onAir|liveFrom/, "No go-live filter left");
   console.log("Broadcasts fold in Recent Activity passed.");
 }
+
+// Broadcasts entries use the same note index and paper reader as Projects and Games, with two tabs.
+{
+  const source = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  assert.match(source("static-app.js"), /record\?\.section === "games" \|\| record\?\.section === "projects" \|\| record\?\.section === "broadcasts";/);
+  assert.match(source("components/archive/record-window.tsx"), /const noteDirectory = record\.section === "games" \|\| record\.section === "projects" \|\| record\.section === "broadcasts";/);
+  for (const file of ["static-app.js", "components/archive/record-content.tsx"]) assert.match(source(file), /if \(record\.section === "broadcasts"\) \{\s*return \[\s*\{ key: "overview", label: "Overview" \},\s*\{ key: "notes", label: "Notes" \}\s*\];/, "Overview and Notes, no Change Log");
+  console.log("Broadcasts note pages passed.");
+}

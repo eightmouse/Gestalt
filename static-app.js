@@ -1033,7 +1033,8 @@ function searchResults() {
 }
 
 function usesNoteDirectory(record) {
-  return record?.section === "games" || record?.section === "projects";
+  // Projects, Games and Broadcasts share the note index and the paper reader.
+  return record?.section === "games" || record?.section === "projects" || record?.section === "broadcasts";
 }
 
 function getRecordContents(record) {
@@ -1059,6 +1060,13 @@ function getRecordContents(record) {
     ];
 
     return hasRecordAttachments(record) ? [...contents, { key: "attachments", label: "Attachments" }] : contents;
+  }
+
+  if (record.section === "broadcasts") {
+    return [
+      { key: "overview", label: "Overview" },
+      { key: "notes", label: "Notes" }
+    ];
   }
 
   if (record.section === "projects") {
