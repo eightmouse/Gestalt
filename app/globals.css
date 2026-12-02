@@ -12391,3 +12391,61 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
   :where(.record-window) :where(button, a, summary, [role="button"]) { transition: none; }
   .record-link-feedback:not(:has([data-record-copy-status]:empty)) { animation: none; }
 }
+
+/* Web search and Connections close the way they open: a short lift out, the dimming fading with it. */
+:is(.connections-dialog, .web-search-dialog)[data-closing] { pointer-events: none; }
+.connections-dialog[data-closing] .connections-sheet,
+.web-search-dialog[data-closing] .web-search-shell { animation: workspace-tool-close 160ms cubic-bezier(0.4, 0, 1, 1) both; }
+:is(.connections-dialog, .web-search-dialog)[data-closing]::backdrop { animation: workspace-tool-close-backdrop 160ms ease-in both; }
+@keyframes workspace-tool-close { to { opacity: 0; transform: translateY(6px) scale(0.985); } }
+@keyframes workspace-tool-close-backdrop { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .connections-dialog[data-closing] .connections-sheet,
+  .web-search-dialog[data-closing] .web-search-shell,
+  :is(.connections-dialog, .web-search-dialog)[data-closing]::backdrop { animation: none; }
+}
+
+/* Web search fields in Gestalt's own ink, for both themes and palettes: the engine picker gets a drawn
+   chevron with room from the edge, and the query's clear button is a quiet × instead of the browser's blue. */
+.web-search-row select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 34px;
+  color-scheme: var(--control-scheme, dark);
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 52%, calc(100% - 14px) 52%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: var(--cursor-link, pointer);
+}
+.web-search-row select:is(:hover, :focus-visible) { background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%), linear-gradient(135deg, var(--text) 50%, transparent 50%); }
+.web-search-row input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline: 6px 2px;
+  background:
+    linear-gradient(45deg, transparent calc(50% - 0.6px), var(--muted) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.6px), var(--muted) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px));
+  cursor: var(--cursor-link, pointer);
+}
+.web-search-row input::-webkit-search-cancel-button:hover {
+  background:
+    linear-gradient(45deg, transparent calc(50% - 0.6px), var(--text-strong) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.6px), var(--text-strong) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px));
+}
+
+/* Current Game cover: until its picture has arrived the screen shows faint scanlines, as if warming up;
+   then the picture (and its glow) fades in over them instead of popping in after the boot. */
+:root[data-image-arrival] .game-cover > img { transition: opacity 360ms ease; }
+:root[data-image-arrival] .game-cover > img:not([data-arrived]) { opacity: 0 !important; }
+:root[data-image-arrival] .game-cover:has(> img:not(.screen-bloom):not([data-arrived])) {
+  background:
+    repeating-linear-gradient(180deg, rgb(var(--lcd-light) / 0.07) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 70% 60% at 50% 46%, rgb(var(--lcd-light) / 0.08), transparent 80%),
+    rgba(var(--tone-highlight, 255, 255, 255), 0.05);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-image-arrival] .game-cover > img { transition: none; }
+}

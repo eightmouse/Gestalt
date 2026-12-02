@@ -10,7 +10,7 @@
   ]);
   const connections = Object.freeze([
     Object.freeze({ name: "X", detail: "@Eitomausu", url: "https://x.com/Eitomausu" }),
-    Object.freeze({ name: "Reddit", detail: "u/youhen", url: "https://www.reddit.com/user/youhen/" })
+    Object.freeze({ name: "GitHub", detail: "eightmouse", url: "https://github.com/eightmouse" })
   ]);
   const engineKey = "gestalt.web-search-engine";
   function normalizeEngine(value) { return engines.some((engine) => engine.id === value) ? value : engines[0].id; }
@@ -40,8 +40,13 @@
       if (!dialog) return;
       const node = dialog;
       dialog = null;
-      if (node.open) node.close();
-      node.remove();
+      // A short close: the window lifts out and the dimming fades, then it goes. Nothing animating
+      // (Reduced Motion, or a browser without it) means it goes at once.
+      const finish = () => { if (node.open) node.close(); node.remove(); };
+      node.setAttribute("data-closing", "");
+      const closing = node.getAnimations?.({ subtree: true }).filter((animation) => String(animation.animationName || "").startsWith("workspace-tool-close")) || [];
+      if (closing.length) Promise.all(closing.map((animation) => animation.finished)).then(finish, finish);
+      else finish();
       doc.querySelector(".archive-shell")?.removeAttribute("data-workspace-tool-open");
       if (trigger && trigger !== doc.body && trigger.isConnected && trigger.getClientRects().length && !trigger.closest("[inert]")) trigger.focus({ preventScroll: true });
       else for (const control of doc.querySelectorAll("[data-search-toggle], .archive-menu-toggle")) {

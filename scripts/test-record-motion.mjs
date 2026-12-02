@@ -230,7 +230,7 @@ assert.ok(!/setTimeout|setInterval|requestAnimationFrame|fetch\(/.test(read("pub
   {
     const listeners = {}, attrs = new Set();
     const done = { complete: true, attrs: new Set(), setAttribute(k) { this.attrs.add(k); } };
-    const waiting = { complete: false, attrs: new Set(), setAttribute(k) { this.attrs.add(k); }, matches: (sel) => sel === ".record-body img" };
+    const waiting = { complete: false, attrs: new Set(), setAttribute(k) { this.attrs.add(k); }, matches: (sel) => sel === ".record-body img, .game-cover img" };
     const doc = {
       documentElement: { hasAttribute: (k) => attrs.has(k), setAttribute: (k) => attrs.add(k) },
       addEventListener: (type, fn, capture) => { listeners[type] = { fn, capture }; },
@@ -243,6 +243,7 @@ assert.ok(!/setTimeout|setInterval|requestAnimationFrame|fetch\(/.test(read("pub
     assert.ok(waiting.attrs.has("data-arrived"), "An image is marked when it arrives");
     assert.equal(tabMotion.watchImageArrivals(doc), false, "Installed once");
     assert.ok(tabCss.includes(":root[data-image-arrival] .record-body img:not([data-arrived]) { opacity: 0; }"), "Only a watched page hides images until they arrive");
+    assert.ok(tabCss.includes(":root[data-image-arrival] .game-cover > img:not([data-arrived]) { opacity: 0 !important; }") && tabCss.includes(".game-cover:has(> img:not(.screen-bloom):not([data-arrived]))"), "The Current Game cover warms up and fades its picture in");
     for (const file of ["static-app.js", "components/archive-os.tsx"]) assert.ok(read(file).includes("watchImageArrivals"), `${file} starts the watcher`);
   }
   assert.ok(tabCss.includes(':where(.record-window) :where(button, a, summary, [role="button"]) { transition: color 140ms ease'), "One soft hover timing inside entries, without specificity");

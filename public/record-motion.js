@@ -228,16 +228,16 @@
     node.setAttribute("data-motion-enter", name);
     return true;
   }
-  // Images in a note fade in once they have arrived instead of popping in mid-read. One listener for
+  // Images in a note, and the Current Game cover, fade in once they have arrived instead of popping in. One listener for
   // the page (load and error don't bubble, so it listens while they travel down); images already loaded
   // when it starts are marked at once, so nothing can be left waiting.
   function watchImageArrivals(doc = globalThis.document) {
     const root = doc?.documentElement;
     if (!root || root.hasAttribute("data-image-arrival")) return false;
-    const arrive = (event) => { if (event.target?.matches?.(".record-body img")) event.target.setAttribute("data-arrived", ""); };
+    const arrive = (event) => { if (event.target?.matches?.(".record-body img, .game-cover img")) event.target.setAttribute("data-arrived", ""); };
     doc.addEventListener("load", arrive, true);
     doc.addEventListener("error", arrive, true);
-    for (const image of doc.querySelectorAll(".record-body img")) if (image.complete) image.setAttribute("data-arrived", "");
+    for (const image of doc.querySelectorAll(".record-body img, .game-cover img")) if (image.complete) image.setAttribute("data-arrived", "");
     root.setAttribute("data-image-arrival", "");
     return true;
   }

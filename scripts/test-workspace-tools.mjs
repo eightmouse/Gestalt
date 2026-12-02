@@ -31,7 +31,8 @@ const connections = tools.renderConnections();
 assert.match(connections, /https:\/\/x\.com\/Eitomausu/);
 assert.match(connections, /rel="noopener noreferrer"/);
 assert.match(connections, /referrerpolicy="no-referrer"/);
-assert.match(connections, /href="https:\/\/www\.reddit\.com\/user\/youhen\/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><b>Reddit<\/b><span>u\/youhen<\/span>/);
+assert.match(connections, /href="https:\/\/github\.com\/eightmouse" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><b>GitHub<\/b><span>eightmouse<\/span>/);
+assert.ok(!connections.includes("reddit"), "Reddit is retired from Connections");
 assert.ok(!connections.includes("Not connected") && !connections.includes("iframe"), "Both supplied public profiles are active links, not embeds");
 assert.match(connections, /class="connections-acquire" aria-hidden="true"/, "Decorative acquisition sequence is excluded from the accessibility tree");
 assert.match(connections, /class="connections-identity"/, "Identity resolves independently of the always-available close control");
@@ -168,7 +169,7 @@ vm.runInContext(ts.transpileModule(declarations, { compilerOptions: { jsx: ts.Js
 const html = renderToStaticMarkup(context.exports.SearchPanel({ results: [{ kind: "command", id: "cmd-connections", title: "Connections", detail: "External channels and social profiles", action: "connections" }], query: "", panelRef: { current: null } }));
 assert.ok(!html.includes("Web search") && !html.includes("palette-utilities") && !html.includes("@Eitomausu"), "The palette contains only the command, not web search or social content");
 assert.ok(html.includes("Connections") && html.includes('aria-haspopup="dialog"'));
-for (const text of ["Connections", "@Eitomausu", "Reddit", "u/youhen"]) assert.ok(connections.includes(text));
+for (const text of ["Connections", "@Eitomausu", "GitHub", "eightmouse"]) assert.ok(connections.includes(text));
 for (const file of ["index.html", "scripts/prepare-pages.mjs", "lib/publish-paths.mjs", "scripts/static-cache.mjs"]) assert.ok(read(file).includes("workspace-tools"));
 assert.ok(read("components/archive-os.tsx").includes("workspaceTools.shouldOpenSearch"));
 assert.ok(read("static-app.js").includes("GestaltWorkspaceTools?.shouldOpenSearch"));
