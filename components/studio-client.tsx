@@ -101,6 +101,9 @@ type StudioDraft = {
   body: string;
   form: StudioForm;
   updatedAt: number;
+  // The saved entry this draft started from (its date and a hash of its text). A draft whose entry has
+  // changed on disk since is stale: restoring it would overwrite newer work.
+  base?: string;
 };
 type StudioDraftMap = Record<string, StudioDraft>;
 
@@ -161,6 +164,8 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
     initialForm.body = initialForm.body.replace(/Write the first (?:setup )?note here\./, "");
   }
   const [studioRecords, setStudioRecords] = useState<RecordEntry[]>(records);
+  const studioRecordsRef = useRef(studioRecords);
+  useEffect(() => { studioRecordsRef.current = studioRecords; }, [studioRecords]);
   const [selectedId, setSelectedId] = useState(firstRecord?.id ?? "__new");
   const [activeSection, setActiveSection] = useState<StudioSection>(initialForm.section);
   const [form, setForm] = useState<StudioForm>(() => initialForm);
@@ -240,6 +245,19 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
       ? setupDraftForGroup(drafts, normalizeSetupGroup(initialForm.setupGroup))
       : drafts[draftKey];
 
+    // Only a draft of this very version of the entry comes back. Older drafts (made before the entry was
+    // saved again elsewhere) are set aside; drafts from before this check carry no base, so their date
+    // has to match the entry's.
+    if (draft && firstRecord && !draftMatchesRecord(draft, firstRecord)) {
+      const next = { ...draftsRef.current };
+      delete next[draftKey];
+      draftsRef.current = next;
+      writeStudioDrafts(next);
+      setDrafts(next);
+      setMessage(`An older unsaved draft for ${firstRecord.title} was set aside: the entry changed since it was written.`);
+      return;
+    }
+
     if (draft) {
       bodyDraftRef.current = draft.body;
       formRef.current = draft.form;
@@ -297,12 +315,15 @@ export function StudioClient({ embedded = false, inline = false, initialContent 
   const cacheDraft = useCallback((nextForm: StudioForm, nextBody = bodyDraftRef.current, id = selectedIdRef.current) => {
     const key = studioDraftKey(nextForm, id, activeSectionRef.current);
 
+    const savedId = nextForm.originalId || (id !== "__new" ? id : "");
+    const saved = savedId ? studioRecordsRef.current.find((record) => record.id === savedId) : undefined;
     storeDrafts((current) => ({
       ...current,
       [key]: {
         body: nextBody,
         form: { ...nextForm, body: nextBody },
-        updatedAt: Date.now()
+        updatedAt: Date.now(),
+        base: current[key]?.base ?? (saved ? studioDraftBase(saved) : undefined)
       }
     }));
   }, [storeDrafts]);
@@ -1977,6 +1998,17 @@ function writeStudioDrafts(drafts: StudioDraftMap) {
   } catch {
     // Local drafts are a convenience cache; failing to persist them should not block editing.
   }
+}
+
+// A short fingerprint of a saved entry: its date and a hash of its text.
+export function studioDraftBase(record: { updated: string; body: string }) {
+  let hash = 5381;
+  for (let index = 0; index < record.body.length; index++) hash = ((hash << 5) + hash + record.body.charCodeAt(index)) | 0;
+  return `${record.updated}|${record.body.length}|${(hash >>> 0).toString(36)}`;
+}
+
+export function draftMatchesRecord(draft: { base?: string; form: { updated: string } }, record: { updated: string; body: string }) {
+  return draft.base ? draft.base === studioDraftBase(record) : draft.form.updated === record.updated;
 }
 
 function studioRecordDraftKey(id: string) {
