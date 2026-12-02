@@ -182,4 +182,70 @@ assert.ok(css.includes(".record-window[hidden] { display: none !important; }"));
 for (const file of ["index.html", "scripts/prepare-pages.mjs", "scripts/static-cache.mjs", "lib/publish-paths.mjs"]) assert.ok(read(file).includes("record-motion"));
 assert.ok(read("index.html").indexOf("public/record-motion.js") < read("index.html").indexOf("static-app.js"), "Motion helper loads before the reader");
 assert.ok(!/setTimeout|setInterval|requestAnimationFrame|fetch\(/.test(read("public/record-motion.js")), "No polling, timers or networking in window motion");
+
+// Tabs: the underline is placed without motion first and glides after; content enters from the side moved toward.
+{
+  const tabMotion = (await import("../public/record-motion.js")).default;
+  const fakeNode = () => { const attrs = new Map(), style = new Map(); return { attrs, style, offsetWidth: 1, hasAttribute: (k) => attrs.has(k), setAttribute: (k, v) => attrs.set(k, v), removeAttribute: (k) => attrs.delete(k), style: { setProperty: (k, v) => style.set(k, v) }, _style: style }; };
+  const still = { matchMedia: () => ({ matches: false }) }, reducedHost = { matchMedia: () => ({ matches: true }) };
+  const tab = { offsetLeft: 40, offsetTop: 0, offsetHeight: 38, offsetWidth: 90 };
+  const links = { ...fakeNode(), querySelector: () => tab };
+  const linkStyle = new Map(); links.style = { setProperty: (k, v) => linkStyle.set(k, v) };
+  assert.equal(tabMotion.placeTabIndicator(links, still), true);
+  assert.ok(links.attrs.has("data-indicator") && !links.attrs.has("data-indicator-live"), "First placement: no glide");
+  assert.equal(linkStyle.get("--tab-x"), "40px"); assert.equal(linkStyle.get("--tab-w"), "90");
+  tabMotion.placeTabIndicator(links, still);
+  assert.ok(links.attrs.has("data-indicator-live"), "Later placements glide");
+  const hidden = { ...fakeNode(), querySelector: () => ({ ...tab, offsetWidth: 0 }) };
+  hidden.attrs.set("data-indicator", "");
+  assert.equal(tabMotion.placeTabIndicator(hidden, still), false);
+  assert.ok(!hidden.attrs.has("data-indicator"), "A tab not laid out yet keeps its own underline");
+  const panel = fakeNode();
+  assert.equal(tabMotion.enterTabContent(panel, 2, still), true); assert.equal(panel.attrs.get("data-tab-enter"), "forward");
+  tabMotion.enterTabContent(panel, -1, still); assert.equal(panel.attrs.get("data-tab-enter"), "back");
+  const quiet = fakeNode();
+  assert.equal(tabMotion.enterTabContent(quiet, 1, reducedHost), false); assert.ok(!quiet.attrs.has("data-tab-enter"), "Reduced Motion: content simply appears");
+  const tabCss = read("app/globals.css");
+  for (const name of ["record-tab-enter-forward", "record-tab-enter-back"]) {
+    assert.equal(tabCss.split(`@keyframes ${name} `).length - 1, 1, `${name} is defined once (a reused keyframe name overrides others)`);
+    assert.match(tabCss, new RegExp(`@keyframes ${name} \\{ from \\{ opacity: 0; transform: translateX\\(-?10px\\); \\} to \\{ opacity: 1; transform: none; \\} \\}`), "Transform and opacity only");
+  }
+  for (const file of ["static-app.js", "components/archive/record-window.tsx"]) assert.ok(read(file).includes("enterTabContent(") && read(file).includes("placeTabIndicator("), `${file} uses both tab helpers`);
+
+  // Index and paper: named entrances, restarted on demand; nothing under Reduced Motion.
+  const entering = fakeNode();
+  assert.equal(tabMotion.markEntrance(entering, "note", still), true); assert.equal(entering.attrs.get("data-motion-enter"), "note");
+  assert.equal(tabMotion.markEntrance(null, "index", still), false);
+  const calm = fakeNode();
+  assert.equal(tabMotion.markEntrance(calm, "returned", reducedHost), false); assert.ok(!calm.attrs.has("data-motion-enter"));
+  for (const name of ["record-note-paper-rise", "record-note-index-settle", "record-note-row-returned"]) assert.equal(tabCss.split(`@keyframes ${name} `).length - 1, 1, `${name} is defined once`);
+  assert.ok(tabCss.includes(".record-note-month::details-content { block-size: 0;") && tabCss.includes(".record-note-month[open]::details-content { block-size: auto; opacity: 1; }"), "Month groups grow open and shut");
+  for (const file of ["static-app.js", "components/archive/record-window.tsx"]) {
+    const source = read(file);
+    for (const name of ['"note"', '"index"', '"returned"']) assert.ok(source.includes(`markEntrance(`) && source.includes(name), `${file} marks the ${name} entrance`);
+    assert.ok(/month && !month\.open/.test(source), `${file} opens the month holding the note just read`);
+  }
+
+  // Images arrive with a fade: one capture listener, already-loaded images marked at once, nothing stuck.
+  {
+    const listeners = {}, attrs = new Set();
+    const done = { complete: true, attrs: new Set(), setAttribute(k) { this.attrs.add(k); } };
+    const waiting = { complete: false, attrs: new Set(), setAttribute(k) { this.attrs.add(k); }, matches: (sel) => sel === ".record-body img" };
+    const doc = {
+      documentElement: { hasAttribute: (k) => attrs.has(k), setAttribute: (k) => attrs.add(k) },
+      addEventListener: (type, fn, capture) => { listeners[type] = { fn, capture }; },
+      querySelectorAll: () => [done, waiting]
+    };
+    assert.equal(tabMotion.watchImageArrivals(doc), true);
+    assert.ok(done.attrs.has("data-arrived") && !waiting.attrs.has("data-arrived"), "Loaded images are marked at once");
+    assert.ok(listeners.load?.capture && listeners.error?.capture, "Load and error are caught on the way down (they don't bubble)");
+    listeners.load.fn({ target: waiting });
+    assert.ok(waiting.attrs.has("data-arrived"), "An image is marked when it arrives");
+    assert.equal(tabMotion.watchImageArrivals(doc), false, "Installed once");
+    assert.ok(tabCss.includes(":root[data-image-arrival] .record-body img:not([data-arrived]) { opacity: 0; }"), "Only a watched page hides images until they arrive");
+    for (const file of ["static-app.js", "components/archive-os.tsx"]) assert.ok(read(file).includes("watchImageArrivals"), `${file} starts the watcher`);
+  }
+  assert.ok(tabCss.includes(':where(.record-window) :where(button, a, summary, [role="button"]) { transition: color 140ms ease'), "One soft hover timing inside entries, without specificity");
+  assert.equal(tabCss.split("@keyframes record-copy-acknowledged ").length - 1, 1);
+}
 console.log("Record motion passed: distinct content-first close and retained-window minimize, original transforms, click-through guards, interruption cleanup, hidden-tab/reduced-motion/off fallbacks and both reader integrations.");

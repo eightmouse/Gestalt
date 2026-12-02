@@ -194,6 +194,53 @@
     }
     return { minimize: (options) => run(options), close: (options) => run(options, true), cancel, destroy: cancel, get busy() { return Boolean(active); } };
   }
+  // Tabs inside an entry. The underline glides to the tab you chose (placed without motion the first
+  // time), and the new content arrives with a short fade and a few pixels of slide in the direction
+  // you moved. Reduced Motion: the underline jumps and the content simply appears.
+  function prefersReducedMotion(host) {
+    try { return Boolean(host?.matchMedia?.("(prefers-reduced-motion: reduce)").matches); } catch { return false; }
+  }
+  function placeTabIndicator(links, host = globalThis) {
+    const current = links?.querySelector?.('[aria-current="true"]');
+    // Not laid out yet (hidden or still arriving): keep the tab's own underline until it can be measured.
+    if (!current || !current.offsetWidth) { links?.removeAttribute?.("data-indicator"); links?.removeAttribute?.("data-indicator-live"); return false; }
+    // The first placement just sets it; every later one glides.
+    if (links.hasAttribute("data-indicator") && !prefersReducedMotion(host)) links.setAttribute("data-indicator-live", "");
+    links.style.setProperty("--tab-x", `${current.offsetLeft}px`);
+    links.style.setProperty("--tab-y", `${current.offsetTop + current.offsetHeight - 2}px`);
+    links.style.setProperty("--tab-w", String(current.offsetWidth));
+    links.setAttribute("data-indicator", "");
+    return true;
+  }
+  function enterTabContent(panel, direction, host = globalThis) {
+    if (!panel || prefersReducedMotion(host)) return false;
+    panel.removeAttribute("data-tab-enter");
+    void panel.offsetWidth;
+    panel.setAttribute("data-tab-enter", direction < 0 ? "back" : "forward");
+    return true;
+  }
+  // Small entrances inside an entry (the note paper rising, the index settling back, the row you came
+  // back to): restart a named CSS entrance on a node. Reduced Motion: nothing moves.
+  function markEntrance(node, name, host = globalThis) {
+    if (!node || prefersReducedMotion(host)) return false;
+    node.removeAttribute("data-motion-enter");
+    void node.offsetWidth;
+    node.setAttribute("data-motion-enter", name);
+    return true;
+  }
+  // Images in a note fade in once they have arrived instead of popping in mid-read. One listener for
+  // the page (load and error don't bubble, so it listens while they travel down); images already loaded
+  // when it starts are marked at once, so nothing can be left waiting.
+  function watchImageArrivals(doc = globalThis.document) {
+    const root = doc?.documentElement;
+    if (!root || root.hasAttribute("data-image-arrival")) return false;
+    const arrive = (event) => { if (event.target?.matches?.(".record-body img")) event.target.setAttribute("data-arrived", ""); };
+    doc.addEventListener("load", arrive, true);
+    doc.addEventListener("error", arrive, true);
+    for (const image of doc.querySelectorAll(".record-body img")) if (image.complete) image.setAttribute("data-arrived", "");
+    root.setAttribute("data-image-arrival", "");
+    return true;
+  }
   // accessRevealMs is the whole record access timeline in globals.css: the last panel settles by 1420ms.
-  return Object.freeze({ createController, focusWithin, paperRevealMs: 740, accessRevealMs: 1500 });
+  return Object.freeze({ createController, focusWithin, placeTabIndicator, enterTabContent, markEntrance, watchImageArrivals, paperRevealMs: 740, accessRevealMs: 1500 });
 });

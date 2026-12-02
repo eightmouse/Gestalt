@@ -12327,3 +12327,67 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
   --palette-dark-14: #080808;
   --palette-dark-15: #0c0c0c;
 }
+
+/* Tabs inside an entry: the underline glides to the chosen tab, and the new content arrives with a
+   short fade and a few pixels of slide in the direction you moved. Transform and opacity only. */
+.record-view-tab-links { position: relative; }
+.record-view-tab-links[data-indicator] button[aria-current="true"] { border-block-end-color: transparent; }
+.record-view-tab-links[data-indicator]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 100px;
+  block-size: 2px;
+  background: var(--accent);
+  transform-origin: 0 0;
+  transform: translate(var(--tab-x, 0), var(--tab-y, 0)) scaleX(calc(var(--tab-w, 0) / 100));
+  pointer-events: none;
+}
+.record-view-tab-links[data-indicator-live]::after { transition: transform 260ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+.record-content-view[data-tab-enter="forward"] { animation: record-tab-enter-forward 220ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.record-content-view[data-tab-enter="back"] { animation: record-tab-enter-back 220ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes record-tab-enter-forward { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+@keyframes record-tab-enter-back { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .record-view-tab-links[data-indicator-live]::after { transition: none; }
+  .record-content-view[data-tab-enter] { animation: none; }
+}
+
+/* Month groups in a note index grow open and shut, their rows fading with them (where the browser can
+   animate to auto height; elsewhere they simply open). */
+.record-note-month { interpolate-size: allow-keywords; }
+.record-note-month::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size 240ms cubic-bezier(0.3, 0.7, 0.2, 1), opacity 200ms ease, content-visibility 240ms allow-discrete; }
+.record-note-month[open]::details-content { block-size: auto; opacity: 1; }
+
+/* Index and paper: opening a note, the paper rises into place; back on the index, the list settles in
+   and the note just read is lit for a moment so the place isn't lost. */
+.focused-note[data-motion-enter="note"] { animation: record-note-paper-rise 260ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.record-note-files[data-motion-enter="index"] { animation: record-note-index-settle 220ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.record-note-row[data-motion-enter="returned"],
+.record-note-latest[data-motion-enter="returned"] { animation: record-note-row-returned 1100ms ease-out both; }
+@keyframes record-note-paper-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes record-note-index-settle { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes record-note-row-returned { from { background-color: rgba(var(--tone-ink, var(--palette-ink)), 0.12); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .record-note-month::details-content { transition: none; }
+  :is(.focused-note, .record-note-files, .record-note-row, .record-note-latest)[data-motion-enter] { animation: none; }
+}
+.record-note-month[data-snap]::details-content { transition: none; }
+
+/* Images in a note fade in once they have arrived (marked by the reader), instead of popping in. */
+:root[data-image-arrival] .record-body img { transition: opacity 280ms ease; }
+:root[data-image-arrival] .record-body img:not([data-arrived]) { opacity: 0; }
+
+/* One hover and focus timing for every control inside an entry. No specificity: anything that sets its
+   own transition keeps it. */
+:where(.record-window) :where(button, a, summary, [role="button"]) { transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, opacity 140ms ease; }
+
+/* A copied link is acknowledged with a short, quiet arrival instead of snapping on. */
+.record-link-feedback:not(:has([data-record-copy-status]:empty)) { animation: record-copy-acknowledged 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes record-copy-acknowledged { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-image-arrival] .record-body img { transition: none; }
+  :where(.record-window) :where(button, a, summary, [role="button"]) { transition: none; }
+  .record-link-feedback:not(:has([data-record-copy-status]:empty)) { animation: none; }
+}

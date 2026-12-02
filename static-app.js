@@ -327,6 +327,7 @@ const root = document.querySelector("#root");
 const desktopNavigationController = window.GestaltDesktopNavigation?.createController();
 const firstTour = window.GestaltTour?.createTour(window, { openSettings: () => openOsBehaviour(), goHome: () => openHome() });
 const recordMotionController = window.GestaltRecordMotion?.createController();
+window.GestaltRecordMotion?.watchImageArrivals?.(document);
 let minimizedRecordWindow = null;
 let recordRenderPending = false;
 let roadmapData = null;
@@ -1732,7 +1733,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v2.3.0</span>
+        <span>v2.3.1</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1746,7 +1747,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v2.3.0</span>
+        <span class="version-label">v2.3.1</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1766,7 +1767,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.0</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.1</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -3957,6 +3958,7 @@ function syncWorkspaceFocus() {
 
 function syncRecordWindowChrome() {
   syncWorkspaceFocus();
+  root.querySelectorAll?.(".record-window .record-view-tab-links")?.forEach((links) => window.GestaltRecordMotion?.placeTabIndicator(links, window));
   const restore = root.querySelector(".reopen-control");
   if (restore) restore.hidden = state.panelOpen || !state.panelMinimized;
   syncDesktopNavigation();
@@ -4071,6 +4073,17 @@ function showNoteFile(index) {
   state.linkedNoteId = note?.id ?? null;
   window.GestaltRecordLinks?.open(window, record.id, note?.id);
   replaceRecordReadingView(record, !note);
+  const motion = window.GestaltRecordMotion, view = root.querySelector(".record-window");
+  if (note) motion?.markEntrance(view?.querySelector(".focused-note"), "note", window);
+  else {
+    // Back on the index, the month holding the note just read opens, so its row can be seen and focused.
+    const row = view?.querySelector(`.record-note-files [data-note-file-index="${state.focusedNoteIndex}"]`);
+    const month = row?.closest("details");
+    // Opened at once (a growing group can't take focus until it has grown), then the row takes focus.
+    if (month && !month.open) { month.setAttribute("data-snap", ""); month.open = true; row.focus({ preventScroll: true }); month.removeAttribute("data-snap"); }
+    motion?.markEntrance(view?.querySelector(".record-note-files"), "index", window);
+    motion?.markEntrance(row, "returned", window);
+  }
 }
 
 function syncTimelineWindow() {
@@ -4221,7 +4234,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.1</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
@@ -4650,6 +4663,7 @@ function selectRecordContent(key, layout) {
   if (!state.panelOpen || !available.some((item) => item.key === key)) return;
   if (usesNoteDirectory(record) && state.activeContent === key) return;
   if (state.activeContent !== key) window.GestaltMemoryState?.record("content.select", { view: key });
+  const previousKey = state.activeContent;
   state.activeContent = key;
   state.noteFileOpen = false;
   state.noteFileSearchOpen = false;
@@ -4679,12 +4693,14 @@ function selectRecordContent(key, layout) {
     entry?.classList.toggle("is-notes-view", key === "notes");
     if (caption && record.section !== "logs") caption.textContent = tabs || key === "notes" ? `// ${record.title}` : "// ARCHIVE ENTRY";
     panel.innerHTML = renderRecordContent(record, key, handheld);
+    if (previousKey !== key) window.GestaltRecordMotion?.enterTabContent(panel, available.findIndex((item) => item.key === key) - available.findIndex((item) => item.key === previousKey), window);
     if (aside) aside.innerHTML = recordAsideContent(record, contents, key, handheld);
     if (tabs) {
       tabs.querySelectorAll("[data-content-key]").forEach((tab) => {
         if (tab.dataset.contentKey === key) tab.setAttribute("aria-current", "true");
         else tab.removeAttribute("aria-current");
       });
+      window.GestaltRecordMotion?.placeTabIndicator(tabs.querySelector(".record-view-tab-links"), window);
       if (usesNoteDirectory(record)) {
         const details = layout.querySelector(".record-reading-details");
         if (key !== "overview") details?.remove();
@@ -5285,6 +5301,9 @@ document.addEventListener("visibilitychange", () => {
   syncSeasonalMotion();
   if (!document.hidden) syncTime();
 });
+
+// The tab underline follows its tab when the window or text size changes.
+window.addEventListener("resize", () => root.querySelectorAll?.(".record-window .record-view-tab-links")?.forEach((links) => window.GestaltRecordMotion?.placeTabIndicator(links, window)));
 
 window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (event) => {
   if (event.matches) settleRecordAccessSequence();

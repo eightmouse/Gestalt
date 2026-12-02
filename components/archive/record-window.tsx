@@ -4,7 +4,7 @@ import { ImageLightbox } from "@/components/archive/image-lightbox";
 import { renderCipherLetters } from "@/components/archive/headline-text";
 import { gameActivityLabel, gameActivityValue, gameLogPlacement } from "@/lib/game-state";
 import { ArrowLeft, Maximize2, Minimize2, Settings, X } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import {
   contentOrdinal,
   FocusedNotePanel,
@@ -87,6 +87,24 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
   const availableContent = contents.some((item) => item.key === requestedContent) ? requestedContent : logs ? "notes" : "overview";
   const activeContent = handheld ? pocket.readingView(record.section, availableContent) : availableContent;
   const [keepArtwork, setKeepArtwork] = useState(false);
+  // Tabs: the underline glides to the chosen tab and the new content slides in from the side you moved
+  // toward (measured before paint, so nothing flashes in unanimated first).
+  const tabLinksRef = useRef<HTMLDivElement>(null);
+  const contentViewRef = useRef<HTMLDivElement>(null);
+  const previousContent = useRef(activeContent);
+  useLayoutEffect(() => {
+    recordMotion.placeTabIndicator(tabLinksRef.current, window);
+    const from = previousContent.current;
+    previousContent.current = activeContent;
+    if (from === activeContent) return;
+    const order = contents.map((item) => item.key);
+    recordMotion.enterTabContent(contentViewRef.current, order.indexOf(activeContent) - order.indexOf(from), window);
+  }, [activeContent]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const place = () => recordMotion.placeTabIndicator(tabLinksRef.current, window);
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, []);
   const [noteSearchQuery, setNoteSearchQuery] = useState("");
   const [noteFileSearchOpen, setNoteFileSearchOpen] = useState(false);
   const fileSearchInput = useRef<HTMLInputElement>(null);
@@ -157,6 +175,24 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
     setNoteFileOpen(initialNoteIndex !== undefined && !onOpenFullEntry);
     setUpdateHistoryOpen(false);
   }, [initialContent, initialNoteIndex, record.id]);
+
+  // Index and paper: opening a note, the paper rises into place; back on the index, the list settles,
+  // the month holding the note just read opens, and its row is lit for a moment.
+  const hadFocusedNote = useRef(Boolean(focusedNote));
+  useLayoutEffect(() => {
+    const was = hadFocusedNote.current;
+    hadFocusedNote.current = Boolean(focusedNote);
+    if (was === Boolean(focusedNote) || !noteDirectory) return;
+    const view = windowRef.current;
+    if (focusedNote) { recordMotion.markEntrance(view?.querySelector(".focused-note"), "note", window); return; }
+    const index = returnToFile.current;
+    const row = index === undefined ? null : view?.querySelector<HTMLElement>(`.record-note-files [data-note-file-index="${index}"]`);
+    const month = row?.closest("details");
+    // Opened at once (a growing group can't take focus until it has grown), so the focus below lands.
+    if (month && !month.open) { month.setAttribute("data-snap", ""); month.open = true; row?.focus({ preventScroll: true }); month.removeAttribute("data-snap"); }
+    recordMotion.markEntrance(view?.querySelector(".record-note-files"), "index", window);
+    recordMotion.markEntrance(row, "returned", window);
+  }, [focusedNote]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const index = returnToFile.current;
@@ -260,7 +296,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
         }} /> : <>
         <div className="record-main">
           {readingLayout && contents.length > 1 ? <nav className="record-view-tabs" aria-label="Entry contents">
-            <div className="record-view-tab-links">
+            <div className="record-view-tab-links" ref={tabLinksRef}>
               {contents.map(({ key, label }) => <button type="button" key={key} aria-current={key === activeContent ? "true" : undefined} onClick={() => selectContent(key)}>{label}</button>)}
             </div>
             {canSearchNoteFiles ? <NoteFileSearch expanded={noteFileSearchOpen} query={noteSearchQuery} inputRef={fileSearchInput} buttonRef={fileSearchButton} onToggle={toggleNoteFileSearch} onQueryChange={setNoteSearchQuery} /> : null}
@@ -308,7 +344,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
             </span>
           </label> : null}
           {logs ? readingDetails : null}
-          <div className="record-content-view">
+          <div className="record-content-view" ref={contentViewRef}>
             {noteDirectory && readingNotes ? <RecordNoteFiles query={noteSearchQuery} record={record} onOpen={(index) => {
               focusReading();
               setFocusedNoteIndex(index);

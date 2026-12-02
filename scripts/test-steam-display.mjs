@@ -207,7 +207,7 @@ assert.equal(imageFraming.recordHeadingArtwork({ ...legacyGame, section: "projec
 
 Object.assign(react, {
   recordLinks, pocket,
-  useState: (value) => [value, () => {}], useEffect() {}, useRef: () => ({ current: null }),
+  useState: (value) => [value, () => {}], useEffect() {}, useLayoutEffect() {}, useRef: () => ({ current: null }),
   motion: { article: ({ children }) => require("react").createElement("article", null, children) },
   getRecordContents: () => [],
   recordStateKey: () => "active", formatReadableDate: (value) => value,

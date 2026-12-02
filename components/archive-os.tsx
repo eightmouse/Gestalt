@@ -157,6 +157,8 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const searchRef = useRef<HTMLDivElement | null>(null);
   const holoClockRef = useRef<HTMLDivElement | null>(null);
   // The seconds sweep follows the clock (set from the time, only when it drifts).
+  // Images in notes fade in once they have arrived.
+  useEffect(() => { recordMotion.watchImageArrivals(document); }, []);
   useEffect(() => { if (now) chromeClock.syncSweep(holoClockRef.current, now); }, [now]);
   const recordAccessTimerRef = useRef<number | null>(null);
   const recordMotionRef = useRef<ReturnType<typeof recordMotion.createController> | null>(null);
