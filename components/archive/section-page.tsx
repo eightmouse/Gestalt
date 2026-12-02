@@ -1,7 +1,7 @@
 import type { RecordEntry, RecordSection } from "@/lib/types";
 import { renderCipherLetters } from "@/components/archive/headline-text";
 import { gameActivityLabel, gameLogPlacement } from "@/lib/game-state";
-import { formatReadableDate, metaText, noteEntries, recordDisplaySummary, recordHeaderImage } from "@/components/archive/record-utils";
+import { formatReadableDate, metaText, noteEntries, recordDisplaySummary, recordHeaderImage, sortOtherProjects } from "@/components/archive/record-utils";
 import { FieldPapers } from "@/components/archive/field-papers";
 import type { ContentKey } from "@/components/archive/types";
 import { setupCommandFor, setupGroupFor, setupGroupRegistry, setupProfile, type SetupGroupId } from "@/components/archive/setup-utils";
@@ -725,7 +725,7 @@ function splitSectionRecords(section: RecordSection, records: RecordEntry[]): Ar
 
     return [
       { title: "ACTIVE PROJECTS", records: records.filter((record) => activeStatuses.has(record.status.toLowerCase())) },
-      { title: "OTHER PROJECTS", records: records.filter((record) => !activeStatuses.has(record.status.toLowerCase())) }
+      { title: "OTHER PROJECTS", records: sortOtherProjects(records.filter((record) => !activeStatuses.has(record.status.toLowerCase()))) }
     ];
   }
 

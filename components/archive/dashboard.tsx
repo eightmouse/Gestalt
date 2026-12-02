@@ -5,7 +5,7 @@ import pocket from "@/public/pocket-index.js";
 import osBehaviour from "@/public/os-behaviour.js";
 import { FilePlus2 } from "lucide-react";
 import type { RecordEntry, RecordSection } from "@/lib/types";
-import { activityFreshness, cleanSummaryText, noteEntries, recordDisplaySummary, shortDate } from "@/components/archive/record-utils";
+import { activityFreshness, cleanSummaryText, dashboardProjectRecords, noteEntries, recordDisplaySummary, shortDate } from "@/components/archive/record-utils";
 import type { ActivityEntry } from "@/components/archive/record-utils";
 import { currentGameCover, steamBannerImage, type CurrentGameDisplay } from "@/public/steam-display.mjs";
 import { SeasonalAccent } from "@/components/archive/seasonal-accent";
@@ -106,7 +106,7 @@ export function ArchiveDashboard({
         onFooter={() => onOpenSection("projects")}
       >
         {projectRecords.length > 0 ? (
-          <RecordList records={projectRecords.slice(0, 5)} onOpenRecord={onOpenRecord} />
+          <RecordList records={dashboardProjectRecords(projectRecords)} onOpenRecord={onOpenRecord} />
         ) : (
           <p className="subtle">No projects filed yet.</p>
         )}

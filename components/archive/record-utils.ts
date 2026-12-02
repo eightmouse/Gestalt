@@ -421,3 +421,18 @@ function countMediaPaths(records: RecordEntry[]): number {
 
   return paths.size;
 }
+
+// The dashboard lists active projects only; with more than three, the three closest to done.
+const activeProjectStatuses = new Set(["active", "in progress", "planning", "blocked"]);
+export function dashboardProjectRecords(records: RecordEntry[]): RecordEntry[] {
+  return records.filter((record) => activeProjectStatuses.has(record.status.toLowerCase()))
+    .sort((a, b) => (Number(b.progress) || 0) - (Number(a.progress) || 0) || b.updated.localeCompare(a.updated))
+    .slice(0, 3);
+}
+
+// Other projects: finished work first (completed, filed, archived), then paused and on hold.
+const otherProjectOrder = ["completed", "filed", "archived", "paused", "on hold"];
+export function sortOtherProjects(records: RecordEntry[]): RecordEntry[] {
+  const rank = (status: string) => { const index = otherProjectOrder.indexOf(status.toLowerCase()); return index === -1 ? otherProjectOrder.length : index; };
+  return [...records].sort((a, b) => rank(a.status) - rank(b.status) || b.updated.localeCompare(a.updated));
+}

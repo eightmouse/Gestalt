@@ -37,6 +37,21 @@ function projectStatusRank(status) {
   return rank === -1 ? projectStatusOrder.length : rank;
 }
 
+// The dashboard lists active projects only; with more than three, the three closest to done.
+const activeProjectStatuses = new Set(["active", "in progress", "planning", "blocked"]);
+function dashboardProjectRecords(records) {
+  return records.filter((record) => activeProjectStatuses.has(record.status.toLowerCase()))
+    .sort((a, b) => (Number(b.progress) || 0) - (Number(a.progress) || 0) || b.updated.localeCompare(a.updated))
+    .slice(0, 3);
+}
+
+// Other projects: finished work first (completed, filed, archived), then paused and on hold.
+const otherProjectOrder = ["completed", "filed", "archived", "paused", "on hold"];
+function sortOtherProjects(records) {
+  const rank = (status) => { const index = otherProjectOrder.indexOf(status.toLowerCase()); return index === -1 ? otherProjectOrder.length : index; };
+  return [...records].sort((a, b) => rank(a.status) - rank(b.status) || b.updated.localeCompare(a.updated));
+}
+
 function gameLogPlacement(record) {
   const fields = record.meta ?? record;
   if (fields.gamePlacement === "session" || fields.gamePlacement === "past") return fields.gamePlacement;
@@ -1733,7 +1748,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v2.3.2</span>
+        <span>v2.3.3</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1747,7 +1762,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v2.3.2</span>
+        <span class="version-label">v2.3.3</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1767,7 +1782,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.2</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.3</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -1964,7 +1979,8 @@ function currentGamePanel() {
 }
 
 function dashboard() {
-  const activeProjects = updatedProjectRecords();
+  const allProjects = updatedProjectRecords();
+  const activeProjects = dashboardProjectRecords(allProjects);
   const latestLog = latestLogRecord();
   const activity = pocket.condenseActivity(recentActivity(60), 6);
   const activityRows = activity.map((item) => {
@@ -2009,7 +2025,7 @@ function dashboard() {
     : `<p class="subtle">No activity filed yet.</p>`;
 
   return `<div class="dashboard-grid${state.panelOpen ? " is-muted" : ""}${state.memoryStateEnabled ? "" : " without-memory"}">
-    ${dashboardPanel("PROJECTS", projectList, `View all (${activeProjects.length})`, `data-open-section="projects"`, "wide-panel active-projects-panel")}
+    ${dashboardPanel("PROJECTS", projectList, `View all (${allProjects.length})`, `data-open-section="projects"`, "wide-panel active-projects-panel")}
     ${dashboardPanel("LOCAL WEATHER", weatherPanel(), "", "", "weather-panel")}
     ${state.memoryStateEnabled ? dashboardPanel("MEMORY STATE", memoryPanelContent(), "", "", "memory-panel") : ""}
     ${currentGamePanel()}
@@ -3060,7 +3076,7 @@ function splitSectionRecords(sectionId, sectionRecords) {
 
     return [
       { title: "ACTIVE PROJECTS", records: sectionRecords.filter((record) => activeStatuses.has(record.status.toLowerCase())) },
-      { title: "OTHER PROJECTS", records: sectionRecords.filter((record) => !activeStatuses.has(record.status.toLowerCase())) }
+      { title: "OTHER PROJECTS", records: sortOtherProjects(sectionRecords.filter((record) => !activeStatuses.has(record.status.toLowerCase()))) }
     ];
   }
 
@@ -4234,7 +4250,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.2</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.3</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
