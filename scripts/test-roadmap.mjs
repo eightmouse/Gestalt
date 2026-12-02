@@ -88,7 +88,7 @@ let shellRenders = 0;
 const deadlines = new Map(); let deadlineId = 0;
 const setDeadline = (callback, delay) => { assert.equal(delay, 12000); deadlines.set(++deadlineId, callback); return deadlineId; };
 const clearDeadline = (id) => deadlines.delete(id);
-const context = vm.createContext({ URL, window: {}, document, HTMLElement: Element, Element, state: {}, roadmapData: null, roadmapLoadPromise: null, roadmapFailed: false, roadmapTrigger: null, roadmapChapterId: "working", roadmapReleaseIndex: null, buildRoadmapHistory: null,
+const context = vm.createContext({ URL, window: {}, document, HTMLElement: Element, Element, state: {}, roadmapData: null, roadmapLoadPromise: null, roadmapFailed: false, roadmapTrigger: null, roadmapChapterId: "working", roadmapReleaseIndex: null, roadmapAutoChapter: false, buildRoadmapHistory: null,
   setTimeout: setDeadline, clearTimeout: clearDeadline,
   readableDate: releaseDateLabel,
   recordMotionController: { busy: false },
@@ -96,7 +96,7 @@ const context = vm.createContext({ URL, window: {}, document, HTMLElement: Eleme
   syncRoadmapWindow() { context.syncRoadmapDialog(); return true; }, syncRecordWindowChrome() {},
   loadFixture() { requested++; return new Promise((resolve, reject) => { resolveModule = resolve; rejectModule = reject; }); }
 });
-vm.runInContext(functions(["loadPublicRoadmap", "refreshPublicRoadmap", "openRoadmap", "closeRoadmap", "renderRoadmapContent", "navigateRoadmap", "syncRoadmapDialog", "escapeHtml"])
+vm.runInContext(functions(["roadmapStartChapter", "loadPublicRoadmap", "refreshPublicRoadmap", "openRoadmap", "closeRoadmap", "renderRoadmapContent", "navigateRoadmap", "syncRoadmapDialog", "escapeHtml"])
   .replace(/import\("\.\/public\/roadmap\.mjs\?v=[^"]+"\)/, "loadFixture()"), context);
 context.syncRoadmapDialog();
 assert.equal(requested, 0, "Landing/closed state loads no roadmap module");
@@ -157,7 +157,7 @@ assert.equal(ready.querySelector().writes, leafWrites, "Same-page and invalid re
 context.navigateRoadmap("done", history.length - 1);
 assert.match(ready.querySelector().innerHTML, /Older update[^>]+disabled/);
 context.navigateRoadmap("done");
-assert.equal(ready.lastSelector, `[data-notebook-release="${history.length - 1}"]`, "Returning to the index focuses the update that was just read");
+assert.equal(ready.lastSelector, `[data-notebook-fold="${history.length - 1}"] > summary`, "Returning to the index focuses the update that was just read");
 context.navigateRoadmap("ideas");
 assert.ok(!ready.querySelector().innerHTML.includes("Older update"));
 assert.equal(context.roadmapReleaseIndex, null, "Chapter changes leave release history");
@@ -264,7 +264,8 @@ for (const data of [publicRoadmap, extendedHistory, malicious]) {
       assert.equal(html.includes('aria-label="Older update"'), Boolean(release));
       assert.equal(html.includes('aria-label="Back to update index"'), Boolean(release));
       assert.equal(html.includes('aria-label="Filed updates"'), indexOpen);
-      if (indexOpen) assert.equal((html.match(/data-notebook-release="\d+"/g) || []).length, releases.length, "Every release remains reachable from both renderers");
+      if (indexOpen) assert.equal((html.match(/data-notebook-fold="\d+"/g) || []).length, releases.length, "Every release unfolds in place in both renderers");
+      if (indexOpen) assert.ok(!/\d+ milestones?</.test(html), "No filler milestone counts");
       if (release?.releasedOn) assert.ok(html.includes(releaseDateLabel(release.releasedOn)), "Both readers display an explicitly authored release date");
     }
   }
@@ -320,4 +321,14 @@ assert.ok(!/setInterval|requestAnimationFrame/.test(read("components/archive/roa
 assert.match(read("components/archive/roadmap-window.tsx"), /window\.setTimeout\([^\n]*12000\)/, "Only a finite retrieval deadline is added");
 assert.match(read("components/archive/roadmap-window.tsx"), /window\.clearTimeout\(deadline\)/);
 assert.ok(!source.includes("buildRoadmapPages") && !source.includes("turnRoadmapPage"), "The superseded mixed chapter/page path is removed");
+// A visit opens on the first chapter with something in it; Filed counts releases, like its footer.
+{
+  const shape = (working, ideas) => ({ groups: [{ id: "working", items: working }, { id: "ideas", items: ideas }, { id: "done", items: [] }] });
+  assert.equal(context.roadmapStartChapter(shape([{}], [{}])), "working");
+  assert.equal(context.roadmapStartChapter(shape([], [{}])), "ideas");
+  assert.equal(context.roadmapStartChapter(shape([], [])), "done");
+  assert.ok(read("components/archive/roadmap-window.tsx").includes("setLocation({ chapterId: roadmapStartChapter(loaded), releaseIndex: null });"), "The Studio opens on the same chapter");
+  const filedTab = context.renderRoadmapContent(publicRoadmap, "done", null).match(/data-notebook-chapter="done"[^>]*>[^<]*<span>(\d+)<\/span>/);
+  assert.equal(Number(filedTab?.[1]), buildRoadmapHistory(publicRoadmap).length, "The Filed tab counts releases");
+}
 console.log("Public notebook checks passed: independent chapters/release index, grouped history, safe renderer parity, cached modal lifecycle, focus restoration, finite reduced-motion-aware opening and publish boundaries.");

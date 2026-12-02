@@ -300,6 +300,7 @@ const state = {
   searchOpen: false,
   searchQuery: "",
   timelineOpen: false,
+  timelineReturn: null,
   roadmapOpen: false,
   osBehaviourOpen: false,
   webSearchOpen: false,
@@ -335,6 +336,12 @@ let roadmapTrigger = null;
 let buildRoadmapHistory = null;
 let roadmapChapterId = "working";
 let roadmapReleaseIndex = null;
+// A visit opens on the first chapter with something in it, once the notebook has loaded.
+let roadmapAutoChapter = false;
+function roadmapStartChapter(data) {
+  return ["working", "ideas"].find((id) => data.groups.find((group) => group.id === id)?.items.length)
+    || (data.groups.some((group) => group.id === "done") ? "done" : data.groups[0]?.id || "working");
+}
 let steamDisplayModule = null;
 let steamDisplaySnapshot = null;
 let steamDisplayStarted = false;
@@ -364,6 +371,12 @@ function openRecord(recordId, contentKey = "overview", noteIndex = null, noteId 
   stopRecordAccessSequence();
   const handheld = pocket?.isHandheld();
   state.recordSearchReturn = state.searchOpen && (searchKey || handheld) ? { query: state.searchQuery, key: searchKey } : null;
+  const timelineNode = state.timelineOpen ? root.querySelector(".timeline-window") : null;
+  state.timelineReturn = timelineNode
+    ? { source: state.timelineSource, scroll: timelineNode.querySelector(".timeline-body")?.scrollTop || 0, folds: [...timelineNode.querySelectorAll(".timeline-fold details")].map((fold) => fold.open) }
+    : state.panelOpen ? state.timelineReturn : null;
+  // The Timeline stays open underneath: dimmed by the entry's backdrop, inert until the entry closes.
+  if (timelineNode) root.querySelectorAll(".workspace > :is(.timeline-window, [data-timeline-close])").forEach((node) => { node.setAttribute("data-behind", ""); node.inert = true; });
   state.accessPending = shouldPlayEntryAccess(state.entryAccessMode, state.recordAccessPlayed, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   if (state.accessPending) {
     state.recordAccessPlayed = true;
@@ -425,6 +438,7 @@ function openSection(sectionId) {
   state.gameShelfSearch = false;
   state.gameShelfPick = state.gameShelfSearchPick = undefined;
   state.gameShelfOffsets = { session: 0, past: 0 };
+  state.timelineReturn = null;
   state.panelOpen = false;
   state.panelMinimized = false;
   state.searchOpen = false;
@@ -450,6 +464,7 @@ function openTimeline() {
   state.noteSearchQuery = "";
   state.updateHistoryOpen = false;
   state.timelineOpen = true;
+  state.timelineReturn = null;
   state.roadmapOpen = false;
   state.timelineSource = "all";
   state.archiveFolderWindow = null;
@@ -480,6 +495,7 @@ function openHome() {
   state.gameShelfSearch = false;
   state.gameShelfPick = state.gameShelfSearchPick = undefined;
   state.gameShelfOffsets = { session: 0, past: 0 };
+  state.timelineReturn = null;
   state.panelOpen = false;
   state.panelMinimized = false;
   state.panelMaximized = false;
@@ -1026,7 +1042,7 @@ function getTimelineItems() {
       || (b.record.writtenAt || "").localeCompare(a.record.writtenAt || "")
       || (b.record.writtenOrder || 0) - (a.record.writtenOrder || 0)
       || a.record.priority - b.record.priority || a.title.localeCompare(b.title))
-    .slice(0, 32);
+    .slice(0, 96);
 }
 
 function searchResults() {
@@ -1716,7 +1732,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v2.2.0</span>
+        <span>v2.3.0</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1730,7 +1746,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v2.2.0</span>
+        <span class="version-label">v2.3.0</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1750,7 +1766,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.2.0</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.0</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -3579,12 +3595,15 @@ async function refreshPublicRoadmap() {
   syncRoadmapDialog();
   const data = await loadPublicRoadmap();
   if (!state.roadmapOpen) return;
+  if (data && roadmapAutoChapter) { roadmapChapterId = roadmapStartChapter(data); roadmapReleaseIndex = null; }
+  roadmapAutoChapter = false;
   roadmapFailed = !data;
   syncRoadmapDialog();
 }
 
 function openRoadmap() {
   if (state.roadmapOpen || recordMotionController?.busy) return;
+  state.timelineReturn = null;
   window.GestaltRecordLinks?.close(window);
   stopRecordAccessSequence();
   state.panelOpen = false;
@@ -3595,7 +3614,8 @@ function openRoadmap() {
   state.searchQuery = "";
   state.navOpen = false;
   state.roadmapOpen = true;
-  roadmapChapterId = "working";
+  roadmapChapterId = roadmapData ? roadmapStartChapter(roadmapData) : "working";
+  roadmapAutoChapter = !roadmapData;
   roadmapReleaseIndex = null;
   if (!syncRoadmapWindow()) render();
   void refreshPublicRoadmap();
@@ -3628,15 +3648,15 @@ function renderRoadmapContent(data, chapterId = roadmapChapterId, releaseIndex =
   const items = release?.items || chapter.items;
   const title = release?.version || chapter.title;
   const intro = release ? null : chapter.id === "working" ? data.intro : indexOpen ? "Completed work, kept in the record." : "Loose ends and possibilities. Some will become records, some might not ~";
-  return `<nav class="notebook-chapters" aria-label="Notebook chapters">${data.groups.map((group) => `<button type="button" data-notebook-chapter="${escapeHtml(group.id)}"${group.id === chapter.id ? ' aria-current="page"' : ""}>${escapeHtml(group.title)}<span>${String(group.items.length).padStart(2, "0")}</span></button>`).join("")}</nav>
+  return `<nav class="notebook-chapters" aria-label="Notebook chapters">${data.groups.map((group) => `<button type="button" data-notebook-chapter="${escapeHtml(group.id)}"${group.id === chapter.id ? ' aria-current="page"' : ""}>${escapeHtml(group.title)}<span>${String(group.id === "done" ? history.length : group.items.length).padStart(2, "0")}</span></button>`).join("")}</nav>
     <div class="notebook-sheet"><span class="notebook-binding" aria-hidden="true"><i></i><i></i><i></i></span><div class="notebook-page" id="roadmap-page">
       <div class="notebook-registration"><span>GESTALT / FIELD COPY</span><span>${release ? "FILED UPDATE" : indexOpen ? "UPDATE INDEX" : "WORKING COPY"}</span></div>
-      <header class="roadmap-heading"><span>${escapeHtml(release ? chapter.title : data.title)}</span><h2 id="roadmap-page-title" tabindex="-1">${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ""}</header>${release?.releasedOn ? `<time class="notebook-release-date" datetime="${escapeHtml(release.releasedOn)}">${escapeHtml(readableDate(release.releasedOn))}</time>` : ""}
-      ${indexOpen ? `<ol class="notebook-release-index" aria-label="Filed updates">${history.map((update, index) => `<li><button type="button" data-notebook-release="${index}"><span class="notebook-release-version">${escapeHtml(update.version)}</span><span><strong>${escapeHtml(update.title)}</strong><small>${update.releasedOn ? `<time datetime="${escapeHtml(update.releasedOn)}">${escapeHtml(readableDate(update.releasedOn))}</time> . ` : ""}${update.items.length} ${update.items.length === 1 ? "milestone" : "milestones"}</small></span><img src="public/images/ui/notebook-next.svg" alt="" /></button></li>`).join("")}${!history.length ? '<li class="roadmap-message">No completed updates filed yet.</li>' : ""}</ol>`
+      <header class="roadmap-heading">${release ? `<span>${escapeHtml(chapter.title)}</span>` : ""}<h2 id="roadmap-page-title" tabindex="-1">${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ""}</header>${release?.releasedOn ? `<time class="notebook-release-date" datetime="${escapeHtml(release.releasedOn)}">${escapeHtml(readableDate(release.releasedOn))}</time>` : ""}
+      ${indexOpen ? `<ol class="notebook-release-index" aria-label="Filed updates">${history.map((update, index) => `<li><details data-notebook-fold="${index}"><summary><span class="notebook-release-version">${escapeHtml(update.version)}</span><span><strong>${escapeHtml(update.title)}</strong>${update.releasedOn ? `<small><time datetime="${escapeHtml(update.releasedOn)}">${escapeHtml(readableDate(update.releasedOn))}</time></small>` : ""}</span><i aria-hidden="true"></i></summary><div class="notebook-release-notes">${update.items.length === 1 && update.items[0].title === update.title ? `<p>${escapeHtml(update.items[0].detail)}</p>` : `<ul>${update.items.map((item) => `<li><strong>${escapeHtml(item.title)}</strong> ${escapeHtml(item.detail)}</li>`).join("")}</ul>`}</div></details></li>`).join("")}${!history.length ? '<li class="roadmap-message">No completed updates filed yet.</li>' : ""}</ol>`
         : `<section class="roadmap-group" data-roadmap-state="${escapeHtml(chapter.id)}" aria-labelledby="roadmap-page-title"><div class="notebook-entry-count"><span>${release ? "RELEASE NOTES" : "WORK NOTES"}</span><span>${String(items.length).padStart(2, "0")} RECORDS</span></div><ol>${items.map((item, index) => `<li><span class="roadmap-mark" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span><div><h3>${release || item.completed ? `<s>${escapeHtml(item.title)}</s>` : escapeHtml(item.title)}</h3><p>${escapeHtml(item.detail)}</p></div></li>`).join("")}</ol>${!items.length ? '<p class="roadmap-message">Nothing written here yet.</p>' : ""}</section>`}
     </div></div>
     ${release ? `<footer class="notebook-pagination is-history"><button type="button" data-notebook-index aria-label="Back to update index" title="Update index" aria-controls="roadmap-page"><img src="public/images/ui/notebook-index.svg" alt="" /></button><button type="button" data-notebook-release="${releaseIndex - 1}" aria-label="Newer update" title="Newer update" aria-controls="roadmap-page"${releaseIndex === 0 ? " disabled" : ""}><img src="public/images/ui/notebook-prev.svg" alt="" /></button><span role="status" aria-live="polite" aria-atomic="true">${escapeHtml(release.version)}<span>${String(releaseIndex + 1).padStart(2, "0")} / ${String(history.length).padStart(2, "0")}</span></span><button type="button" data-notebook-release="${releaseIndex + 1}" aria-label="Older update" title="Older update" aria-controls="roadmap-page"${releaseIndex === history.length - 1 ? " disabled" : ""}><img src="public/images/ui/notebook-next.svg" alt="" /></button></footer>`
-      : `<footer class="notebook-pagination is-summary"><span>${indexOpen ? `${history.length} filed updates` : `${items.filter((item) => !item.completed).length} open notes`}</span><span>Revised ${escapeHtml(data.updated)}</span></footer>`}`;
+      : `<footer class="notebook-pagination is-summary"><span>${indexOpen ? `${history.length} filed updates` : `${items.filter((item) => !item.completed).length} open ${items.filter((item) => !item.completed).length === 1 ? "note" : "notes"}`}</span><span>Revised ${escapeHtml(data.updated)}</span></footer>`}`;
 }
 
 function navigateRoadmap(chapterId, releaseIndex = null) {
@@ -3645,13 +3665,14 @@ function navigateRoadmap(chapterId, releaseIndex = null) {
   if (releaseIndex !== null && (chapterId !== "done" || !Number.isInteger(releaseIndex) || !history[releaseIndex])) return;
   if (roadmapChapterId === chapterId && roadmapReleaseIndex === releaseIndex) return;
   const previousRelease = roadmapChapterId === "done" ? roadmapReleaseIndex : null;
+  roadmapAutoChapter = false;
   document.getElementById("gestalt-roadmap")?.setAttribute("data-notebook-settled", "");
   roadmapChapterId = chapterId;
   roadmapReleaseIndex = releaseIndex;
   syncRoadmapDialog();
   const dialog = document.getElementById("gestalt-roadmap");
   const selector = releaseIndex !== null ? "#roadmap-page-title" : chapterId === "done" && previousRelease !== null
-    ? `[data-notebook-release="${previousRelease}"]` : `[data-notebook-chapter="${chapterId}"]`;
+    ? `[data-notebook-fold="${previousRelease}"] > summary` : `[data-notebook-chapter="${chapterId}"]`;
   dialog?.querySelector(selector)?.focus();
 }
 
@@ -3705,17 +3726,26 @@ function syncRoadmapDialog() {
   if (status === "ready") dialog.setAttribute("data-notebook-ready", "");
 }
 
+function timelineSectionLabel(id) {
+  return ({ projects: "Projects", games: "Games", broadcasts: "Broadcasts", logs: "Logs", setup: "Setup", archive: "Archive" })[id] || id;
+}
+
 function timelineSources(items) {
-  const labels = { projects: "Projects", games: "Games", logs: "Logs", setup: "Setup", archive: "Archive" };
-  return Object.entries(labels)
-    .map(([id, label]) => ({ id, label, count: items.filter((item) => item.record.section === id).length }))
+  // Counted on the rows the tape actually shows, so the chips add up to All.
+  const shown = groupTimelineItems(items, "all").flatMap((group) => group.items);
+  return ["projects", "games", "broadcasts", "logs", "setup", "archive"]
+    .map((id) => ({ id, label: timelineSectionLabel(id), count: shown.filter((item) => item.record.section === id).length }))
     .filter((source) => source.count > 0);
 }
 
+// One row per signal, newest day first. A record's "updated" row is dropped when a note from that
+// record on the same day already says what happened.
 function groupTimelineItems(items, source = "all") {
+  const noted = new Set(items.filter((item) => item.kind === "note").map((item) => `${item.record.id}|${item.date}`));
   const groups = new Map();
   for (const item of items) {
     if (source !== "all" && item.record.section !== source) continue;
+    if (item.kind === "record" && noted.has(`${item.record.id}|${item.date}`)) continue;
     const group = groups.get(item.date) ?? { date: item.date, items: [] };
     group.items.push(item);
     groups.set(item.date, group);
@@ -3723,24 +3753,50 @@ function groupTimelineItems(items, source = "all") {
   return [...groups.values()];
 }
 
+// A busy day folds: when one section filed four or more signals that day, its newest stays on the
+// tape and the rest wait behind a "+N more" row, the way Recent Activity folds a day of Broadcasts.
+function foldTimelineDay(items) {
+  const counts = new Map();
+  for (const item of items) counts.set(item.record.section, (counts.get(item.record.section) ?? 0) + 1);
+  const rows = [], folds = new Map();
+  for (const item of items) {
+    const section = item.record.section;
+    if ((counts.get(section) ?? 0) < 4) { rows.push({ item }); continue; }
+    const fold = folds.get(section);
+    if (fold) { fold.items.push(item); continue; }
+    const next = { section, items: [] };
+    folds.set(section, next);
+    rows.push({ item }, { fold: next });
+  }
+  return rows;
+}
+
 function timelineItemTitle(item) {
   if (item.kind !== "note") return item.title;
   return item.title.replace(/^\s*\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4}\s*[-:\u2013\u2014|]?\s*/, "").trim() || item.title;
 }
 
+function renderTimelineRow(item) {
+  return `<li data-state="${recordStateKey(item.record.status)}" data-kind="${item.kind}">
+        <button type="button" data-open-record="${escapeHtml(item.record.id)}" data-open-content="${escapeHtml(item.content)}">
+          <i>${item.kind === "note" ? "NOTE" : "RECORD"}</i>
+          <span>${escapeHtml(timelineItemTitle(item))}</span>
+          <small>${escapeHtml(item.detail)}</small>
+        </button>
+      </li>`;
+}
+
 function renderTimelineResults(items, source) {
   const groups = groupTimelineItems(items, source);
   const count = groups.reduce((total, group) => total + group.items.length, 0);
-  return `<p class="timeline-scope" role="status">Showing ${count} of ${items.length} recent signals / Newest first</p>
+  const total = groupTimelineItems(items, "all").reduce((sum, group) => sum + group.items.length, 0);
+  return `<p class="timeline-scope" role="status">Showing ${count} of ${total} recent signals / Newest first</p>
     ${groups.length ? groups.map((group) => `<section class="timeline-day" aria-label="${escapeHtml(readableDate(group.date))}">
       <h2><time datetime="${escapeHtml(group.date)}">${escapeHtml(readableDate(group.date))}</time><span>${group.items.length} ${group.items.length === 1 ? "SIGNAL" : "SIGNALS"}</span></h2>
-      <ol class="timeline-list">${group.items.map((item) => `<li data-state="${recordStateKey(item.record.status)}">
-        <button type="button" data-open-record="${escapeHtml(item.record.id)}" data-open-content="${escapeHtml(item.content)}">
-          <span>${escapeHtml(timelineItemTitle(item))}</span>
-          <small>${escapeHtml(item.detail)}</small>
-          <i>${item.kind === "note" ? "NOTE" : "RECORD"}</i>
-        </button>
-      </li>`).join("")}</ol>
+      <ol class="timeline-list">${foldTimelineDay(group.items).map((row) => row.item ? renderTimelineRow(row.item) : `<li class="timeline-fold"><details>
+        <summary><i>+${row.fold.items.length}</i><span>more in ${escapeHtml(timelineSectionLabel(row.fold.section))}</span></summary>
+        <ol class="timeline-list">${row.fold.items.map(renderTimelineRow).join("")}</ol>
+      </details></li>`).join("")}</ol>
     </section>`).join("") : '<p class="timeline-empty">No signals in this view.</p>'}`;
 }
 
@@ -3752,6 +3808,7 @@ function changeTimelineSource(source) {
   if (!(results instanceof HTMLElement)) return;
   state.timelineSource = source;
   results.innerHTML = renderTimelineResults(items, source);
+  results.closest(".timeline-window")?.querySelectorAll?.("[data-timeline-source]")?.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.getAttribute("data-timeline-source") === source)));
   const body = results.closest(".timeline-body");
   if (body instanceof HTMLElement) body.scrollTop = 0;
 }
@@ -3777,12 +3834,9 @@ function timelineWindow() {
       </header>
       <div class="timeline-toolbar">
         <div class="timeline-range"><span>RECENT SIGNALS</span><strong>${escapeHtml(range)}</strong></div>
-        <label class="timeline-source">Source
-          <select data-timeline-source aria-controls="timeline-results">
-            <option value="all"${source === "all" ? " selected" : ""}>All sources (${items.length})</option>
-            ${sources.map((item) => `<option value="${item.id}"${source === item.id ? " selected" : ""}>${item.label} (${item.count})</option>`).join("")}
-          </select>
-        </label>
+        <div class="timeline-filters" role="group" aria-label="Source">
+          ${[{ id: "all", label: "All", count: groupTimelineItems(items, "all").reduce((sum, group) => sum + group.items.length, 0) }, ...sources].map((item) => `<button type="button" data-timeline-source="${item.id}" aria-pressed="${source === item.id}" aria-controls="timeline-results">${item.label} <b>${item.count}</b></button>`).join("")}
+        </div>
       </div>
       <div class="timeline-body">
         <div id="timeline-results">${renderTimelineResults(items, source)}</div>
@@ -3910,7 +3964,10 @@ function syncRecordWindowChrome() {
 }
 
 function removeReadingWindows(workspace) {
-  workspace.querySelectorAll(":scope > :is(.record-window, .timeline-window, [data-record-backdrop], [data-timeline-close])").forEach((node) => node.remove());
+  // A Timeline waiting behind an entry stays; anywhere else it goes (navigation clears timelineReturn first).
+  workspace.querySelectorAll(":scope > :is(.record-window, .timeline-window, [data-record-backdrop], [data-timeline-close])").forEach((node) => {
+    if (!(state.timelineReturn && node.hasAttribute("data-behind"))) node.remove();
+  });
   removeArchiveFolderWindow(workspace.querySelector(":scope > .archive-folder-page"));
   minimizedRecordWindow = null;
 }
@@ -4061,6 +4118,31 @@ function dismissRecordView() {
     if (priorSearch) syncSearchPanel(priorSearch.key);
     syncRecordWindowChrome();
   }
+  const priorTimeline = state.timelineReturn;
+  state.timelineReturn = null;
+  if (priorTimeline && !priorSearch) restoreTimeline(priorTimeline);
+}
+
+// The Timeline an entry was opened from comes back where it was: same filter, scroll and open folds.
+function restoreTimeline(prior) {
+  state.timelineOpen = true;
+  state.timelineSource = prior.source;
+  // Usually it never left: uncover it and hand it focus.
+  const waiting = root.querySelectorAll(".workspace > :is(.timeline-window, [data-timeline-close])[data-behind]");
+  if (waiting.length) {
+    waiting.forEach((node) => { node.removeAttribute("data-behind"); node.inert = false; });
+    syncRecordWindowChrome();
+    root.querySelector(".workspace > .timeline-window")?.focus({ preventScroll: true });
+    return;
+  }
+  // After a full redraw it has to be rebuilt: as it was, and without a second opening.
+  if (!syncTimelineWindow()) render();
+  const node = root.querySelector(".timeline-window");
+  if (!node) return;
+  node.setAttribute("data-resumed", "");
+  node.querySelectorAll(".timeline-fold details").forEach((fold, index) => { fold.open = Boolean(prior.folds[index]); });
+  const body = node.querySelector(".timeline-body");
+  if (body) body.scrollTop = prior.scroll;
 }
 
 function syncRecordLinkNotice(missing) {
@@ -4139,7 +4221,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.2.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
@@ -4862,6 +4944,11 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  if (target.dataset.timelineSource !== undefined) {
+    changeTimelineSource(target.dataset.timelineSource);
+    return;
+  }
+
   if (target.dataset.closeArchiveFolder !== undefined) {
     closeArchiveFolder();
     return;
@@ -5197,14 +5284,6 @@ document.addEventListener("error", (event) => {
 document.addEventListener("visibilitychange", () => {
   syncSeasonalMotion();
   if (!document.hidden) syncTime();
-});
-
-document.addEventListener("change", (event) => {
-  const input = event.target;
-  if (input instanceof HTMLSelectElement && input.matches("[data-timeline-source]")) {
-    changeTimelineSource(input.value);
-    return;
-  }
 });
 
 window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (event) => {

@@ -326,11 +326,11 @@
 /* First-landing tour: the desk dims, one real part of it stays lit inside a thin outline, and a small
    terminal card beside it explains it. Appended to <body>, above every window. */
 .gestalt-tour { position: fixed; inset: 0; z-index: 1000; }
-.gestalt-tour-veil { position: absolute; inset: 0; background: rgb(3 4 3 / 0.62); transition: opacity 220ms ease; }
+.gestalt-tour-veil { position: absolute; inset: 0; background: rgb(var(--palette-dark-13) / 0.62); transition: opacity 220ms ease; }
 .gestalt-tour[data-tour-target] .gestalt-tour-veil { background: transparent; }
 .gestalt-tour-hole {
   position: absolute; display: none; border: 1px solid var(--accent); pointer-events: none;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 0 0 200vmax rgb(3 4 3 / 0.62);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 0 0 200vmax rgb(var(--palette-dark-13) / 0.62);
   animation: gestalt-tour-in 260ms ease both;
 }
 .gestalt-tour[data-tour-target] .gestalt-tour-hole { display: block; }

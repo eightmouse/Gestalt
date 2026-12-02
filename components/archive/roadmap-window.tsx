@@ -9,6 +9,12 @@ import type { NotebookAuthoring } from "@/components/studio/notebook-editor";
 
 const NotebookEditorControls = dynamic(() => import("@/components/studio/notebook-editor").then((module) => module.NotebookEditorControls), { ssr: false });
 
+// A visit opens on the first chapter with something in it.
+export function roadmapStartChapter(data: PublicRoadmap): RoadmapChapterId {
+  return (["working", "ideas"] as RoadmapChapterId[]).find((id) => data.groups.find((group) => group.id === id)?.items.length)
+    || (data.groups.some((group) => group.id === "done") ? "done" : (data.groups[0]?.id as RoadmapChapterId) || "working");
+}
+
 export function RoadmapNotebook({ data, history, chapterId, releaseIndex, onNavigate, editor }: {
   data: PublicRoadmap;
   history: RoadmapRelease[];
@@ -30,22 +36,24 @@ export function RoadmapNotebook({ data, history, chapterId, releaseIndex, onNavi
     <nav className="notebook-chapters" aria-label="Notebook chapters">
       {data.groups.map((group) => <button type="button" key={group.id} data-notebook-chapter={group.id}
         aria-current={group.id === chapter.id ? "page" : undefined} onClick={() => onNavigate(group.id)}>
-        {group.title}<span>{String(group.items.length).padStart(2, "0")}</span>
+        {group.title}<span>{String(group.id === "done" ? history.length : group.items.length).padStart(2, "0")}</span>
       </button>)}
     </nav>
     <div className="notebook-sheet">
       <span className="notebook-binding" aria-hidden="true"><i /><i /><i /></span>
       <div className="notebook-page" id="roadmap-page" key={`${chapter.id}:${releaseIndex}`}>
         <div className="notebook-registration"><span>GESTALT / FIELD COPY</span><span>{release ? "FILED UPDATE" : indexOpen ? "UPDATE INDEX" : "WORKING COPY"}</span></div>
-        <header className="roadmap-heading"><span>{release ? chapter.title : data.title}</span><h2 id="roadmap-page-title" tabIndex={-1}>{title}</h2>{intro ? <p>{intro}</p> : null}</header>
+        <header className="roadmap-heading">{release ? <span>{chapter.title}</span> : null}<h2 id="roadmap-page-title" tabIndex={-1}>{title}</h2>{intro ? <p>{intro}</p> : null}</header>
         {editor ? <p className="notebook-editor-status" role={editor.error ? "alert" : "status"}>{editor.message}</p> : null}
         {release?.releasedOn ? <time className="notebook-release-date" dateTime={release.releasedOn}>{releaseDateLabel(release.releasedOn)}</time> : null}
         {editor?.filingPanel}
         {indexOpen ? <ol className="notebook-release-index" aria-label="Filed updates">
-          {history.map((update, index) => <li key={update.version}><button type="button" data-notebook-release={index} onClick={() => onNavigate("done", index)}>
-            <span className="notebook-release-version">{update.version}</span><span><strong>{update.title}</strong><small>{update.releasedOn ? <><time dateTime={update.releasedOn}>{releaseDateLabel(update.releasedOn)}</time>{" . "}</> : null}{update.items.length} {update.items.length === 1 ? "milestone" : "milestones"}</small></span>
-            <img src="/images/ui/notebook-next.svg" alt="" />
-          </button></li>)}
+          {history.map((update, index) => <li key={update.version}><details data-notebook-fold={index}>
+            <summary><span className="notebook-release-version">{update.version}</span><span><strong>{update.title}</strong>{update.releasedOn ? <small><time dateTime={update.releasedOn}>{releaseDateLabel(update.releasedOn)}</time></small> : null}</span><i aria-hidden="true" /></summary>
+            <div className="notebook-release-notes">{update.items.length === 1 && update.items[0].title === update.title
+              ? <p>{update.items[0].detail}</p>
+              : <ul>{update.items.map((item, itemIndex) => <li key={itemIndex}><strong>{item.title}</strong> {item.detail}</li>)}</ul>}</div>
+          </details></li>)}
           {!history.length ? <li className="roadmap-message">No completed updates filed yet.</li> : null}
         </ol> : <section className="roadmap-group" data-roadmap-state={chapter.id} aria-labelledby="roadmap-page-title">
           <div className="notebook-entry-count"><span>{release ? "RELEASE NOTES" : "WORK NOTES"}</span><span>{String(items.length).padStart(2, "0")} RECORDS</span>{editor?.editing && !release ? <button type="button" className="notebook-add" title="Add notebook item" aria-label="Add notebook item" disabled={itemEditingBusy || items.length >= 40} onClick={() => editor.add(chapter.id)}><Plus size={16} /></button> : null}</div>
@@ -64,7 +72,7 @@ export function RoadmapNotebook({ data, history, chapterId, releaseIndex, onNavi
       <button type="button" aria-label="Newer update" title="Newer update" aria-controls="roadmap-page" disabled={releaseIndex === 0} onClick={() => onNavigate("done", releaseIndex - 1)}><img src="/images/ui/notebook-prev.svg" alt="" /></button>
       <span role="status" aria-live="polite" aria-atomic="true">{release.version}<span>{String(releaseIndex + 1).padStart(2, "0")} / {String(history.length).padStart(2, "0")}</span></span>
       <button type="button" aria-label="Older update" title="Older update" aria-controls="roadmap-page" disabled={releaseIndex === history.length - 1} onClick={() => onNavigate("done", releaseIndex + 1)}><img src="/images/ui/notebook-next.svg" alt="" /></button>
-    </footer> : <footer className="notebook-pagination is-summary"><span>{indexOpen ? `${history.length} filed updates` : `${items.filter((item) => !item.completed).length} open notes`}</span><span>Revised {data.updated}</span></footer>}
+    </footer> : <footer className="notebook-pagination is-summary"><span>{indexOpen ? `${history.length} filed updates` : `${items.filter((item) => !item.completed).length} open ${items.filter((item) => !item.completed).length === 1 ? "note" : "notes"}`}</span><span>Revised {data.updated}</span></footer>}
   </>;
 }
 
@@ -91,7 +99,7 @@ export function RoadmapWindow({ onClose }: { onClose: () => void }) {
     if (location.chapterId === chapterId && location.releaseIndex === releaseIndex) return;
     settleOpening();
     focusRequest.current = releaseIndex !== null ? "#roadmap-page-title" : chapterId === "done" && location.releaseIndex !== null
-      ? `[data-notebook-release="${location.releaseIndex}"]` : `[data-notebook-chapter="${chapterId}"]`;
+      ? `[data-notebook-fold="${location.releaseIndex}"] > summary` : `[data-notebook-chapter="${chapterId}"]`;
     setLocation({ chapterId, releaseIndex });
   };
 
@@ -126,7 +134,7 @@ export function RoadmapWindow({ onClose }: { onClose: () => void }) {
       const loaded = await module.loadRoadmap("/data/roadmap.json");
       if (active && !expired) {
         setHistory(module.buildRoadmapHistory(loaded));
-        setLocation({ chapterId: "working", releaseIndex: null });
+        setLocation({ chapterId: roadmapStartChapter(loaded), releaseIndex: null });
         setData(loaded);
       }
     }).catch(() => { if (active) setFailed(true); }).finally(() => window.clearTimeout(deadline));

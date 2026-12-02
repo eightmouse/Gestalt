@@ -168,7 +168,7 @@ assert.equal(renders, beforeTimelineRenders + 1, "Timeline opening keeps the bus
 
 const beforeRoadmapRenders = renders, roadmapVisibility = [];
 let roadmapLoads = 0;
-Object.assign(context, { roadmapChapterId: "done", roadmapReleaseIndex: 1, refreshPublicRoadmap: () => roadmapLoads++,
+Object.assign(context, { roadmapChapterId: "done", roadmapReleaseIndex: 1, roadmapData: null, roadmapAutoChapter: false, refreshPublicRoadmap: () => roadmapLoads++,
   syncRoadmapDialog() { roadmapVisibility.push(context.state.roadmapOpen); } });
 vm.runInContext("openRoadmap()", context);
 assert.equal(roadmapLoads, 0, "An outgoing record animation cannot open a competing modal");

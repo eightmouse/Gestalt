@@ -54,7 +54,7 @@ export function getTimelineItems(records: RecordEntry[]): TimelineItem[] {
       || (b.record.writtenAt || "").localeCompare(a.record.writtenAt || "")
       || (b.record.writtenOrder || 0) - (a.record.writtenOrder || 0)
       || a.record.priority - b.record.priority || a.title.localeCompare(b.title))
-    .slice(0, 32);
+    .slice(0, 96);
   timelineByRecords.set(records, timeline);
   return timeline;
 }

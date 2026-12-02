@@ -25,9 +25,9 @@ function compile(source, globals = {}) {
   }).outputText, context);
   return context;
 }
-const names = ["timelineSources", "groupTimelineItems", "timelineItemTitle"];
+const names = ["timelineSectionLabel", "timelineSources", "groupTimelineItems", "foldTimelineDay", "timelineItemTitle"];
 const policy = compile(functions("components/archive/timeline-utils.ts", names)).exports;
-const staticContext = compile(functions("static-app.js", [...names, "renderTimelineResults", "timelineWindow", "changeTimelineSource", "readableDate", "recordStateKey", "escapeHtml"]));
+const staticContext = compile(functions("static-app.js", [...names, "renderTimelineRow", "renderTimelineResults", "timelineWindow", "changeTimelineSource", "readableDate", "recordStateKey", "escapeHtml"]));
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const record = { id: "fixture", section: "logs", title: "Fixture", status: "Filed" };
 const items = [
@@ -48,6 +48,22 @@ for (const title of ["22/10/2026 - A note", "22 / 10 / 2026: A note", "22/10/202
 assert.equal(policy.timelineItemTitle(items[0]), "Fresh note");
 assert.equal(policy.timelineItemTitle(items[1]), "Game updated");
 assert.equal(JSON.stringify(items), before, "Presentation does not reorder or edit archive content");
+
+// A record's "updated" row steps aside when a same-day note from that record says what happened.
+const noted = [items[0], { ...items[2], id: "dup", date: "2026-10-22", title: "Fixture updated" }];
+for (const ctx of [policy, staticContext]) assert.deepEqual(plain(ctx.groupTimelineItems(noted)).map((g) => g.items.map((i) => i.id)), [["a"]]);
+// Busy days fold: four or more from one section keep the newest and fold the rest.
+const busy = Array.from({ length: 5 }, (_, n) => ({ ...items[0], id: `b${n}`, record: { ...record, id: `r${n}`, section: "broadcasts" } })).concat([{ ...items[1], id: "g" }]);
+for (const ctx of [policy, staticContext]) {
+  const rows = plain(ctx.foldTimelineDay(busy));
+  assert.deepEqual(rows.map((row) => row.item ? row.item.id : `fold:${row.fold.section}:${row.fold.items.length}`), ["b0", "fold:broadcasts:4", "g"]);
+}
+assert.ok(plain(policy.foldTimelineDay(items.slice(0, 2))).every((row) => row.item), "Quiet days never fold");
+assert.ok(policy.timelineSources(busy).some((source) => source.id === "broadcasts"), "Broadcasts is a source");
+for (const ctx of [policy, staticContext]) {
+  const shown = ctx.groupTimelineItems(noted).reduce((sum, group) => sum + group.items.length, 0);
+  assert.equal(ctx.timelineSources(noted).reduce((sum, source) => sum + source.count, 0), shown, "The source chips add up to All");
+}
 
 const dates = compile(functions("components/archive/record-utils.ts", ["formatReadableDate"])).exports;
 const react = compile(`${functions("components/archive/timeline-window.tsx", ["TimelineWindow", "timelineStateKey"])}\nexports.Window = TimelineWindow;`, {
@@ -80,6 +96,8 @@ for (const values of [[], items, [{ ...items[0], title: '<img src=x onerror="bad
     assert.equal((html.match(/class="timeline-day"/g) || []).length, new Set(values.map((item) => item.date)).size);
     assert.ok(html.includes(`Showing ${values.length} of ${values.length} recent signals`));
     assert.ok(html.includes('aria-controls="timeline-results"'));
+    assert.ok(html.includes('class="timeline-filters" role="group" aria-label="Source"') && html.includes('aria-pressed="true"'), "Sources are chips, the current one pressed");
+    assert.ok(!html.includes("<select"), "No dropdown");
     assert.ok(!html.includes('<img src=x') && !html.includes('<script>'));
     assert.ok(!html.includes('id="quote" onclick="bad()"'));
     if (!values.length) assert.ok(html.includes("No signals in this view."));
@@ -130,7 +148,8 @@ const pagesItems = pagesCache.getTimelineItems();
 const localItems = localCache.getTimelineItems(timelineRecords);
 assert.equal(reads, 80);
 assert.equal(datesRead, 80, "Each record's activity date is read once per build");
-assert.equal(pagesItems.length, 32);
+assert.equal(pagesItems.length, 40, "Forty signals fit under the cap");
+for (const file of ["static-app.js", "components/archive/search-utils.ts"]) assert.match(read(file), /\.slice\(0, 96\);/, "The tape holds the 96 most recent signals (busy days fold, so it stays short)");
 assert.deepEqual(plain(pagesItems), plain(localItems));
 assert.equal(pagesCache.getTimelineItems(), pagesItems, "Pages filters and reopens reuse the bounded slice");
 assert.equal(localCache.getTimelineItems(timelineRecords), localItems);
@@ -159,4 +178,28 @@ assert.ok(registration.nodes.some((node) => node.prop === "pointer-events" && no
 const reduced = sheet.nodes.find((node) => node.name === "media" && node.params === "(prefers-reduced-motion: reduce)" && node.nodes.some((child) => child.selector === ".timeline-registration"));
 assert.ok(reduced, "Reduced motion removes the register and all staged entrance animations");
 assert.ok(reduced.nodes.some((node) => node.selector?.includes(".timeline-window > .timeline-body") && node.nodes.some((decl) => decl.prop === "animation" && decl.value === "none")));
+// An entry opened from the Timeline hides it at once and brings it back, as it was, when the entry closes.
+{
+  const pages = read("static-app.js");
+  assert.ok(pages.includes("? { source: state.timelineSource, scroll: ") && pages.includes("folds: [...timelineNode.querySelectorAll(\".timeline-fold details\")]"), "Pages remembers the filter, scroll and open folds");
+  assert.ok(pages.includes("if (priorTimeline && !priorSearch) restoreTimeline(priorTimeline);"), "Closing the entry restores the Timeline");
+  for (const fn of ["openSection", "openHome", "openRoadmap"]) assert.ok(functions("static-app.js", [fn]).includes("state.timelineReturn = null;"), `${fn} forgets the Timeline`);
+  const studio = read("components/archive-os.tsx");
+  assert.ok(studio.includes("inert={timelineBehind && panelOpen}") && studio.includes("behind={timelineBehind && panelOpen}"), "The Studio keeps the Timeline open behind the entry, inert");
+  assert.ok(/setTimelineBehind\(true\);\s+openRecord\(record, content\);/.test(studio), "Opening from the Timeline hides it instead of fading it out over the entry");
+  assert.ok(studio.includes("const timelineItems = timelineOpen || timelineBehind ? getTimelineItems(archiveRecords) : [];"), "The Studio keeps the signals while the Timeline waits behind an entry (no empty tape on return)");
+  {
+    const presence = studio.slice(studio.indexOf('key="timeline-backdrop"') - 400, studio.indexOf('key="timeline-backdrop"'));
+    const afterPresence = studio.slice(studio.indexOf('key="timeline-backdrop"'));
+    assert.ok(presence.includes("<AnimatePresence>") && afterPresence.indexOf("</AnimatePresence>") < afterPresence.indexOf("<TimelineWindow"), "Only the backdrop fades out: the window closes at once, before the blur lifts");
+  }
+  assert.ok(read("app/globals.css").includes(".timeline-window[data-behind] { z-index: 44; pointer-events: none; }"), "Behind sits under the entry backdrop (45), untouchable");
+  assert.ok(functions("static-app.js", ["removeReadingWindows"]).includes("state.timelineReturn && node.hasAttribute(\"data-behind\")"), "Pages keeps the waiting Timeline when the entry window is drawn");
+  assert.ok(functions("static-app.js", ["restoreTimeline"]).includes("node.removeAttribute(\"data-behind\"); node.inert = false;"), "Closing the entry uncovers it instead of rebuilding it");
+  // Coming back is a resume, not a second opening: both readers mark it, and the mark stops every entrance.
+  assert.ok(functions("static-app.js", ["restoreTimeline"]).includes('node.setAttribute("data-resumed", "");'));
+  const resumedRule = sheet.nodes.find((node) => node.selector?.startsWith(".timeline-window[data-resumed]"));
+  assert.ok(resumedRule && resumedRule.nodes.some((decl) => decl.prop === "animation" && decl.value === "none"));
+  for (const part of ["> .window-bar > span", "> .timeline-toolbar", "> .timeline-body", ".timeline-registration i"]) assert.ok(resumedRule.selector.includes(part), `Resumed skips ${part}`);
+}
 console.log("Timeline checks passed: shared finite entrance, motion fallback, grouping/filter parity, stable chronology, escaping, empty states and non-replaying static updates.");

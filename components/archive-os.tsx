@@ -131,6 +131,13 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [timelineOpen, setTimelineOpen] = useState(false);
+  // An entry opened from the Timeline hides it (still mounted: filter, scroll and folds kept) until it closes.
+  const [timelineBehind, setTimelineBehind] = useState(false);
+  useEffect(() => {
+    if (panelOpen || !timelineBehind) return;
+    setTimelineOpen(true);
+    setTimelineBehind(false);
+  }, [panelOpen, timelineBehind]);
   const [roadmapOpen, setRoadmapOpen] = useState(false);
   const [osBehaviourOpen, setOsBehaviourOpen] = useState(false);
   const [webSearchOpen, setWebSearchOpen] = useState(false);
@@ -647,6 +654,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
 
   const openSection = (section: RecordSection) => {
     if (inlineBusy) return;
+    setTimelineBehind(false);
     if (publicReader) recordLinks.close(window);
     setRecordLinkMissing(false);
     setInlineRecordId(null);
@@ -669,6 +677,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
 
   const openTimeline = () => {
     if (inlineBusy) return;
+    setTimelineBehind(false);
     if (publicReader) recordLinks.close(window);
     setInlineRecordId(null);
     setInlineDraftWindow(null);
@@ -684,6 +693,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
 
   const openRoadmap = () => {
     if (inlineBusy) return;
+    setTimelineBehind(false);
     if (publicReader) recordLinks.close(window);
     setInlineRecordId(null);
     setInlineDraftWindow(null);
@@ -699,6 +709,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
 
   const openHome = () => {
     if (inlineBusy) return;
+    setTimelineBehind(false);
     if (publicReader) recordLinks.close(window);
     setRecordLinkMissing(false);
     setInlineRecordId(null);
@@ -794,7 +805,8 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
       stopRecordAccess();
     }
   };
-  const timelineItems = timelineOpen ? getTimelineItems(archiveRecords) : [];
+  // Built while the Timeline is open or waiting behind an entry, so it comes back with its signals.
+  const timelineItems = timelineOpen || timelineBehind ? getTimelineItems(archiveRecords) : [];
 
   const activeSectionConfig = sections.find((section) => section.id === activeSection) ?? sections[0];
   const routeTitle = activeSection === "system" ? "DASHBOARD" : activeSectionConfig.code;
@@ -1118,29 +1130,34 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
           <SystemTipsButton />
         </div>
 
+        {/* Only the backdrop fades out; the window itself goes at once, before the blur lifts. */}
         <AnimatePresence>
-          {timelineOpen ? (
-            <>
-              <motion.button
-                aria-label="Close timeline"
-                className="record-backdrop"
-                type="button"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setTimelineOpen(false)}
-              />
-              <TimelineWindow
-                items={timelineItems}
-                onClose={() => setTimelineOpen(false)}
-                onOpenRecord={(record, content) => {
-                  setTimelineOpen(false);
-                  openRecord(record, content);
-                }}
-              />
-            </>
+          {timelineOpen || timelineBehind ? (
+            <motion.button
+              key="timeline-backdrop"
+              aria-label="Close timeline"
+              className="record-backdrop"
+              type="button"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              data-behind={timelineBehind && panelOpen ? "" : undefined}
+              inert={timelineBehind && panelOpen}
+              onClick={() => setTimelineOpen(false)}
+            />
           ) : null}
         </AnimatePresence>
+        {timelineOpen || timelineBehind ? (
+          <TimelineWindow
+            items={timelineItems}
+            onClose={() => setTimelineOpen(false)}
+            behind={timelineBehind && panelOpen}
+            onOpenRecord={(record, content) => {
+              setTimelineBehind(true);
+              openRecord(record, content);
+            }}
+          />
+        ) : null}
       </section>
     </main>
   );
