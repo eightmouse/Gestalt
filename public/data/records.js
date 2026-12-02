@@ -125,7 +125,7 @@ window.__GESTALT_RECORDS = [
     "gamePlacement": "",
     "gameActivity": "",
     "hardware": "",
-    "technicalStack": "Python\nHTML\nLua",
+    "technicalStack": "Python\nHTML\nLua\nC#",
     "recommendation": "",
     "milestones": [
       {
