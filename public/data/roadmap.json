@@ -23,6 +23,12 @@
       "title": "Filed",
       "items": [
         {
+          "title": "Gestalt 2.3",
+          "detail": "The Timeline becomes a tape: one line per signal, busy days folded, source chips, and it stays open behind an entry so closing the entry brings you right back. The Roadmap opens where there's something to read, and Filed is a release log whose notes unfold in place.",
+          "version": "v2.3.0",
+          "releasedOn": "2026-12-02"
+        },
+        {
           "title": "Gestalt 2.2",
           "detail": "A colder archive: Night takes the mockup's layered neutral blacks and Day becomes cool paper, with the earlier look kept as Classic in Settings. Settings gets tabs along the top and one column of matching cards, the command palette drops its Go to list, and the Process Reader light comes up slowly.",
           "version": "v2.2.0",
