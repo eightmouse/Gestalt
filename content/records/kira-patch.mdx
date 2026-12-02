@@ -11,6 +11,22 @@ priority: 2
 technicalStack: "Python"
 milestones: "Method 1 Research|100|Done; Patch Flow|80|In Progress; Verification|60|In Progress"
 ---
+:::note 02 / 12 / 2026 - What's coming next. {#n-a950641efbc94d9b8c47cd0b0050d824}
+# Update
+For a while I was stuck making starters work one at a time: fix a game, find another path, add another hook, repeat. That's why progress felt slow and why low odds could freeze the game. So I'm changing how the patch hooks in instead of piling more fixes on top.
+
+## What's changing:
+One hook per encounter type instead of one for every place the game creates a Pokemon. Starters, gifts, statics and legendaries share one. Wild encounters get their own.
+No more freezes. Every reroll has a hard limit, and if it runs out you just get a normal Pokemon. Low odds cost a short pause at most, not a crash.
+Way lower odds. Gifts and legendaries could go close to guaranteed. Wild encounters should reach 1/4 or even 1/2.
+Shinies that look like they came from the game. Every Pokemon the patch makes is one the unpatched game could have made on its own, just a few rolls later. Wild encounters reroll the whole encounter, not just the personality value, so nothing looks out of place.
+Better testing. Instead of playing the game over and over, I'm testing the patched code directly against the original across hundreds of thousands of seeds, then checking with a few real playthroughs.
+
+Eggs come after that.
+
+No release date yet, but it's a clear list of work now instead of guesswork. For now, 2.0.0 at 1/128 or 1/256 is still the way to go.
+:::
+
 :::note 30 / 10 / 2026 - Hi ~ {#n-486462c6c86745cb8e5195b621b38d07}
 # Moving forward
 Been a while, I know. Yes, I'm working on KiraPatch again.
