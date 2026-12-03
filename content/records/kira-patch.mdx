@@ -12,6 +12,55 @@ priority: 2
 technicalStack: "Python\nHTML\nLua\nC#"
 milestones: "Method 1 Research|100|Done; Patch Flow|80|In Progress; Verification|60|In Progress"
 ---
+:::note 03 / 12 / 2026 - "The day the odds lied" {#n-c16063b1900a4688bace41ee5e6b0c21}
+Yesterday I shipped 3.0.0 and called it done. Today I learned that "every shiny is legal" and "the odds are what you picked" are two very different promises, and I'd only kept the first one.
+
+## Filling the last gaps
+
+The morning went to the stuff 3.0.0 didn't cover yet:
+
+- Mass outbreaks (the TV ones in Ruby/Sapphire/Emerald)
+- Feebas on Route 119, without touching how often you hook Feebas versus Carvanha
+- Unown in the Tanoby Ruins, every letter in every chamber
+- Daycare eggs in all five games, Emerald's Everstone breeding included. Fun fact: Emerald builds half of an egg's personality from a second random number generator that's seeded from the frame counter, so that one needed its own approach.
+
+Each one was compared against the unpatched game and checked in PKHeX. With those in, every way these games create a Pokémon is covered.
+
+**Then I actually played it.**
+
+Patched FireRed at 1/2, went into the grass, and… one shiny in 10–20 encounters. Then a streak of five. Then nothing for fifteen. At 1/2 that shouldn't happen, so I sat down and counted: 18 shinies in 55 encounters, clumped into streaks and droughts. My test tools said 50%. The game said "lol no".
+
+It turned out to be two problems stacked on top of each other:
+
+- **Overlapping searches.** The patch looks ahead through the game's random numbers for one that gives a shiny. But between two encounters, those numbers only move a little, so each encounter searched almost the same stretch as the one before. A stretch with a shiny in it gave a streak; an empty one gave a drought. My test harness gave every encounter a fresh random starting point, so it never saw this. Fix: each encounter now checks its own candidates, spread far apart.
+- **The once-a-frame interrupt.** Every frame, the game's VBlank interrupt rolls the random number generator once (that's where the "Method 2/4" Pokémon come from). If it fired while the game was still building the Pokémon, the shiny the patch had found got swapped for a different one. Fix: the patch checks the result, and if a shiny it found got spoiled, it tries again.
+
+To stop trusting my own simulator blindly, I set up a test on a real emulator (mGBA) with real interrupts. A test copy of the game triggers an encounter every frame and counts the shinies. Before the fix:
+2 shinies in 283 encounters at 1/2.
+After:
+**FireRed 49%**
+**Ruby 53%**
+**Emerald 48%**
+
+and right around 1 in 64 at 1/64. My own FireRed run at 1/2 afterwards: 25 in 40, no long droughts.
+
+That same emulator test also exposed a freeze waiting to happen: the patch waited for one exact screen line, and Emerald's interrupt handler can hide that line every single frame. That wait now can't hang.
+
+## Smaller stuff
+
+The patcher window got a "Report a bug" link that opens a pre-filled GitHub issue, a clear message if you drop an already-patched ROM, and fixes for the drag-and-drop highlight getting stuck and Escape not cancelling the odds box. I also learned that Emerald starts its RNG from the same value on every boot, so mashing A through a soft reset gives you the same starter over and over. That's not the patch, that's Emerald being Emerald.
+
+## Lessons
+
+A test that picks a fresh random seed every time can hide exactly the kind of bug that only shows up when things happen back to back.
+"Matches the original game" needs checking on something that behaves like the real hardware, interrupts and all.
+Counting by hand beats vibes. "Feels streaky" became "18 in 55", and that's what cracked it.
+
+### What's next
+A real hatched shiny egg from gameplay to close the last check, and people trying 3.1.0 and hitting that new bug button.
+AI involvement: Help from Claude for parts of the reverse-engineering and testing grind ~
+:::
+
 :::note 02 / 12 / 2026 - Shinies everywhere {#n-4c252b891c0648f29773b8f8e92c56ef}
 # More changes
 Big update since the last note: the rework is basically done.
