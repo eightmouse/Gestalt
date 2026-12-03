@@ -192,7 +192,11 @@
   function projectLine(record, notes = []) {
     const next = projectWorkbench([record])?.nextStop;
     if (next && next.state !== "ready") return `next: ${next.label}`;
+    // Otherwise the latest note, by its title (cut short past 36 characters); a note with no title falls
+    // back to its date.
     const latest = projectBench(record, notes).latest;
+    const title = latest?.title && latest.title !== "Untitled note" ? latest.title : "";
+    if (title) return title.length > 36 ? `${title.slice(0, 35).trimEnd()}…` : title;
     return latest?.date ? `note ${latest.date.replace(/ \/ \d{4}$/, "").replace(/ /g, "")}` : "";
   }
   // The note index for records with many notes: the newest note as a featured card, then every other

@@ -162,6 +162,9 @@ for (const filename of readdirSync(recordsDir).filter((file) => file.endsWith(".
       fail(filename, "writtenAt must be a valid YYYY-MM-DD date or UTC ISO timestamp");
     }
   }
+  if (parsed.data.notedAt !== undefined && (typeof parsed.data.notedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(parsed.data.notedAt) || !Number.isFinite(Date.parse(parsed.data.notedAt)))) {
+    fail(filename, "notedAt must be a UTC ISO timestamp");
+  }
   if (parsed.data.writtenOrder !== undefined && (!Number.isSafeInteger(parsed.data.writtenOrder) || parsed.data.writtenOrder < 0)) {
     fail(filename, "writtenOrder must be a non-negative safe integer");
   }

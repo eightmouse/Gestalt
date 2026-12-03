@@ -130,6 +130,7 @@ export function getRecords(): RecordEntry[] {
         updated: toString(data.updated, "2026-05-13"),
         writtenAt: toString(data.writtenAt),
         writtenOrder: toNumber(data.writtenOrder, 0),
+        notedAt: toString(data.notedAt),
         summary: toString(data.summary, "No summary recorded."),
         banner: toString(data.banner),
         progress: Math.max(0, Math.min(100, toNumber(data.progress, 0))),

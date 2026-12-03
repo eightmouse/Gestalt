@@ -200,6 +200,7 @@ export function recentActivity(records: RecordEntry[], limit: number): ActivityE
       return items;
     })
     .sort((a, b) => b.date.localeCompare(a.date)
+      || (b.record.notedAt || "").localeCompare(a.record.notedAt || "")
       || (b.record.writtenAt || "").localeCompare(a.record.writtenAt || "")
       || (b.record.writtenOrder || 0) - (a.record.writtenOrder || 0)
       || a.record.priority - b.record.priority || a.record.id.localeCompare(b.record.id))

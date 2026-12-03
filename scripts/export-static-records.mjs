@@ -108,6 +108,7 @@ for (const filename of filenames) {
     updated: data.updated || "2026-05-15",
     writtenAt: typeof data.writtenAt === "string" ? data.writtenAt : "",
     writtenOrder: Number(data.writtenOrder) || 0,
+    notedAt: typeof data.notedAt === "string" ? data.notedAt : "",
     summary: data.summary || "No summary recorded.",
     banner: toStaticPath(data.banner),
     ...imageFraming.imageFrameFields(data),

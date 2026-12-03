@@ -149,6 +149,9 @@ async function saveEntry(request: NextRequest) {
     ? clean(existing?.writtenAt) || (existing ? clean(existing.started) || clean(existing.updated) : new Date().toISOString())
     : clean(existing?.writtenAt);
   const writtenOrder = typeof existing?.writtenOrder === "number" ? existing.writtenOrder : 0;
+  // When the notes changed (a note added, edited or removed), stamp the time; otherwise keep the last one.
+  const notesOf = (text: string) => [...text.matchAll(/^:::note[^\n]*\n[\s\S]*?^:::$/gm)].map((match) => match[0]).join("\n");
+  const notedAt = !existing || notesOf(String(existing.body ?? "")) !== notesOf(body) ? new Date().toISOString() : clean(existing.notedAt);
   if (section === "games" && (
     (payload.gamePlacement !== undefined && payload.gamePlacement !== "" && payload.gamePlacement !== "session" && payload.gamePlacement !== "past") ||
     (payload.gameActivity !== undefined && payload.gameActivity !== "" && payload.gameActivity !== "active" && payload.gameActivity !== "inactive")
@@ -209,6 +212,7 @@ async function saveEntry(request: NextRequest) {
     `updated: "${updated}"`,
     ...(writtenAt ? [`writtenAt: "${frontmatterLine(writtenAt)}"`] : []),
     ...(writtenOrder ? [`writtenOrder: ${writtenOrder}`] : []),
+    ...(notedAt ? [`notedAt: "${frontmatterLine(notedAt)}"`] : []),
     `summary: "${frontmatterLine(clean(payload.summary) || "No summary recorded.")}"`,
     ...(clean(payload.banner) ? [`banner: "${frontmatterLine(clean(payload.banner))}"`] : []),
     ...Object.entries(bannerFrame).map(([key, value]) => `${key}: ${typeof value === "string" ? `"${value}"` : value}`),

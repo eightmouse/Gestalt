@@ -16,6 +16,7 @@ export type RecordEntry = {
   updated: string;
   writtenAt?: string;
   writtenOrder?: number;
+  notedAt?: string;
   summary: string;
   banner?: string;
   progress: number;

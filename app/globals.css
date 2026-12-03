@@ -12455,3 +12455,7 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   :root[data-image-arrival] .game-cover > img { transition: none; }
 }
+
+/* A note is one reading column: text is held to 76 characters, and pictures, quotes and lines share
+   that same column instead of reaching past it. */
+.record-body { max-inline-size: 76ch; }
