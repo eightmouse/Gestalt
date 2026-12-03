@@ -7127,14 +7127,20 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
   gap: 12px;
 }
 
-.check-line span,
-.bullet-line span {
+/* The marker and the line's text are the two pieces of the row: bold, links or code inside the
+   text flow with it instead of becoming columns of their own. */
+.check-line > span:first-child,
+.bullet-line > span:first-child {
+  flex: none;
   color: var(--accent);
 }
 
-.check-line.is-open span {
+.check-line.is-open > span:first-child {
   color: var(--muted);
 }
+
+.check-line > .line-text,
+.bullet-line > .line-text { min-inline-size: 0; }
 
 .section-row {
   display: flex;

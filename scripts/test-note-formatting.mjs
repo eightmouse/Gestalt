@@ -152,4 +152,14 @@ assert.equal(vm.runInContext("markdownBody(body)", staticContext).includes("**Fa
 for (const text of ["[".repeat(32000), "*".repeat(32000), "\\*".repeat(16000), "**word** ".repeat(4000), "x".repeat(100000)]) {
   assert.doesNotThrow(() => noteInline.tokenizeNoteInline(text));
 }
+// A bullet or checklist line is two pieces, the marker and its text: a line opening with **bold** must
+// flow as one paragraph, not split into side-by-side columns (KiraPatch, 03/12/2026).
+{
+  const pages = readFileSync(new URL("../static-app.js", import.meta.url), "utf8");
+  const studio = readFileSync(new URL("../components/archive/record-content.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  for (const marker of ["[x]", "[ ]", "&gt;"]) assert.ok(pages.includes(`<span>${marker}</span><span class="line-text">\${renderNoteInline(`), `Pages wraps the ${marker} line's text`);
+  assert.equal(studio.split('<span className="line-text">{renderNoteInline(').length - 1, 3, "The Studio wraps all three");
+  assert.ok(css.includes(".bullet-line > span:first-child {") && !/\.bullet-line span \{/.test(css), "Only the marker takes the accent");
+}
 console.log("Note formatting tests passed: block/inline toggles, selection, safe links, nested styles, code literals, media/serialization preservation and React/static parity.");

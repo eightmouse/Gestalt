@@ -689,7 +689,7 @@ export function RecordBody({ body }: { body: string }) {
       nodes.push(
         <p className="check-line" key={key}>
           <span>[x]</span>
-          {renderNoteInline(line.slice(6))}
+          <span className="line-text">{renderNoteInline(line.slice(6))}</span>
         </p>
       );
       continue;
@@ -699,7 +699,7 @@ export function RecordBody({ body }: { body: string }) {
       nodes.push(
         <p className="check-line is-open" key={key}>
           <span>[ ]</span>
-          {renderNoteInline(line.slice(6))}
+          <span className="line-text">{renderNoteInline(line.slice(6))}</span>
         </p>
       );
       continue;
@@ -709,7 +709,7 @@ export function RecordBody({ body }: { body: string }) {
       nodes.push(
         <p className="bullet-line" key={key}>
           <span>&gt;</span>
-          {renderNoteInline(line.slice(2))}
+          <span className="line-text">{renderNoteInline(line.slice(2))}</span>
         </p>
       );
       continue;
