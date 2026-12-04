@@ -331,6 +331,7 @@ const state = {
   noteBrowsePage: undefined,
   noteSearchPage: 0,
   updateHistoryOpen: false,
+  recommendationOpen: false,
   localMemory: initialLocalMemory,
   bootDismissed: false,
   windowSteady: false,
@@ -420,6 +421,7 @@ function openRecord(recordId, contentKey = "overview", noteIndex = null, noteId 
   state.noteBrowsePage = undefined;
   state.noteSearchPage = 0;
   state.updateHistoryOpen = false;
+  state.recommendationOpen = false;
   if (!syncRecordWindow()) render();
   startRecordAccessSequence(record.section === "logs");
   if (record.section === "setup" && noteId && !state.noteLinkMissing) {
@@ -466,6 +468,7 @@ function openSection(sectionId) {
   state.noteSearchQuery = "";
   state.focusedNoteIndex = null;
   state.updateHistoryOpen = false;
+  state.recommendationOpen = false;
   if (!syncSection()) render();
 }
 
@@ -479,6 +482,7 @@ function openTimeline() {
   state.searchQuery = "";
   state.noteSearchQuery = "";
   state.updateHistoryOpen = false;
+  state.recommendationOpen = false;
   state.timelineOpen = true;
   state.timelineReturn = null;
   state.roadmapOpen = false;
@@ -523,6 +527,7 @@ function openHome() {
   state.navOpen = false;
   state.noteSearchQuery = "";
   state.updateHistoryOpen = false;
+  state.recommendationOpen = false;
   if (!syncSection()) render();
 }
 
@@ -1078,8 +1083,7 @@ function getRecordContents(record) {
   if (record.section === "games") {
     return [
       { key: "overview", label: "Overview" },
-      { key: "notes", label: "Notes" },
-      { key: "recommendation", label: "Recommendation" }
+      { key: "notes", label: "Notes" }
     ];
   }
 
@@ -1110,11 +1114,9 @@ function getRecordContents(record) {
     const contents = [
       { key: "overview", label: "Overview" },
       { key: "notes", label: "Notes" },
-      { key: "technical", label: "Technical Stack" },
       { key: "samples", label: "Samples" }
     ];
     return contents.filter((item) => {
-      if (item.key === "technical") return textList(record.technicalStack).length > 0;
       if (item.key === "samples") return recordMediaSources(record, "samples").length > 0;
       return true;
     });
@@ -1137,7 +1139,7 @@ function hasRecordAttachments(record) {
 }
 
 function contentOrdinal(record, index) {
-  return String(record.section === "projects" && textList(record.technicalStack).length > 0 ? index : index + 1).padStart(2, "0");
+  return String(index + 1).padStart(2, "0");
 }
 
 function splitUpdateIndex(body) {
@@ -1365,6 +1367,41 @@ function renderOverviewPage(record) {
       <div class="progress-meter" aria-label="${record.progress}%"><span style="inline-size: ${record.progress}%"></span></div>
       ${milestones ? `<div class="milestone-list">${milestones}</div>` : ""}
     </section>`}
+    ${record.section === "projects" ? renderBuiltWith(record) : ""}
+    ${record.section === "games" ? renderOverviewRecommendation(record) : ""}
+  </div>`;
+}
+
+// A project's stack, as one line under Current Progress (nothing when there is none).
+function renderBuiltWith(record) {
+  const stack = textList(record.technicalStack);
+  if (!stack.length) return "";
+  return `<section class="record-section record-built-with"><h3>// BUILT WITH</h3><p>${stack.map(escapeHtml).join('<span aria-hidden="true"> \u00b7 </span>')}</p></section>`;
+}
+
+// A game's recommendation under Current Progress. A long one shows two lines here; Read more opens
+// the whole of it in its own window over the entry (beside it, once windows tile).
+const recommendationFoldLength = 300;
+function recommendationParagraphs(text) {
+  return text.split(/\n\s*\n/).map((part) => `<p>${escapeHtml(part.trim())}</p>`).join("");
+}
+function renderOverviewRecommendation(record) {
+  const text = textBlock(record.recommendation);
+  if (!text) return "";
+  const long = text.length > recommendationFoldLength;
+  const heading = long
+    ? `<div class="section-row"><h3>// RECOMMENDATION</h3><button type="button" class="recommendation-toggle" data-recommendation-open aria-haspopup="dialog" aria-expanded="${Boolean(state.recommendationOpen)}">Read more</button></div>`
+    : "<h3>// RECOMMENDATION</h3>";
+  return `<section class="record-section record-recommendation">${heading}<div class="recommendation-text"${long ? " data-folded" : ""}>${recommendationParagraphs(text)}</div></section>`;
+}
+function renderRecommendationModal(record) {
+  const text = textBlock(record.recommendation);
+  if (!text || text.length <= recommendationFoldLength) return "";
+  const hidden = state.recommendationOpen ? "" : "hidden";
+  return `<button class="update-history-backdrop" type="button" aria-label="Close recommendation" data-recommendation-close ${hidden}></button>
+  <div class="update-history-window recommendation-window" role="dialog" aria-label="${escapeHtml(record.title)} recommendation" ${hidden}>
+    <header><span>// RECOMMENDATION</span><button type="button" class="recommendation-close" data-recommendation-close aria-label="Close recommendation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
+    <div class="recommendation-window-body">${recommendationParagraphs(text)}</div>
   </div>`;
 }
 
@@ -1750,7 +1787,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v2.3.7</span>
+        <span>v2.3.8</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1764,7 +1801,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v2.3.7</span>
+        <span class="version-label">v2.3.8</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1784,7 +1821,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.7</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.8</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -3296,7 +3333,7 @@ function recordWindow(record) {
   const caption = logs ? "FIELD NOTE" : focusedNote ? `// ${noteTitle === "Current note" ? record.title : noteTitle}` : readingLayout || readingNotes ? `// ${record.title}` : "// ARCHIVE ENTRY";
   const artwork = recordArtwork(record);
 
-  return `<article role="dialog" aria-modal="true" tabindex="-1" class="record-window ${state.panelMaximized ? "is-maximized" : ""} ${state.windowSteady ? "is-steady" : ""} ${state.accessPending ? "is-access-pending" : state.accessComplete ? "is-access-complete" : ""} ${state.updateHistoryOpen ? "has-index-modal" : ""} ${readingLayout ? "has-reading-layout" : ""} ${logs ? "is-log-record is-field-paper-reader" : ""} ${focusedNote ? "is-note-reader" : readingNotes ? "is-notes-view" : ""}" data-state="${recordStateKey(record.status)}" aria-label="${escapeHtml(record.title)} ${logs || focusedNote ? "note reader" : "archive entry"}">
+  return `<article role="dialog" aria-modal="true" tabindex="-1" class="record-window ${state.panelMaximized ? "is-maximized" : ""} ${state.windowSteady ? "is-steady" : ""} ${state.accessPending ? "is-access-pending" : state.accessComplete ? "is-access-complete" : ""} ${state.updateHistoryOpen || state.recommendationOpen ? "has-index-modal" : ""} ${readingLayout ? "has-reading-layout" : ""} ${logs ? "is-log-record is-field-paper-reader" : ""} ${focusedNote ? "is-note-reader" : readingNotes ? "is-notes-view" : ""}" data-state="${recordStateKey(record.status)}" aria-label="${escapeHtml(record.title)} ${logs || focusedNote ? "note reader" : "archive entry"}">
     ${logs ? "" : recordAccessSurfaceMarkup()}
     <header class="window-bar">
       ${pocketBack()}
@@ -3334,6 +3371,7 @@ function recordWindow(record) {
             <span>.</span>
             Type: ${escapeHtml(record.type)}
             ${record.started ? `<span>.</span>Started: ${readableDate(record.started)}` : ""}
+            <span>.</span>Updated: ${readableDate(recordLastUpdated(record))}
           </p>
         </div>`}
 
@@ -3348,16 +3386,16 @@ function recordWindow(record) {
       ${readingLayout ? "" : `<aside class="record-aside">${recordAsideContent(record, contents, activeContent, handheld)}</aside>`}
       `}
     </div>
-    ${focusedNote || record.section === "games" ? "" : renderUpdateHistoryModal(record)}
+    ${focusedNote ? "" : record.section === "games" ? renderRecommendationModal(record) : renderUpdateHistoryModal(record)}
   </article>`;
 }
 
 function recordReadingDetails(record) {
   return `<div class="record-reading-details">
-    <dl class="record-reading-dates">
+    ${record.section === "logs" ? `<dl class="record-reading-dates">
       <div><dt>Created</dt><dd>${record.started ? readableDate(record.started) : "Unknown"}</dd></div>
       <div><dt>Last Updated</dt><dd>${readableDate(recordLastUpdated(record))}</dd></div>
-    </dl>
+    </dl>` : ""}
     ${record.section === "games" ? "" : renderUpdateHistory(record)}
   </div>`;
 }
@@ -4252,7 +4290,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.7</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.8</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
@@ -4655,6 +4693,19 @@ function toggleNoteFileSearch(button, open) {
   }
 }
 
+function setRecommendation(open) {
+  state.recommendationOpen = open;
+  const recordWindow = document.querySelector(".record-window");
+  const button = recordWindow?.querySelector("[data-recommendation-open]");
+  recordWindow?.classList.toggle("has-index-modal", open);
+  button?.setAttribute("aria-expanded", String(open));
+  recordWindow?.querySelectorAll(".recommendation-window, .update-history-backdrop[data-recommendation-close]").forEach((node) => { node.hidden = !open; });
+  if (open) {
+    recordWindow?.querySelector(".recommendation-window-body")?.scrollTo(0, 0);
+    recordWindow?.querySelector(".recommendation-close")?.focus({ preventScroll: true });
+  } else button?.focus({ preventScroll: true });
+}
+
 function setUpdateHistory(open) {
   state.updateHistoryOpen = open;
   const recordWindow = document.querySelector(".record-window");
@@ -4909,6 +4960,11 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  if (state.recommendationOpen && !clickTarget.closest(".recommendation-window") && !clickTarget.closest("[data-recommendation-open], [data-recommendation-close]")) {
+    setRecommendation(false);
+    return;
+  }
+
   if (
     state.updateHistoryOpen &&
     !clickTarget.closest(".update-history-window") &&
@@ -4975,6 +5031,16 @@ document.addEventListener("click", (event) => {
 
   if (target.dataset.timelineClose !== undefined) {
     closeTimeline();
+    return;
+  }
+
+  if (target.dataset.recommendationOpen !== undefined) {
+    setRecommendation(true);
+    return;
+  }
+
+  if (target.dataset.recommendationClose !== undefined) {
+    setRecommendation(false);
     return;
   }
 
@@ -5260,6 +5326,12 @@ document.addEventListener("keydown", (event) => {
   if (state.navOpen) {
     state.navOpen = false;
     render();
+    return;
+  }
+
+  if (state.recommendationOpen) {
+    event.preventDefault();
+    setRecommendation(false);
     return;
   }
 

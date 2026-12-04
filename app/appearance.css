@@ -239,3 +239,4 @@
   --day-tint-33: 20 22 27;
 }
 :root[data-appearance="day"]:not([data-palette="classic"]) body::before { filter: saturate(0.3); }
+

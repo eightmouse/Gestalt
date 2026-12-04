@@ -16,7 +16,9 @@ import {
   RecordBody,
   RecordContentPanel,
   UpdateHistory,
-  UpdateHistoryModal
+  UpdateHistoryModal,
+  RecommendationModal,
+  RecommendationWindow
 } from "@/components/archive/record-content";
 import { formatReadableDate, noteEntries, recordHeaderImage, recordLastUpdated } from "@/components/archive/record-utils";
 import { setupGroupFor, setupNarrativeNotes, setupPathFor, setupProfile } from "@/components/archive/setup-utils";
@@ -113,6 +115,12 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
   const [noteFileOpen, setNoteFileOpen] = useState(initialNoteIndex !== undefined && !onOpenFullEntry);
   const returnToFile = useRef<number | undefined>(undefined);
   const [updateHistoryOpen, setUpdateHistoryOpen] = useState(false);
+  const [recommendationOpen, setRecommendationOpen] = useState(false);
+  const closeRecommendation = () => {
+    setRecommendationOpen(false);
+    window.requestAnimationFrame(() => windowRef.current?.querySelector<HTMLElement>("[data-recommendation-open]")?.focus({ preventScroll: true }));
+  };
+  const recommendationWindow = { open: recommendationOpen, onOpen: () => setRecommendationOpen(true) };
   const updateHistoryRef = useRef<HTMLDivElement | null>(null);
   const artwork = imageFraming.recordHeadingArtwork(record, steamBannerImage);
   const readingNotes = activeContent === "notes";
@@ -154,6 +162,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
     }
     if (key !== "notes") setNoteFileSearchOpen(false);
     setUpdateHistoryOpen(false);
+    setRecommendationOpen(false);
   };
   const noteSearch = readingNotes && !readingLayout ? <NoteSearchBox query={noteSearchQuery} record={record} onQueryChange={setNoteSearchQuery} /> : null;
 
@@ -174,6 +183,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
     setFocusedNoteIndex(initialNoteIndex);
     setNoteFileOpen(initialNoteIndex !== undefined && !onOpenFullEntry);
     setUpdateHistoryOpen(false);
+    setRecommendationOpen(false);
   }, [initialContent, initialNoteIndex, record.id]);
 
   // Index and paper: opening a note, the paper rises into place; back on the index, the list settles,
@@ -226,10 +236,10 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
   }, [updateHistoryOpen]);
 
   const readingDetails = <div className="record-reading-details">
-    <dl className="record-reading-dates">
+    {logs ? <dl className="record-reading-dates">
       <div><dt>Created</dt><dd>{record.started ? formatReadableDate(record.started) : "Unknown"}</dd></div>
       <div><dt>Last Updated</dt><dd>{formatReadableDate(recordLastUpdated(record))}</dd></div>
-    </dl>
+    </dl> : null}
     {record.section !== "games" ? <UpdateHistory body={record.body} containerRef={updateHistoryRef} isOpen={updateHistoryOpen} onToggle={() => setUpdateHistoryOpen((current) => !current)} /> : null}
   </div>;
 
@@ -242,13 +252,14 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
       tabIndex={-1}
       hidden={minimized}
       inert={minimized}
-      className={`${maximized ? "record-window is-maximized" : "record-window"}${accessPending ? " is-access-pending" : accessComplete ? " is-access-complete" : ""}${updateHistoryOpen ? " has-index-modal" : ""}${readingLayout ? " has-reading-layout" : ""}${logs ? " is-log-record" : ""}${paper ? " is-field-paper-reader" : ""}${focusedNote ? " is-note-reader" : readingNotes ? " is-notes-view" : ""}`}
+      className={`${maximized ? "record-window is-maximized" : "record-window"}${accessPending ? " is-access-pending" : accessComplete ? " is-access-complete" : ""}${updateHistoryOpen || recommendationOpen ? " has-index-modal" : ""}${readingLayout ? " has-reading-layout" : ""}${logs ? " is-log-record" : ""}${paper ? " is-field-paper-reader" : ""}${focusedNote ? " is-note-reader" : readingNotes ? " is-notes-view" : ""}`}
       data-state={recordStateKey(record.status)}
       aria-label={`${record.title} ${paper || focusedNote ? "note reader" : "archive entry"}`}
       onKeyDown={(event) => {
         if (minimized || escapeBlocked || editor || editorBusy) return;
         handleRecordEscape(event, () => {
-          if (updateHistoryOpen) {
+          if (recommendationOpen) closeRecommendation();
+          else if (updateHistoryOpen) {
             setUpdateHistoryOpen(false);
             updateHistoryRef.current?.querySelector("button")?.focus({ preventScroll: true });
           } else if (!focusedNote && canSearchNoteFiles && noteFileSearchOpen) toggleNoteFileSearch(false);
@@ -329,6 +340,8 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
                   Started: {formatReadableDate(record.started)}
                 </>
               ) : null}
+              <span>.</span>
+              Updated: {formatReadableDate(recordLastUpdated(record))}
             </p>
           </div>}
 
@@ -351,7 +364,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
               setNoteFileOpen(true);
               if (shareable) recordLinks.open(window, record.id, noteEntries(record.body)[index]?.id);
               memoryState.record("note.expand", { index: index + 1 });
-            }} /> : <RecordContentPanel activeContent={activeContent} focusedNoteIndex={focusedNoteIndex} noteSearchQuery={noteSearchQuery} record={record} shareable={shareable} handheld={handheld} noteSearch={handheld ? noteSearch : undefined} />}
+            }} /> : <RecommendationWindow.Provider value={recommendationWindow}><RecordContentPanel activeContent={activeContent} focusedNoteIndex={focusedNoteIndex} noteSearchQuery={noteSearchQuery} record={record} shareable={shareable} handheld={handheld} noteSearch={handheld ? noteSearch : undefined} /></RecommendationWindow.Provider>}
           </div>
           {noteDirectory && activeContent === "overview" ? readingDetails : null}
         </div>
@@ -391,6 +404,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
         </>)}
       </div>
       {updateHistoryOpen && record.section !== "games" ? <UpdateHistoryModal body={record.body} onClose={() => setUpdateHistoryOpen(false)} /> : null}
+      {recommendationOpen && record.section === "games" && !focusedNote ? <RecommendationModal record={record} onClose={closeRecommendation} /> : null}
     </article>
     </>
   );

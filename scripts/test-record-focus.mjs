@@ -155,7 +155,7 @@ for (const name of ["ArchiveRecordWindow", "SetupRecordWindow"]) {
   assert.ok(attribute, `${name} handles Escape on its own dialog`);
   const calls = [];
   const route = vm.createContext({ minimized: false, escapeBlocked: false, editor: null, editorBusy: false, expandedImage: null,
-    updateHistoryOpen: false, noteSearchQuery: "", focusedNote: null, canSearchNoteFiles: false, noteFileSearchOpen: false, updateHistoryRef: { current: null },
+    updateHistoryOpen: false, recommendationOpen: false, closeRecommendation: () => calls.push("recommendation"), noteSearchQuery: "", focusedNote: null, canSearchNoteFiles: false, noteFileSearchOpen: false, updateHistoryRef: { current: null },
     toggleNoteFileSearch: () => calls.push("game filter"),
     setUpdateHistoryOpen: () => calls.push("history"), setNoteSearchQuery: () => calls.push("filter"), onClose: () => calls.push("record") });
   const script = `${findFunction("handleRecordEscape").getText(reactAst)}\nconst handler = ${attribute.initializer.expression.getText(reactAst)}; handler;`;
@@ -168,10 +168,11 @@ for (const name of ["ArchiveRecordWindow", "SetupRecordWindow"]) {
   }
   assert.deepEqual(calls, []);
   if (name === "ArchiveRecordWindow") {
-    route.updateHistoryOpen = true; route.noteSearchQuery = "filter";
+    route.recommendationOpen = true; route.updateHistoryOpen = true; route.noteSearchQuery = "filter";
+    press(handler); route.recommendationOpen = false;
     press(handler); route.updateHistoryOpen = false;
     press(handler); route.noteSearchQuery = "";
-    assert.deepEqual(calls, ["history", "filter"]);
+    assert.deepEqual(calls, ["recommendation", "history", "filter"]);
     route.canSearchNoteFiles = route.noteFileSearchOpen = true;
     press(handler);
     assert.equal(calls.at(-1), "game filter", "Escape first closes the expanded note search");

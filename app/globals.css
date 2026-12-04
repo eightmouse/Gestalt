@@ -5829,30 +5829,30 @@ html:has(body > :is(.web-search-dialog, .connections-dialog)[open]), body:has(> 
   margin-block-end: 2px;
 }
 
-:where(.record-layout, .setup-window-shell, .timeline-body, .update-history-window ol, .section-record-grid, .setup-bay-grid, .setup-tile-grid, .archive-nav-panel .nav-stack, .archive-root-files, .archive-manager-side, .archive-window-side, .archive-folder-files, .archive-window-tree) {
+:where(.record-layout, .setup-window-shell, .timeline-body, .update-history-window ol, .recommendation-window-body, .section-record-grid, .setup-bay-grid, .setup-tile-grid, .archive-nav-panel .nav-stack, .archive-root-files, .archive-manager-side, .archive-window-side, .archive-folder-files, .archive-window-tree) {
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--tone-ink, var(--palette-ink)), 0.34) rgba(var(--tone-highlight, 255, 255, 255), 0.035);
 }
 
-:where(.record-layout, .setup-window-shell, .timeline-body, .update-history-window ol, .section-record-grid, .setup-bay-grid, .setup-tile-grid, .archive-nav-panel .nav-stack, .archive-root-files, .archive-manager-side, .archive-window-side, .archive-folder-files, .archive-window-tree)::-webkit-scrollbar {
+:where(.record-layout, .setup-window-shell, .timeline-body, .update-history-window ol, .recommendation-window-body, .section-record-grid, .setup-bay-grid, .setup-tile-grid, .archive-nav-panel .nav-stack, .archive-root-files, .archive-manager-side, .archive-window-side, .archive-folder-files, .archive-window-tree)::-webkit-scrollbar {
   inline-size: 10px;
   block-size: 10px;
 }
 
-:where(.record-layout, .setup-window-shell, .timeline-body, .update-history-window ol, .section-record-grid, .setup-bay-grid, .setup-tile-grid, .archive-nav-panel .nav-stack, .archive-root-files, .archive-manager-side, .archive-window-side, .archive-folder-files, .archive-window-tree)::-webkit-scrollbar-track {
+:where(.record-layout, .setup-window-shell, .timeline-body, .update-history-window ol, .recommendation-window-body, .section-record-grid, .setup-bay-grid, .setup-tile-grid, .archive-nav-panel .nav-stack, .archive-root-files, .archive-manager-side, .archive-window-side, .archive-folder-files, .archive-window-tree)::-webkit-scrollbar-track {
   background:
     linear-gradient(90deg, transparent 0 4px, rgba(var(--tone-ink, var(--palette-ink)), 0.08) 4px 5px, transparent 5px),
     rgba(var(--tone-highlight, 255, 255, 255), 0.02);
 }
 
-:where(.record-layout, .setup-window-shell, .timeline-body, .update-history-window ol, .section-record-grid, .setup-bay-grid, .setup-tile-grid, .archive-nav-panel .nav-stack, .archive-root-files, .archive-manager-side, .archive-window-side, .archive-folder-files, .archive-window-tree)::-webkit-scrollbar-thumb {
+:where(.record-layout, .setup-window-shell, .timeline-body, .update-history-window ol, .recommendation-window-body, .section-record-grid, .setup-bay-grid, .setup-tile-grid, .archive-nav-panel .nav-stack, .archive-root-files, .archive-manager-side, .archive-window-side, .archive-folder-files, .archive-window-tree)::-webkit-scrollbar-thumb {
   min-block-size: 44px;
   border: 2px solid transparent;
   background:
     linear-gradient(rgba(var(--tone-ink, var(--palette-ink)), 0.48), rgba(var(--tone-muted, var(--palette-muted)), 0.36)) padding-box;
 }
 
-:where(.record-layout, .setup-window-shell, .timeline-body, .update-history-window ol, .section-record-grid, .setup-bay-grid, .setup-tile-grid, .archive-nav-panel .nav-stack, .archive-root-files, .archive-manager-side, .archive-window-side, .archive-folder-files, .archive-window-tree)::-webkit-scrollbar-thumb:hover {
+:where(.record-layout, .setup-window-shell, .timeline-body, .update-history-window ol, .recommendation-window-body, .section-record-grid, .setup-bay-grid, .setup-tile-grid, .archive-nav-panel .nav-stack, .archive-root-files, .archive-manager-side, .archive-window-side, .archive-folder-files, .archive-window-tree)::-webkit-scrollbar-thumb:hover {
   background:
     linear-gradient(rgba(var(--tone-strong, var(--palette-strong)), 0.7), rgba(var(--tone-accent, var(--palette-accent)), 0.46)) padding-box;
 }
@@ -5862,8 +5862,9 @@ html:has(body > :is(.web-search-dialog, .connections-dialog)[open]), body:has(> 
   --window-edge: rgba(var(--tone-ink, var(--palette-ink)), 0.05);
   position: fixed;
   z-index: 60;
-  inset-block-start: clamp(36px, 8vh, 82px);
-  inset-block-end: clamp(24px, 4vh, 44px);
+  /* The same breathing room above and below (it used to sit lower, a leftover from the first layout). */
+  inset-block-start: clamp(30px, 6vh, 62px);
+  inset-block-end: clamp(30px, 6vh, 62px);
   inset-inline-start: var(--sidebar-width);
   inset-inline-end: 0;
   inline-size: min(var(--record-window-inline), calc(100vw - var(--sidebar-width) - var(--record-window-margin)));
@@ -6188,8 +6189,8 @@ html:has(body > :is(.web-search-dialog, .connections-dialog)[open]), body:has(> 
 .timeline-window {
   position: fixed;
   z-index: 60;
-  inset-block-start: clamp(44px, 8vh, 88px);
-  inset-block-end: clamp(24px, 5vh, 54px);
+  inset-block-start: clamp(30px, 6vh, 62px);
+  inset-block-end: clamp(30px, 6vh, 62px);
   inset-inline-start: var(--sidebar-width);
   inset-inline-end: 0;
   inline-size: min(880px, calc(100vw - var(--sidebar-width) - 64px));
@@ -7064,9 +7065,12 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
   max-inline-size: none;
 }
 
+/* Bold uses a real bold face: the note face is a light one, so bold used to be faked and barely thicker,
+   which in Day (strong ink close to the text) made it hard to notice. */
 .record-body strong {
   color: var(--text-strong);
-  font-weight: 700;
+  font-family: "Bahnschrift", "DIN Alternate", var(--mono);
+  font-weight: 650;
 }
 
 .record-body code {
@@ -10513,6 +10517,9 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
   }
   .workspace-header.masthead > .masthead-actions { grid-area: actions; display: flex; align-items: center; gap: calc(10px * var(--masthead-size)); margin-inline-start: calc(-12px * var(--masthead-size)); }
   .workspace-header.masthead > .masthead-actions:empty { display: none; }
+  /* With no actions (the hosted page), there is no actions column either, so the clock meets the right edge
+     like the panels below instead of stopping one gap short. */
+  .archive-shell > .workspace > .workspace-header.masthead:has(> .masthead-actions:empty) { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "index title time"; }
   .workspace-header.masthead > .masthead-actions .section-page-header-actions { display: flex; align-items: center; gap: calc(10px * var(--masthead-size)); }
   .workspace-header.masthead > .masthead-actions .section-page-count { display: none; }
   /* Every control is the same square button. */
@@ -12462,3 +12469,90 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
 .record-body :is(p, blockquote) { max-inline-size: none; }
 /* The Overview spreads like the rows under it: its text runs the section's full width, as the progress rows do. */
 .record-section p { max-inline-size: none; }
+
+@media (min-width: 761px) {
+  /* Current Progress (projects and games) keeps one spot: the overview always takes at least the same
+     room, so progress starts at the same height under it, however short the overview is. A longer
+     overview simply pushes it down. */
+  .archive-shell > .workspace > .record-window .overview-stack:has(.progress-meter) > .record-section:first-of-type { min-block-size: calc(150px * var(--desktop-size, 1)); }
+  /* The Overview reads like a note: justified, with hyphenation. */
+  .record-window .record-section > p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; text-wrap: pretty; }
+}
+
+/* Real weather wins: when the living desk is showing rain, a storm or snow, December's decorative snow
+   steps aside instead of falling through it. On a dry day it stays. */
+:root:is([data-sky="rain"], [data-sky="storm"], [data-sky="snow"]) .season-snow { display: none; }
+
+/* Overview additions. Projects: what they're built with, one line in mono under Current Progress.
+   Games: the recommendation under Current Progress; a long one shows two lines, and Read more
+   (on the header row, like the progress percentage) opens the whole of it in its own window. */
+.record-built-with p { margin: 0; color: var(--text); font: 300 13px / 1.6 var(--terminal-mono); letter-spacing: 0.02em; }
+.record-built-with p span[aria-hidden="true"] { color: var(--muted); }
+.overview-stack > :is(.record-built-with, .record-recommendation) { margin-block-start: calc(14px * var(--desktop-size, 1)); }
+.recommendation-text p { margin: 0; }
+.recommendation-text p + p { margin-block-start: 0.8em; }
+.recommendation-text[data-folded] p:not(:first-child) { display: none; }
+.recommendation-text[data-folded] p:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.record-recommendation .section-row { align-items: baseline; }
+.recommendation-toggle {
+  appearance: none;
+  flex: none;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 12px / 1.2 var(--terminal-mono);
+  letter-spacing: 0.06em;
+  cursor: var(--cursor-link, pointer);
+}
+.recommendation-toggle:is(:hover, :focus-visible) { color: var(--text-strong); text-decoration: underline; text-underline-offset: 4px; }
+@media (min-width: 761px) {
+  .record-window .recommendation-text p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; text-wrap: pretty; }
+}
+/* The reading window: the update index's window, wider, for prose. */
+.recommendation-window { inline-size: min(640px, calc(100% - 72px)); max-block-size: min(600px, calc(100% - 96px)); }
+.recommendation-window header { padding-inline-end: 6px; }
+.recommendation-close {
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--muted);
+  cursor: var(--cursor-link, pointer);
+}
+.recommendation-close:is(:hover, :focus-visible) { border-color: var(--line-strong); color: var(--text-strong); }
+.recommendation-window-body {
+  min-block-size: 0;
+  overflow: auto;
+  padding: 18px 22px 22px;
+  color: var(--text);
+  line-height: 1.7;
+  overscroll-behavior: contain;
+}
+.recommendation-window-body p { margin: 0; }
+.recommendation-window-body p + p { margin-block-start: 0.9em; }
+.recommendation-window:not([hidden]) { animation: recommendation-window-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes recommendation-window-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)); } }
+@media (min-width: 761px) {
+  .recommendation-window-body p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; text-wrap: pretty; }
+}
+@media (max-width: 760px) {
+  .recommendation-window { inline-size: calc(100% - 28px); max-block-size: calc(100% - 64px); }
+}
+@media (prefers-reduced-motion: reduce) { .recommendation-window:not([hidden]) { animation: none; } }
+
+/* Short screens (a laptop at 125%, say): the entry's header and the Overview's spacing tighten, so an
+   Overview fits the window without scrolling. Same breakpoint as the rest of the short-screen rules. */
+@media (min-width: 761px) and (max-height: 850px) {
+  .archive-shell > .workspace > .record-window:not(.is-setup-record) .record-heading.has-heading-banner:not(.is-notes-heading) { min-block-size: calc(170px * var(--desktop-size, 1)); padding-block: calc(34px * var(--desktop-size, 1)) calc(18px * var(--desktop-size, 1)); margin-block-end: calc(14px * var(--desktop-size, 1)); }
+  .archive-shell > .workspace > .record-window:not(.is-setup-record) .record-heading.has-heading-banner:not(.is-notes-heading) .record-kind { margin-block-end: calc(12px * var(--desktop-size, 1)); }
+  .archive-shell > .workspace > .record-window:not(.is-setup-record) .record-heading:not(.has-heading-banner) { margin-block-end: calc(16px * var(--desktop-size, 1)); padding-block-end: calc(12px * var(--desktop-size, 1)); }
+  .archive-shell > .workspace > .record-window:not(.is-setup-record) .overview-stack { gap: calc(18px * var(--desktop-size, 1)); }
+  .archive-shell > .workspace > .record-window .overview-stack:has(.progress-meter) > .record-section:first-of-type { min-block-size: calc(96px * var(--desktop-size, 1)); }
+  .archive-shell > .workspace > .record-window:not(.is-setup-record) .record-heading:not(.is-notes-heading) h2 { font-size: calc(36px * var(--desktop-size, 1)); margin-block-end: calc(12px * var(--desktop-size, 1)); }
+  .archive-shell > .workspace > .record-window:not(.is-setup-record) .record-heading:not(.is-notes-heading) > p { font-size: calc(14px * var(--desktop-size, 1)); }
+  .archive-shell > .workspace > .record-window:not(.is-setup-record):not(.has-reading-layout) .record-layout { padding-block: calc(22px * var(--desktop-size, 1)) calc(20px * var(--desktop-size, 1)); }
+}

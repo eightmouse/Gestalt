@@ -213,7 +213,7 @@ Object.assign(react, {
   recordStateKey: () => "active", formatReadableDate: (value) => value,
   recordLastUpdated: (record) => record.updated,
   gameLogPlacement: () => "session", gameActivityValue: () => "",
-  RecordAccessSurface: () => null, RecordContentPanel: () => null, UpdateHistory: () => null,
+  RecordAccessSurface: () => null, RecordContentPanel: () => null, UpdateHistory: () => null, RecommendationModal: () => null, RecommendationWindow: require("react").createContext(null),
   ArrowLeft: require("lucide-react").ArrowLeft, Maximize2: require("lucide-react").Maximize2, Minimize2: require("lucide-react").Minimize2, X: require("lucide-react").X, Settings: require("lucide-react").Settings, Search: require("lucide-react").Search
 });
 const headerComponent = ts.transpileModule(`${declaration("../components/archive/record-window.tsx", "useRecordFocus")}\nexport ${declaration("../components/archive/record-window.tsx", "ArchiveRecordWindow")}`, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -225,7 +225,7 @@ Object.assign(staticContext, {
   state: { panelOpen: true }, getRecordContents: () => [], normalizeContentKey: () => "overview",
   pocketBack: () => "",
   recordHeaderImage: (record) => record.headerImage || "", recordAccessSurfaceMarkup: () => "", renderRecordContent: () => "",
-  renderUpdateHistory: () => "", renderUpdateHistoryModal: () => "", readableDate: (value) => value,
+  renderUpdateHistory: () => "", renderUpdateHistoryModal: () => "", renderRecommendationModal: () => "", readableDate: (value) => value,
   recordLastUpdated: (record) => record.updated,
   gameLogPlacement: () => "session", gameActivityValue: () => "", noteEntries: () => []
 });

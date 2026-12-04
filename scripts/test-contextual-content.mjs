@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import vm from "node:vm";
 import ts from "typescript";
-import { createElement, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const require = createRequire(import.meta.url);
@@ -25,24 +25,24 @@ function compile(source, globals = {}) {
   return context;
 }
 const common = ["getRecordContents", "recordMediaSources", "hasRecordAttachments", "contentOrdinal"];
-const react = compile(`${functions("components/archive/record-utils.ts", ["metaText", "decodeTextBlock"])}\n${functions("components/archive/record-content.tsx", [...common, "getTextList", "SampleGrid", "AttachmentGrid", "RecordContentPanel", "RecordOverviewPage", "InlineVideo"])}\nexports.samples = SampleGrid; exports.attachments = AttachmentGrid; exports.overview = RecordOverviewPage;`, { noteInline: require("../public/note-inline.js") });
-const staticContext = compile(functions("static-app.js", [...common, "textList", "textBlock", "escapeHtml", "normalizeContentKey", "renderSamplePage", "renderMediaPage", "renderTechnicalPage", "renderOverviewPage"]), { state: { activeContent: "overview" } });
+const react = compile(`${functions("components/archive/record-utils.ts", ["metaText", "decodeTextBlock"])}\n${functions("components/archive/record-content.tsx", [...common, "getTextList", "SampleGrid", "AttachmentGrid", "RecordContentPanel", "RecordOverviewPage", "InlineVideo", "BuiltWith", "OverviewRecommendation", "recommendationParagraphs", "RecommendationModal"])}\nexports.samples = SampleGrid; exports.attachments = AttachmentGrid; exports.overview = RecordOverviewPage; exports.recommendationModal = RecommendationModal;`, { noteInline: require("../public/note-inline.js"), recommendationFoldLength: 300, useContext, useEffect, useRef, X: () => null, RecommendationWindow: createContext({ open: false, onOpen() {} }) });
+const staticContext = compile(functions("static-app.js", [...common, "textList", "textBlock", "escapeHtml", "normalizeContentKey", "renderSamplePage", "renderMediaPage", "renderTechnicalPage", "renderOverviewPage", "renderBuiltWith", "renderOverviewRecommendation", "recommendationParagraphs", "renderRecommendationModal"]), { state: { activeContent: "overview" }, recommendationFoldLength: 300 });
 const base = { id: "fixture", title: "Fixture", section: "projects", banner: "/media/header.png", body: "", meta: {} };
 const staticRecord = (record) => ({ ...record, ...record.meta });
 const keys = (items) => Array.from(items, (item) => item.key);
 for (const [meta, expected] of [
   [{}, ["overview", "notes"]],
   [{ technicalStack: " \n | " , samples: [" ", ""] }, ["overview", "notes"]],
-  [{ technicalStack: ["TypeScript", "Next.js"] }, ["overview", "notes", "technical"]],
+  [{ technicalStack: ["TypeScript", "Next.js"] }, ["overview", "notes"]],
   [{ samples: ["/media/sample.png"] }, ["overview", "notes", "samples"]],
-  [{ technicalStack: "TypeScript | Next.js", samples: "/media/a.png, /media/b.png" }, ["overview", "notes", "technical", "samples"]]
+  [{ technicalStack: "TypeScript | Next.js", samples: "/media/a.png, /media/b.png" }, ["overview", "notes", "samples"]]
 ]) {
   const record = { ...base, meta };
   react.record = record;
   staticContext.record = staticRecord(record);
   for (const context of [react, staticContext]) {
     assert.deepEqual(keys(vm.runInContext("getRecordContents(record)", context)), expected);
-    assert.equal(vm.runInContext("contentOrdinal(record, 0)", context), expected.includes("technical") ? "00" : "01");
+    assert.equal(vm.runInContext("contentOrdinal(record, 0)", context), "01");
   }
   staticContext.state.activeContent = "samples";
   assert.equal(vm.runInContext("normalizeContentKey(record)", staticContext), expected.includes("samples") ? "samples" : "overview");
@@ -105,6 +105,37 @@ for (const [section, banner, marker] of [["projects", "", null], ["projects", "/
     assert.equal(html.includes('class="banner-frame"'), marker === "banner-frame");
     assert.match(html, /Overview copy\./, "Only the empty Project artwork panel is removed");
   }
+}
+// Built With and Recommendation live in the Overview, in both readers.
+{
+  const render = (record) => { staticContext.record = record; return [renderToStaticMarkup(createElement(react.exports.overview, { record })), vm.runInContext("renderOverviewPage(record)", staticContext)]; };
+  const project = { ...base, section: "projects", banner: "", summary: "S", progress: 50, milestones: [] };
+  for (const html of render({ ...project, meta: { technicalStack: "TypeScript | Next.js" }, technicalStack: "TypeScript | Next.js" })) {
+    assert.ok(html.includes("// BUILT WITH") && html.includes("TypeScript") && html.includes("Next.js"), "A project's stack sits in its Overview");
+    assert.ok(html.indexOf("// BUILT WITH") > html.indexOf("CURRENT PROGRESS"), "Under Current Progress");
+  }
+  for (const html of render({ ...project, meta: {} })) assert.ok(!html.includes("BUILT WITH"), "No stack, no section");
+  const game = { ...base, section: "games", banner: "", summary: "S", progress: 50, milestones: [] };
+  const long = "A long recommendation. ".repeat(30);
+  for (const html of render({ ...game, meta: { recommendation: "Short and sweet." }, recommendation: "Short and sweet." })) {
+    assert.ok(html.includes("// RECOMMENDATION") && html.includes("Short and sweet.") && !html.includes("data-folded") && !html.includes("Read more"), "A short recommendation shows in full");
+  }
+  for (const html of render({ ...game, meta: { recommendation: long }, recommendation: long })) {
+    assert.ok(html.includes("data-folded") && html.includes("Read more") && html.includes('aria-expanded="false"') && html.includes("data-recommendation-open"), "A long recommendation folds, with Read more");
+  }
+  // Read more opens the whole of it in its own window over the entry.
+  const longGame = { ...game, meta: { recommendation: long }, recommendation: long };
+  staticContext.record = longGame;
+  for (const html of [renderToStaticMarkup(createElement(react.exports.recommendationModal, { record: longGame, onClose() {} })), vm.runInContext("renderRecommendationModal(record)", staticContext)]) {
+    assert.ok(html.includes("recommendation-window") && html.includes("// RECOMMENDATION") && html.includes("Close recommendation") && html.includes(long.trim().slice(0, 60)), "The reading window holds the whole recommendation");
+  }
+  staticContext.record = { ...game, meta: {}, recommendation: "Short and sweet." };
+  assert.equal(vm.runInContext("renderRecommendationModal(record)", staticContext), "", "A short one needs no window");
+  for (const html of render({ ...game, meta: {} })) assert.ok(!html.includes("RECOMMENDATION") && !html.includes("stays pending"), "No recommendation, no section (no placeholder)");
+  assert.deepEqual(keys(vm.runInContext("getRecordContents(record)", react).length ? (react.record = game, vm.runInContext("getRecordContents(record)", react)) : []), ["overview", "notes"], "Games: Overview and Notes only");
+  const app = read("static-app.js");
+  assert.ok(app.includes("if (target.dataset.recommendationOpen !== undefined) {") && /if \(state\.recommendationOpen\) \{\s+event\.preventDefault\(\);\s+setRecommendation\(false\);/.test(app), "Pages opens it, and Esc closes it before the entry");
+  assert.ok(read("components/archive/record-window.tsx").includes("if (recommendationOpen) closeRecommendation();"), "So does the Studio");
 }
 const windowSource = read("components/archive/record-window.tsx");
 assert.match(windowSource, /contents\.some\(\(item\) => item\.key === requestedContent\) \? requestedContent : logs \? "notes" : "overview"/, "Logs open Notes; other records settle a removed tab to Overview");

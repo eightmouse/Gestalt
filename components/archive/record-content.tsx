@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Cpu, FileText, Search, X } from "lucide-react";
 import { ImageLightbox } from "@/components/archive/image-lightbox";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   formatReadableDate,
   matchingNotes,
@@ -26,8 +26,7 @@ export function getRecordContents(record: RecordEntry): Array<{ key: ContentKey;
   if (record.section === "games") {
     return [
       { key: "overview", label: "Overview" },
-      { key: "notes", label: "Notes" },
-      { key: "recommendation", label: "Recommendation" }
+      { key: "notes", label: "Notes" }
     ];
   }
 
@@ -58,11 +57,9 @@ export function getRecordContents(record: RecordEntry): Array<{ key: ContentKey;
     const contents: Array<{ key: ContentKey; label: string }> = [
       { key: "overview", label: "Overview" },
       { key: "notes", label: "Notes" },
-      { key: "technical", label: "Technical Stack" },
       { key: "samples", label: "Samples" }
     ];
     return contents.filter((item) => {
-      if (item.key === "technical") return getTextList(record.meta.technicalStack).length > 0;
       if (item.key === "samples") return recordMediaSources(record, "samples").length > 0;
       return true;
     });
@@ -75,8 +72,8 @@ export function getRecordContents(record: RecordEntry): Array<{ key: ContentKey;
   ];
 }
 
-export function contentOrdinal(record: RecordEntry, index: number): string {
-  return String(record.section === "projects" && getTextList(record.meta.technicalStack).length > 0 ? index : index + 1).padStart(2, "0");
+export function contentOrdinal(_record: RecordEntry, index: number): string {
+  return String(index + 1).padStart(2, "0");
 }
 
 function getTextList(value: unknown): string[] {
@@ -199,8 +196,50 @@ function RecordOverviewPage({ record }: { record: RecordEntry }) {
         <ProgressMeter value={record.progress} />
         {record.milestones.length > 0 ? <MilestoneList record={record} /> : null}
       </section>}
+      {record.section === "projects" ? <BuiltWith record={record} /> : null}
+      {record.section === "games" ? <OverviewRecommendation record={record} /> : null}
     </div>
   );
+}
+
+// A project's stack, as one line under Current Progress (nothing when there is none).
+function BuiltWith({ record }: { record: RecordEntry }) {
+  const stack = getTextList(record.meta.technicalStack);
+  if (!stack.length) return null;
+  return <section className="record-section record-built-with"><h3>// BUILT WITH</h3><p>{stack.map((item, index) => <span key={index}>{index ? <span aria-hidden="true">{" \u00b7 "}</span> : null}{item}</span>)}</p></section>;
+}
+
+// A game's recommendation under Current Progress. A long one shows two lines here; Read more opens
+// the whole of it in its own window over the entry (beside it, once windows tile). The entry window
+// provides the opener; without one (a preview), the text simply shows in full.
+const recommendationFoldLength = 300;
+export const RecommendationWindow = createContext<{ open: boolean; onOpen: () => void } | null>(null);
+function recommendationParagraphs(text: string) {
+  return text.split(/\n\s*\n/).map((part, index) => <p key={index}>{part.trim()}</p>);
+}
+function OverviewRecommendation({ record }: { record: RecordEntry }) {
+  const opener = useContext(RecommendationWindow);
+  const text = metaText(record.meta.recommendation).trim();
+  if (!text) return null;
+  const long = Boolean(opener) && text.length > recommendationFoldLength;
+  return <section className="record-section record-recommendation">
+    {long ? <div className="section-row"><h3>// RECOMMENDATION</h3><button type="button" className="recommendation-toggle" data-recommendation-open="" aria-haspopup="dialog" aria-expanded={opener?.open ?? false} onClick={opener?.onOpen}>Read more</button></div> : <h3>// RECOMMENDATION</h3>}
+    <div className="recommendation-text" data-folded={long ? "" : undefined}>{recommendationParagraphs(text)}</div>
+  </section>;
+}
+
+export function RecommendationModal({ record, onClose }: { record: RecordEntry; onClose: () => void }) {
+  const close = useRef<HTMLButtonElement>(null);
+  const text = metaText(record.meta.recommendation).trim();
+  useEffect(() => { close.current?.focus({ preventScroll: true }); }, []);
+  if (!text) return null;
+  return <>
+    <button className="update-history-backdrop" type="button" aria-label="Close recommendation" onClick={onClose} />
+    <div className="update-history-window recommendation-window" role="dialog" aria-label={`${record.title} recommendation`}>
+      <header><span>// RECOMMENDATION</span><button ref={close} type="button" className="recommendation-close" aria-label="Close recommendation" onClick={onClose}><X size={14} aria-hidden="true" /></button></header>
+      <div className="recommendation-window-body">{recommendationParagraphs(text)}</div>
+    </div>
+  </>;
 }
 
 function RecordBanner({ record }: { record: RecordEntry }) {
