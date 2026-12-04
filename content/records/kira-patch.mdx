@@ -5,7 +5,7 @@ type: "Project Log"
 status: "In Progress"
 started: "2026-02-03"
 updated: "2026-03-10"
-notedAt: "2026-12-03T09:02:28.000Z"
+notedAt: "2026-12-04T06:20:39.568Z"
 summary: "KiraPatch is a patcher for Generation 3 Pokemon GBA games that raises shiny odds while keeping the game on its normal data-writing path."
 samples: ["/media/records/kira-patch/1796224698905-screenshot-2026-12-02-231520.png"]
 progress: 95
@@ -13,6 +13,28 @@ priority: 2
 technicalStack: "Python\nHTML\nLua\nC#"
 milestones: "Method 1 Research|100|Done; Method H Research|100|Done; Verification|100|Done"
 ---
+:::note 04 / 12 / 2026 - Daycare & The eggs {#n-56fefc8cd4a64f0db590c240e291c4bc}
+# What changed today
+- **Daycare eggs** no longer come in streaks when picked up close together. Back-to-back at 1/2 they're about 50% now, against 0.2–0.5% before.
+- **Outbreak shinies** follow a passing "outbreak" roll, as in the unpatched game. Emerald went to 0 Fishy in 40; Ruby matches unpatched Ruby's rate.
+- **Wild shinies** come from a short, realistic distance ahead in the game's random numbers: about 250,000 steps at 1/64, instead of anywhere. An Emerald RNG expert can't date them to an implausible play time anymore.
+- The legacy threshold mode is removed.
+
+**Testing:** the tools now run on PKHeX.Core 26.12.2, and the emulator test can count Fishy results.
+
+## What it was checked against
+My save: the shiny Bulbasaur hatched from the daycare is legal on 26.12.2 with no notes, and the second egg is legal too. That was the last real-playthrough gap for eggs.
+Odds on the emulator at 1/64:
+**FireRed** 1 in 63,
+**Ruby **1 in 68,
+**Emerald **1 in 72,
+all within normal variation.
+
+**Fishy notes**: Emerald patched shows no more than unpatched, and every Pokémon checked is legal.
+
+One thing I chased today turned out to be a quirk of my test, not the patch. The emulator test boots with no save, so the test trainer's IDs were both 0. In that unusual case 1/64 measures around 1 in 73; with ordinary IDs, as every real save has, it's on target. The test now sets ordinary IDs.
+:::
+
 :::note 03 / 12 / 2026 - "The day the odds lied" {#n-c16063b1900a4688bace41ee5e6b0c21}
 Yesterday I shipped 3.0.0 and called it done. Today I learned that "every shiny is legal" and "the odds are what you picked" are two very different promises, and I'd only kept the first one.
 
