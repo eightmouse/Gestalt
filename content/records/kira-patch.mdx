@@ -5,7 +5,7 @@ type: "Project Log"
 status: "In Progress"
 started: "2026-02-03"
 updated: "2026-03-10"
-notedAt: "2026-12-04T06:20:39.568Z"
+notedAt: "2026-12-04T16:33:20.784Z"
 summary: "KiraPatch is a patcher for Generation 3 Pokemon GBA games that raises shiny odds while keeping the game on its normal data-writing path."
 samples: ["/media/records/kira-patch/1796224698905-screenshot-2026-12-02-231520.png"]
 progress: 95
@@ -13,6 +13,32 @@ priority: 2
 technicalStack: "Python\nHTML\nLua\nC#"
 milestones: "Method 1 Research|100|Done; Method H Research|100|Done; Verification|100|Done"
 ---
+:::note 05 / 12 / 2026 - Closing the gap {#n-72e0c1ed4666411792d07c8b5eafd2de}
+# KiraPatch 3.1.2
+**Fixed: **wild shiny odds came out lower than the setting when encounters were close together. Re-patch from your clean ROM; saves carry over. Everything KiraPatch made before was still legal; this is about how often you get a shiny.
+
+## What was wrong
+3.1.1 searched a small, fixed stretch of the game's random numbers just ahead of where the game was, so a shiny wouldn't look implausibly far away. But how many shiny chances a stretch holds varies by luck, and the game's random numbers barely move between two encounters. So you kept searching the same stretch: a poor one kept failing (and you stayed in it), a rich one gave a shiny and you moved past it. On average that meant fewer shinies than the setting, worst at rare odds: in Emerald on a real emulator, 1/512 came out around 1 in 690.
+
+## The fix
+Each encounter now searches a stretch at a position of its own, still close by (a few million steps at most, normal for a play session), so even back-to-back encounters are independent.
+
+Checked on a real emulator (mGBA) from a real Emerald save standing in grass, back-to-back encounters, against that trainer's exact expected rate:
+
+**Odds:** 1/512
+**Expected:** 1 in 516
+**Measured:** 1 in 515  (112 of 57,653)
+
+**Odds:** 1/64
+**Expected:** 1 in 64.4
+**Measured:** 1 in 71    (239 of 16,897
+
+Every encounter type still matches the unpatched game in the CPU harness.
+
+## Also new
+tools/mgba_save_check.py measures the wild rate on mGBA from a real save standing in grass.
+:::
+
 :::note 04 / 12 / 2026 - Daycare & The eggs {#n-56fefc8cd4a64f0db590c240e291c4bc}
 # What changed today
 - **Daycare eggs** no longer come in streaks when picked up close together. Back-to-back at 1/2 they're about 50% now, against 0.2–0.5% before.
