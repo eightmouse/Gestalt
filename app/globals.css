@@ -12456,6 +12456,9 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
   :root[data-image-arrival] .game-cover > img { transition: none; }
 }
 
-/* A note is one reading column: text is held to 76 characters, and pictures, quotes and lines share
-   that same column instead of reaching past it. */
-.record-body { max-inline-size: 76ch; }
+/* A note is one reading column, as wide as its pictures (760px at the desk's size): the text spreads
+   to the same width the images use, instead of stopping short and leaning left. */
+.record-body { max-inline-size: calc(760px * var(--desktop-size, 1)); }
+.record-body :is(p, blockquote) { max-inline-size: none; }
+/* The Overview spreads like the rows under it: its text runs the section's full width, as the progress rows do. */
+.record-section p { max-inline-size: none; }
