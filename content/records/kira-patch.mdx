@@ -5,7 +5,7 @@ type: "Project Log"
 status: "Completed"
 started: "2026-02-03"
 updated: "2026-03-10"
-notedAt: "2026-12-05T09:36:56.155Z"
+notedAt: "2026-12-05T10:03:25.416Z"
 summary: "KiraPatch is a patcher for Generation 3 Pokemon GBA games that raises shiny odds while keeping the game on its normal data-writing path."
 samples: ["/media/records/kira-patch/1796224698905-screenshot-2026-12-02-231520.png"]
 progress: 100
@@ -13,6 +13,26 @@ priority: 2
 technicalStack: "Python\nHTML\nLua\nC#"
 milestones: "Method 1 Research|100|Done; Method H Research|100|Done; Verification|100|Done"
 ---
+:::note 05 / 12 / 2026 - Full support {#n-7baf21b6508f4705a4caa363482b932c}
+# KiraPatch 3.2.0
+Every known revision of FireRed, LeafGreen, Ruby, Sapphire and Emerald is now supported. If KiraPatch refused your ROM before as "not supported yet", it works now.
+
+**Newly supported**
+- FireRed (USA, Europe)	Rev 1	0x84EE4776
+- LeafGreen (USA)	        Rev 0	0xD69C96CC
+- Ruby (USA, Europe)	Rev 0	0xF0815EE7
+- Ruby (USA, Europe)	Rev 1	0x61641576
+- Sapphire (USA, Europe)	Rev 0	0x554DEDC4
+- Sapphire (Europe)	        Rev 1	0xBAFEDAE5
+
+The revisions are small bug-fix re-releases: the code that creates Pokemon is the same, only moved around. KiraPatch finds its hook points by code pattern, so it patched all six as-is; this release is about checking that, the same way as the original revisions.
+
+## Tested
+Each revision against its own unpatched game, in the CPU harness: starters and gifts (1/64 and 1/1), wild grass (1/64 and 1/1), repel, daycare eggs, Tanoby Unown (FireRed/LeafGreen), mass outbreaks, Feebas and fishing (Ruby/Sapphire). Every result identical to the unpatched game from the committed state. Real emulator (mGBA), 1/64: FireRed Rev 1 1 in 63, Ruby Rev 0 1 in 69. PKHeX.Core 26.12.2: shiny wild and outbreak Pokemon from the new revisions all legal, no notes.
+
+Nothing changed for the revisions that were already supported: patches for them are byte-identical to 3.1.2.
+:::
+
 :::note 05 / 12 / 2026 - Closing the gap {#n-72e0c1ed4666411792d07c8b5eafd2de}
 # KiraPatch 3.1.2
 **Fixed: **wild shiny odds came out lower than the setting when encounters were close together. Re-patch from your clean ROM; saves carry over. Everything KiraPatch made before was still legal; this is about how often you get a shiny.
