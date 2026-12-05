@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type { Milestone, RecordEntry, RecordSection } from "@/lib/types";
+import { parseMilestones } from "@/lib/milestones";
+import type { RecordEntry, RecordSection } from "@/lib/types";
 
 type Frontmatter = Record<string, string | number | boolean | string[]>;
 
@@ -90,25 +91,6 @@ function toStringArray(value: unknown): string[] {
 function parseSection(value: unknown): RecordSection {
   const section = toString(value, "archive");
   return validSections.has(section as RecordSection) ? (section as RecordSection) : "archive";
-}
-
-function parseMilestones(value: unknown): Milestone[] {
-  if (typeof value !== "string") {
-    return [];
-  }
-
-  return value
-    .split(";")
-    .map((entry) => {
-      const [label, progress, status] = entry.split("|").map((part) => part.trim());
-
-      return {
-        label,
-        progress: Math.max(0, Math.min(100, Number(progress) || 0)),
-        status: status || "Observed"
-      };
-    })
-    .filter((entry) => entry.label);
 }
 
 export function getRecords(): RecordEntry[] {

@@ -67,7 +67,7 @@ export function Sidebar({
     <aside className="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
       <div className="brand-block">
         <div className="mobile-brand-meta">
-          <span>v2.3.8</span>
+          <span>v2.3.9</span>
           <span>HANDHELD FIELD MODE</span>
         </div>
         <div className="mobile-clock" aria-label="Archive date">
@@ -80,7 +80,7 @@ export function Sidebar({
           {localReview ? <div className="brand-local-actions">{localReview}{menuToggle}</div> : menuToggle}
         </div>
         <div className="desktop-brand-meta">
-          <span className="version-label">v2.3.8</span>
+          <span className="version-label">v2.3.9</span>
           <span className="desktop-mode-label">OPERATOR DESK MODE</span>
         </div>
         <i aria-hidden="true">-</i>
@@ -142,7 +142,7 @@ export function Sidebar({
           </div>
           <div>
             <dt>OS VERSION</dt>
-            <dd>GESTALT OS v2.3.8</dd>
+            <dd>GESTALT OS v2.3.9</dd>
           </div>
         </dl>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { parseMilestones } from "@/lib/milestones";
 import { ArrowLeft, Bold, Check, ChevronDown, Code, Heading1, Heading2, Heading3, ImagePlus, Italic, Link, List, Plus, Quote, Trash2, Type, X } from "lucide-react";
 import "@/app/studio/studio.css";
 import { recordDisplaySummary } from "@/components/archive/record-utils";
@@ -2306,7 +2307,7 @@ function toRecordPreview(form: StudioForm, body: string): RecordEntry {
       rating: form.rating,
       milestones: form.milestones
     },
-    milestones: [],
+    milestones: parseMilestones(form.milestones),
     body
   };
 }

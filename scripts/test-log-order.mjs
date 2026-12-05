@@ -15,7 +15,7 @@ function compiled(file, dependencies = {}) {
 }
 const chronology = compiled("../lib/log-archive.ts");
 const react = compiled("../components/archive/record-utils.ts", { "@/lib/log-archive": chronology, "@/public/note-inline.js": noteInline, "@/public/broadcasts.js": broadcastsModule });
-const realRecords = compiled("../lib/content.ts").getRecords();
+const realRecords = compiled("../lib/content.ts", { "@/lib/milestones": compiled("../lib/milestones.ts") }).getRecords();
 const staticSource = readFileSync(new URL("../static-app.js", import.meta.url), "utf8");
 const ast = ts.createSourceFile("static-app.js", staticSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
 const staticContext = vm.createContext({ window: { GestaltNoteInline: noteInline, GestaltBroadcasts: broadcastsModule }, pocket: { isHandheld: () => false, noteIndex: () => null } });

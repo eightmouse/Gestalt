@@ -10,6 +10,7 @@ import recordLinks from "../public/record-links.js";
 
 const require = createRequire(import.meta.url);
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const milestoneParser = (() => { const context = vm.createContext({ exports: {} }); vm.runInContext(ts.transpileModule(readFileSync(new URL("../lib/milestones.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, context); return context.exports; })();
 function functions(file, names) {
   const source = read(file);
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith("tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.JS);
@@ -31,7 +32,7 @@ const names = ["gameLogPlacement", "gameActivityValue", "gameActivityLabel"];
 const staticContext = compile(functions("static-app.js", [...names, "splitSectionRecords", "renderSelectorTiles", "gameDiskWindow", "recordStateKey", "recordTraceId", "escapeHtml"]), { window: { GestaltRecordLinks: recordLinks }, pocket: { diskWear: () => "--wear-x: 50%" } });
 const react = compile(`${functions("components/archive/section-page.tsx", ["splitSectionRecords", "RecordSelectorTile", "GameDiskWindow", "recordStateKey"])}\nexports.split = splitSectionRecords; exports.Card = RecordSelectorTile;`, { ...policy, recordLinks, pocket: { gameDiskArt: () => "", diskWear: () => "--wear-x: 50%" } });
 const studio = compile(`${functions("components/studio-client.tsx", ["toRecordPreview", "readStudioDrafts"])}\nexports.preview = toRecordPreview; exports.drafts = readStudioDrafts;`, {
-  ...policy, imageFraming, studioDraftStorageKey: "fixture-drafts", mediaListFromText: () => []
+  ...policy, imageFraming, studioDraftStorageKey: "fixture-drafts", mediaListFromText: () => [], parseMilestones: milestoneParser.parseMilestones
 });
 for (const status of ["Playing", "Active", "In Progress", "Paused", "On Hold", "Planning", "Completed", "Filed", "Draft", "Inactive"]) {
   for (const placement of [undefined, "", "session", "past", "unexpected"]) {
@@ -95,6 +96,10 @@ assert.equal(preview.meta.gamePlacement, "session");
 assert.equal(preview.meta.gameActivity, "inactive");
 assert.equal(preview.status, "Completed");
 assert.equal(preview.body, "Unchanged note");
+// A record saved in the Studio keeps its Current Progress rows (they used to vanish until a reload).
+assert.deepEqual(JSON.parse(JSON.stringify(studio.exports.preview({ ...form, section: "projects", milestones: "Method 1 Research|100|Done; Verification|0|Pending" }, "").milestones)), [
+  { label: "Method 1 Research", progress: 100, status: "Done" }, { label: "Verification", progress: 0, status: "Pending" }
+]);
 studio.window = { localStorage: { getItem: () => JSON.stringify({ "record:legacy": { form: { section: "games", status: "Playing" }, body: "Keep draft" }, "record:new": { form, body: "Keep new draft" } }) } };
 const drafts = studio.exports.drafts();
 assert.equal(drafts["record:legacy"].form.gamePlacement, "session");

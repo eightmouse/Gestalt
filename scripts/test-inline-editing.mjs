@@ -9,6 +9,7 @@ import noteInline from "../public/note-inline.js";
 
 const require = createRequire(import.meta.url);
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+const milestoneParser = (() => { const context = vm.createContext({ exports: {} }); vm.runInContext(ts.transpileModule(readFileSync(new URL("../lib/milestones.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, context); return context.exports; })();
 const source = read("components/studio-client.tsx");
 const ast = ts.createSourceFile("studio-client.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const withoutImports = ast.statements.filter((node) => !ts.isImportDeclaration(node)).map((node) => node.getText(ast)).join("\n");
@@ -52,7 +53,7 @@ async function fixture({ fail = false, exported = true, inline = true, section =
     useRef(initial) { const index = refIndex++; if (!(index in refs)) refs[index] = { current: initial }; return refs[index]; },
     memo: (component) => component, useMemo: (callback) => callback(), useCallback: (callback) => callback, useEffect() {}, useLayoutEffect() {},
     window: { confirm: () => true, localStorage: { getItem: () => storage, setItem: (_key, value) => { storage = value; }, removeItem: () => { storage = null; } } },
-    imageFraming: require("../public/image-framing.js"),
+    imageFraming: require("../public/image-framing.js"), parseMilestones: milestoneParser.parseMilestones,
     gameLogPlacement: (form) => form.gamePlacement || form.meta?.gamePlacement || "session", gameActivityValue: (form) => form.gameActivity || form.meta?.gameActivity || "", compareSectionRecords: () => 0,
     supportsInlineEditing, inlineNoteIndex, setupSpecDraft, validSetupShortcut, setupGroupFor: (record) => record.meta.setupGroup || "systems", InlineSetupLayout() {}, InlineRecordLayout() {}, NoteFileSearch() {}, HeaderFraming() {}, ArtworkFraming() {}, Type: "svg", ImagePlus: require("lucide-react").ImagePlus, ChevronDown: require("lucide-react").ChevronDown,
     readStudioResponse: api.exports.readStudioResponse, StudioRequestError: api.exports.StudioRequestError,

@@ -19,7 +19,7 @@ const exec = promisify(execFile);
 const nextServer = pathToFileURL(createRequire(import.meta.url).resolve("next/server.js")).href;
 const moduleFiles = {
   studio: "lib/studio.ts", "game-state": "lib/game-state.ts", "studio-operation": "lib/studio-operation.ts", "studio-process": "lib/studio-process.ts",
-  "static-export": "lib/static-export.ts", "studio-media": "lib/studio-media.ts", "media-paths": "lib/media-paths.ts", content: "lib/content.ts",
+  "static-export": "lib/static-export.ts", "studio-media": "lib/studio-media.ts", "media-paths": "lib/media-paths.ts", content: "lib/content.ts", milestones: "lib/milestones.ts",
   entry: "app/api/studio/entry/route.ts", media: "app/api/studio/media/route.ts", export: "app/api/studio/export/route.ts",
   changes: "app/api/studio/changes/route.ts", publish: "app/api/studio/publish/route.ts", steam: "app/api/studio/steam/route.ts"
 };
