@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import imageFraming from "../public/image-framing.js";
 import pocket from "../public/pocket-index.js";
 import recordLinks from "../public/record-links.js";
-import { createSteamSnapshotLoader, currentGameCover, publicSnapshot, resolveCurrentGame, steamBannerImage, steamCoverUrl, steamRecordSeed } from "../public/steam-display.mjs";
+import { createSteamSnapshotLoader, currentGameCover, portraitCoverFallback, publicSnapshot, resolveCurrentGame, steamBannerImage, steamCoverUrl, steamRecordSeed } from "../public/steam-display.mjs";
 
 const now = "2026-10-20T12:00:00.000Z";
 const snapshot = { schemaVersion: 1, updatedAt: now, game: { appId: 2, title: "Latest <Game>", playtimeMinutes: 123, lastPlayedAt: now, achievements: { unlocked: 1, total: 4 } } };
@@ -60,6 +60,10 @@ assert.equal(currentGameCover(headerOnlyGame, 2), headerOnlyGame.headerImage, "A
 assert.equal(currentGameCover({ meta: headerOnlyGame }, 2), headerOnlyGame.headerImage, "Nested local and flat public fields match");
 assert.equal(currentGameCover({ ...headerOnlyGame, banner: "/banner.webp" }, 2), "/banner.webp");
 assert.equal(currentGameCover({ ...headerOnlyGame, banner: "/banner.webp", dashboardImage: "/cover.webp" }, 2), "/cover.webp");
+// A landscape picture in the portrait Current Game slot can fall back to Steam's portrait cover.
+assert.equal(portraitCoverFallback({ steamAppId: 335300 }, undefined, "/media/wide.jpg"), steamCoverUrl(335300));
+assert.equal(portraitCoverFallback({ steamAppId: 335300 }, undefined, steamCoverUrl(335300)), null, "Already the portrait cover");
+assert.equal(portraitCoverFallback({}, undefined, "/media/wide.jpg"), null, "No Steam id, no fallback");
 assert.equal(currentGameCover({ meta: { steamAppId: "2" } }), steamCoverUrl(2), "An App ID can supply a portrait when no artwork was saved");
 assert.equal(currentGameCover(undefined, 2), steamCoverUrl(2));
 assert.equal(currentGameCover({ steamAppId: "../../elsewhere" }), null);
@@ -104,14 +108,14 @@ const require = createRequire(import.meta.url);
 const component = ts.transpileModule(`export ${declaration("../components/archive/dashboard.tsx", "CurrentGame")}\nexport ${declaration("../components/archive/dashboard.tsx", "CurrentGamePlate")}`, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const pocketIndex = require("../public/pocket-index.js");
 const noNotes = () => [];
-const react = vm.createContext({ exports: {}, require, imageFraming, steamBannerImage, currentGameCover, FilePlus2: require("lucide-react").FilePlus2, dashboardRecordStateKey: () => "playing", pocket: pocketIndex, noteEntries: noNotes });
+const react = vm.createContext({ exports: {}, require, imageFraming, steamBannerImage, currentGameCover, portraitCoverFallback, useState: (value) => [value, () => {}], FilePlus2: require("lucide-react").FilePlus2, dashboardRecordStateKey: () => "playing", pocket: pocketIndex, noteEntries: noNotes });
 const summaryHelper = declaration("../components/archive/record-utils.ts", "cleanSummaryText");
 vm.runInContext(ts.transpileModule(summaryHelper.replace(/^export /, ""), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, react);
 vm.runInContext(component, react);
 const authoredSummary = 'First look at <the arena> & "the controls".';
 const staticContext = vm.createContext({
   window: { GestaltImageFraming: imageFraming, GestaltRecordLinks: recordLinks },
-  steamDisplayModule: { steamBannerImage, currentGameCover },
+  steamDisplayModule: { steamBannerImage, currentGameCover, portraitCoverFallback },
   steamDisplayReady: true,
   currentGameRecord: () => ({ ...headerOnlyGame, summary: authoredSummary }),
   currentGameDisplay: () => display,
@@ -140,7 +144,7 @@ for (const model of [display, { ...display, completion: null, playtime: null, la
 assert.match(vm.runInContext("currentGamePanel()", staticContext), /data-open-record="matched" data-open-content="notes"/);
 staticContext.steamDisplayModule = { steamBannerImage };
 assert.ok(vm.runInContext("currentGamePanel()", staticContext).includes(headerOnlyGame.headerImage), "An older cached Steam helper cannot hide the cover");
-staticContext.steamDisplayModule = { steamBannerImage, currentGameCover };
+staticContext.steamDisplayModule = { steamBannerImage, currentGameCover, portraitCoverFallback };
 staticContext.currentGameRecord = () => ({ ...headerOnlyGame, summary: "No summary recorded." });
 assert.doesNotMatch(vm.runInContext("currentGamePanel()", staticContext), /current-game-summary/);
 assert.doesNotMatch(renderToStaticMarkup(react.exports.CurrentGame({ display, record: { ...reactRecords[1], summary: "No summary recorded." } })), /current-game-summary/);

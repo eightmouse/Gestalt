@@ -86,6 +86,14 @@ export function currentGameCover(record, appId) {
     || steamCoverUrl(appId ?? Number(field(record, "steamAppId")));
 }
 
+// The Current Game thumbnail is a portrait slot. A game's own picture wins, but when it turns out
+// landscape (wider than tall) the slot would crop a sliver of it, so it falls back to Steam's portrait
+// cover for the same game. Null when there is no Steam id or the picture already is that cover.
+export function portraitCoverFallback(record, appId, image) {
+  const cover = steamCoverUrl(appId ?? Number(field(record, "steamAppId")));
+  return cover && cover !== image ? cover : null;
+}
+
 export function steamBannerImage(cover) {
   if (typeof cover !== "string") return null;
   const match = cover.match(/^https:\/\/shared\.fastly\.steamstatic\.com\/store_item_assets\/steam\/apps\/(\d+)\/library_600x900\.jpg$/);

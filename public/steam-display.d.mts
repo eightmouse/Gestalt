@@ -34,6 +34,7 @@ export function publicSnapshot(value: unknown): SteamSnapshot | null;
 export function resolveCurrentGame(snapshot: unknown, records: GameRecord[]): CurrentGameDisplay | null;
 export function steamCoverUrl(appId?: number): string | null;
 export function currentGameCover(record?: GameRecord, appId?: number): string | null;
+export function portraitCoverFallback(record: GameRecord | undefined, appId: number | undefined, image: string): string | null;
 export function steamBannerImage(cover?: string): string | null;
 export type SteamRecordSeed = { title: string; steamAppId: string; banner: string };
 export function steamRecordSeed(display: CurrentGameDisplay | null): SteamRecordSeed | null;

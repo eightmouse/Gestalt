@@ -7,7 +7,7 @@ import { FilePlus2 } from "lucide-react";
 import type { RecordEntry, RecordSection } from "@/lib/types";
 import { activityFreshness, cleanSummaryText, dashboardProjectRecords, noteEntries, recordDisplaySummary, shortDate } from "@/components/archive/record-utils";
 import type { ActivityEntry } from "@/components/archive/record-utils";
-import { currentGameCover, steamBannerImage, type CurrentGameDisplay } from "@/public/steam-display.mjs";
+import { currentGameCover, portraitCoverFallback, steamBannerImage, type CurrentGameDisplay } from "@/public/steam-display.mjs";
 import { SeasonalAccent } from "@/components/archive/seasonal-accent";
 import ambience from "@/public/ambience.js";
 import type { SeasonalMode } from "@/public/seasonal.js";
@@ -192,13 +192,20 @@ function DashboardPanel({ title, children, footerLabel, className = "", onFooter
 }
 
 function CurrentGame({ display, record, onCreate }: { display: CurrentGameDisplay; record?: RecordEntry; onCreate?: () => void }) {
-  const image = currentGameCover(record, display.coverAppId) || "/images/archive-backdrop.webp";
+  const picked = currentGameCover(record, display.coverAppId) || "/images/archive-backdrop.webp";
+  // A landscape picture in this portrait slot swaps to Steam's portrait cover for the same game.
+  const [portrait, setPortrait] = useState<{ from: string; to: string } | null>(null);
+  const image = portrait?.from === picked ? portrait.to : picked;
+  const fallback = portraitCoverFallback(record, display.coverAppId, picked);
   const summary = cleanSummaryText(record?.summary);
   const hint = display.changedAt ? `Steam snapshot changed ${display.changedAt.slice(0, 10).split("-").reverse().join(" / ")}. Not live presence.` : undefined;
   return (
     <div className="current-game" data-state={dashboardRecordStateKey(display.status)} title={hint}>
       <div className={steamBannerImage(image) ? "game-cover is-steam-artwork" : "game-cover"}>
-        <img key={image} src={image} alt="" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" onError={(event) => {
+        <img key={image} src={image} alt="" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" onLoad={(event) => {
+          const { naturalWidth, naturalHeight } = event.currentTarget;
+          if (fallback && image === picked && naturalWidth > naturalHeight) setPortrait({ from: picked, to: fallback });
+        }} onError={(event) => {
           if (!event.currentTarget.dataset.coverFallback) {
             event.currentTarget.dataset.coverFallback = "true";
             event.currentTarget.src = "/images/archive-backdrop.webp";

@@ -934,7 +934,7 @@ async function initializeSteamDisplay() {
   if (steamDisplayStarted) return;
   steamDisplayStarted = true;
   try {
-    steamDisplayModule = await import("./public/steam-display.mjs?v=1.73.4");
+    steamDisplayModule = await import("./public/steam-display.mjs?v=2.3.10");
     steamDisplaySnapshot = await steamDisplayModule.loadSteamSnapshot(new URL("public/data/steam-current.json", document.baseURI).href);
   } catch {
     // A failed lookup settles to authored content, never an endless loading state.
@@ -1787,7 +1787,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v2.3.9</span>
+        <span>v2.3.10</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1801,7 +1801,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v2.3.9</span>
+        <span class="version-label">v2.3.10</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1821,7 +1821,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.9</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.10</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -2006,9 +2006,10 @@ function currentGamePanel() {
   const summary = escapeHtml(cleanSummaryText(currentGame?.summary));
   const image = steamDisplayModule?.currentGameCover?.(currentGame, display?.coverAppId)
     || currentGame?.dashboardImage || currentGame?.banner || currentGame?.headerImage || "public/images/archive-backdrop.webp";
+  const portrait = steamDisplayModule?.portraitCoverFallback?.(currentGame, display?.coverAppId, image) || "";
   const hint = display?.changedAt ? `Steam snapshot changed ${display.changedAt.slice(0, 10).split("-").reverse().join(" / ")}. Not live presence.` : "";
   const content = display ? `<div class="current-game" data-state="${recordStateKey(display.status)}" title="${escapeHtml(hint)}">
-    <div class="game-cover${steamDisplayModule?.steamBannerImage(image) ? " is-steam-artwork" : ""}"><img src="${escapeHtml(image)}" alt="" decoding="async" referrerpolicy="no-referrer" /><img class="screen-bloom" src="${escapeHtml(image)}" alt="" aria-hidden="true" decoding="async" referrerpolicy="no-referrer" /></div>
+    <div class="game-cover${steamDisplayModule?.steamBannerImage(image) ? " is-steam-artwork" : ""}"><img src="${escapeHtml(image)}" alt="" decoding="async" referrerpolicy="no-referrer"${portrait ? ` data-portrait-cover="${escapeHtml(portrait)}"` : ""} /><img class="screen-bloom" src="${escapeHtml(image)}" alt="" aria-hidden="true" decoding="async" referrerpolicy="no-referrer" /></div>
     <div><strong>${escapeHtml(display.title)}</strong>
       ${summary ? `<span class="current-game-summary" title="${summary}">${summary}</span>` : ""}
       ${currentGamePlateMarkup(display, currentGame)}
@@ -4290,7 +4291,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.9</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.10</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
@@ -5373,6 +5374,16 @@ document.addEventListener("keydown", (event) => {
     closeRecord();
   }
 });
+
+// A landscape picture in the portrait Current Game slot swaps to Steam's portrait cover (and its bloom too).
+document.addEventListener("load", (event) => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.dataset.portraitCover || image.naturalWidth <= image.naturalHeight) return;
+  const cover = image.dataset.portraitCover;
+  delete image.dataset.portraitCover;
+  image.closest(".game-cover")?.classList.add("is-steam-artwork");
+  image.closest(".game-cover")?.querySelectorAll("img").forEach((node) => { node.src = cover; });
+}, true);
 
 document.addEventListener("error", (event) => {
   const image = event.target;
