@@ -5,13 +5,51 @@ type: "Project Log"
 status: "In Progress"
 started: "2026-12-05"
 updated: "2026-12-05"
-notedAt: "2026-12-06T05:26:58.272Z"
+notedAt: "2026-12-06T06:36:59.298Z"
 summary: "KiraPatch DS is my Gen 4 follow-up to KiraPatch."
 progress: 10
 priority: 50
 technicalStack: "Python"
 milestones: "Method 1 Research|0|Pending; Method J Research|0|Pending; Verification|0|Pending"
 ---
+:::note 06 / 12 / 2026 - KiraPatch DS 0.5.1 {#n-c2486cb50c7a4257b7cfb35061118ea9}
+The first shinies from the new hook pass PKHeX's legality check. Still a test build; nothing changes in the patch itself.
+
+## What's new
+- A legality checker for DS saves. The Gen 3 KiraPatch's headless PKHeX checker, ported to Gen 4. It loads a copy of the save with PKHeX.Core (the library behind PKHeX) and checks every Pokemon in the party and the boxes. It never changes the save.
+- The first results. Both shinies caught with the 0.5.0 test build (two Bidoof from Route 201) are legal, with no "Fishy" warnings. PKHeX recognises them as ordinary Diamond grass encounters. It even traces each one back to a normal-looking game start (a date, an hour and a timing), only a few hundred steps of the game's random numbers earlier. So nothing about them hints that they were made in an unusual way.
+
+## Coming next
+Surfing and fishing on the emulator, then the encounter types the hook doesn't cover yet: Poke Radar, swarms, honey trees, then starters, eggs, gifts and legendaries.
+:::
+
+:::note 06 / 12 / 2026 - KiraPatch DS 0.5.0 {#n-e2bb1f03aa9241529f0df95eb2d1c3b3}
+The first real shiny hook: Diamond's wild encounters, the KiraPatch way. Still a test build. It is built with a developer tool, covers grass, surfing and fishing only, and its shinies haven't been through a PKHeX check yet.
+
+## What it does
+When a wild battle starts, the patch first tries the encounter ahead, many times, on a scratch copy. Those tries run copies of Diamond's own code. The Pokemon's slot, its level, lead abilities like Synchronize, Cute Charm, Magnet Pull and Static, the repel check, and the loop that picks the Pokemon's personality all work exactly as in the game. Then it sets the game's random numbers to the first point where the game itself would make a shiny, and lets the original, untouched code make the Pokemon from there.
+
+So every Pokemon is one the unpatched game makes from that point: no rolls are added in the middle, and the game's shiny check is not changed.
+
+It deliberately leaves alone:
+- encounters the game would cancel (repel, Intimidate, Keen Eye), so you don't meet more or fewer Pokemon
+- the second Pokemon of a double battle, which the game makes straight after the first
+
+## How it was checked
+- Test bench: 933 encounters across grass, surfing and fishing, nine lead abilities that affect encounters, repel, an egg lead, double battles, and 400 encounters in a row. Every Pokemon was byte-for-byte what the unpatched game makes from the chosen point. The game's own creation code ran exactly once each time.
+- Odds: a separate model of the search matched the bench encounter by encounter, and over thousands of encounters it lands on the chosen odds (1 in 16.1 at 1/16, 1 in 63.8 at 1/64).
+- Real emulator: at 1-in-8 test odds in melonDS, 5 shinies in about 35 encounters (about 4 expected).
+
+## A fix found while testing
+The first build froze for a few seconds before each battle. Each try looked up the species' base data, which the game reads from the cartridge every time: over a thousand reads per encounter. The tries now look that data up once and reuse it, and the pause is gone.
+
+## Not covered yet
+Starters, eggs, gifts, legendaries, roamers, the Poke Radar, swarms and honey trees work as in the normal game. The patch command still builds the old 0.2.0 research patch. The new hook will replace it once it covers more.
+
+## Coming next
+A legality check of the caught shinies with PKHeX, read straight from the save; surfing and fishing on the emulator; then the other encounter types.
+:::
+
 :::note 06 / 12 / 2026 - KiraPatch DS 0.4.0 {#n-20365bb98781485c846eca9b262b6153}
 # Room for the patch
 Free memory found in Diamond and proven on a real emulator. Still a developer build. It doesn't make legal shinies yet, and the experimental patch from 0.2.0 is unchanged.

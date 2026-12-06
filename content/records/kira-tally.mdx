@@ -2,16 +2,40 @@
 title: "KiraTally"
 section: "projects"
 type: "Project Log"
-status: "Completed"
+status: "In Progress"
 started: "2026-03-01"
 updated: "2026-03-05"
+notedAt: "2026-12-06T07:01:01.667Z"
 summary: "A global, hotkey-driven shiny counter for Pokemon 3rd Gen. KiraTally is a lightweight background counter designed to track shiny hunting resets."
-samples: ["/media/records/kira-tally/1795773302580-558689721-c4cfb37b-47d6-4ffb-a732-b29d01b739fa.png"]
-progress: 100
+samples: ["/media/records/kira-tally/1796540452096-screenshot-2026-12-06-150020.png"]
+progress: 85
 priority: 5
 technicalStack: "Python"
 milestones: "Hotkeys|100|Done; Counter Window|100|Done; Release Build|100|Done"
 ---
+:::note 06 / 12 / 2026 - KiraTally 2.0.0 {#n-696454bb5242451c981f4b74ba58bcdc}
+A new, wide window and a much easier hotkey. KiraTally is rebuilt on the same base as KiraPatch: a native window with a modern interface, light and dark themes, and a single KiraTally.exe.
+
+# New
+- Horizontal layout: your shiny target on the left, the count front and centre, Pokémon and hotkey on the right. Fits beside an emulator.
+- Press to set the hotkey: click Set hotkey and press what you want: a key, a combo like Ctrl + R, or controller buttons like LB + RB. No more typing key names.
+- Controller triggers: LT / RT (L2 / R2) can now be part of a hotkey.
+- More keys: arrows, numpad, Home/End, Page Up/Down, punctuation and F1–F24.
+- Search as you type: by name or Dex number, with arrow keys and Enter. Typing in the search box never counts as a hotkey press.
+- Undo a reset: Reset no longer asks "are you sure?". It shows Undo for ten seconds instead.
+- This session: how many you've added since opening the app, and when the hunt started.
+- Keep on top (pin icon) and light / dark theme, both remembered.
+- Report a bug opens a pre-filled GitHub issue. Nothing is sent without you.
+
+# Changed
+- Your count is now saved in %APPDATA%\KiraTally\data.json, written safely so a crash can't wipe it.
+- One file to download: KiraTally.exe, no folder.
+
+# Updating from 1.x
+Your count, Pokémon and hotkey carry over automatically: keep kira_data.json next to the new exe the first time you open it. The old file is only read, never changed.
+:::
+
+:::note Current note {#main}
 ## Description
 Overview sums it up pretty well. It is a simple counter app that runs in the background and can be incremented or decremented with hotkeys.
 
@@ -20,3 +44,4 @@ It was built using Python and Tkinter for the GUI, and it was designed to be as 
 I built this around the release of Fire Red / Leaf Green to help people shiny hunting.
 
 It is nothing crazy, just a simple counter but... it works!
+:::
