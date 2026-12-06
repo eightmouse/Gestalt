@@ -5,13 +5,68 @@ type: "Project Log"
 status: "In Progress"
 started: "2026-12-05"
 updated: "2026-12-05"
-notedAt: "2026-12-06T06:36:59.298Z"
-summary: "KiraPatch DS is my Gen 4 follow-up to KiraPatch."
+notedAt: "2026-12-06T08:58:10.943Z"
+summary: "KiraPatch DS is my Gen 4-5 follow-up to KiraPatch."
 progress: 10
 priority: 50
-technicalStack: "Python"
-milestones: "Method 1 Research|0|Pending; Method J Research|0|Pending; Verification|0|Pending"
+technicalStack: "Python\nC#\nPowerShell"
+milestones: "Method 1 Research|50|In Progress; Method J Research|100|Completed; Verification|30|In Progress"
 ---
+:::note 06 / 12 / 2026 - KiraPatch DS 0.7.0 {#n-db81b7898abc4aa89c29d4470f43c69d}
+**Starters and gift Pokemon can be shiny too.** Still a test build, built with a developer tool.
+
+## What's new
+- **Starters.** The starter you pick in the briefcase can now be shiny at your odds. The patch uses the same method as for wild Pokemon: it tries ahead with a copy of the game's own code, finds a point where the game itself would hand you a shiny, and lets the untouched game give it to you.
+- **Every gift Pokemon.** The game uses one routine for every Pokemon it gives you, so Eevee and revived fossils are covered at the same time as the starters.
+- **Nothing else changes.** Adding the Pokemon to your party, recording it in the Pokedex, and writing you down as its trainer all still happen exactly once, done by the game's own code.
+
+## How it was checked
+- **Test bench:** starters, Eevee and a fossil. Every one matched, byte for byte, what the unpatched game gives from the chosen point.
+- **Real emulator:** from a new game at 1-in-2 test odds, a shiny starter came up on 4-5 attempts. The saved **shiny Piplup is legal in PKHeX, with no warnings**.
+
+## Known limit
+At very high odds the search takes a moment. At 1 in 2, the first wild battle had a pause of a second or two before it started. At 1 in 8 it runs smoothly. Making high odds pause-free is part of the work toward 1.0.
+
+## Coming next
+Eggs, which the game makes in a different way, then Pearl, Platinum and HeartGold / SoulSilver.
+:::
+
+:::note 06 / 12 / 2026 - KiraPatch DS 0.6.0 {#n-b2cc7f4b809c482bbee52e2e48b9a43e}
+**Every wild Pokemon in Diamond now goes through the shiny hook: the Poke Radar, honey trees, legendaries and story battles too.** Still a test build, built with a developer tool.
+
+## What's new
+- **All the ways the game makes a wild Pokemon are covered.** Grass, surfing and fishing were done in 0.5.0. Now the hook also covers:
+  - the Poke Radar's shaking grass and its chains
+  - honey trees
+  - scripted battles: legendaries, story Pokemon, even the very first battle
+  - swarms, which turned out to be covered already, since a swarm only swaps species in the normal grass list
+- **The radar's own shiny patches are left alone.** When the radar marks a patch as shiny, the game uses its own guaranteed-shiny code, and the patch doesn't touch it.
+- **Same method everywhere.** Before each encounter, the patch tries ahead with copies of the game's own code, finds a point where the game itself would make a shiny, and lets the untouched game make the Pokemon from there. The radar chain and the honey tree are updated exactly once, by the game's real code, as normal.
+- **Legendaries can be shiny at your odds.** PKHeX confirms none of Diamond's legendary or story Pokemon is "never shiny", so this can't produce an impossible Pokemon.
+
+## How it was checked
+- **Test bench:** 12 situations across the radar, honey trees and scripted battles. Every Pokemon was byte-for-byte what the unpatched game makes from the chosen point, and the radar and honey-tree updates matched the unpatched game exactly. A larger run of 8,000 encounters landed right on the chosen odds (515 shinies, 500 expected).
+- **Real emulator:** a shiny Sentret on the second Poke Radar chain encounter, with no freezes. **PKHeX: legal, no warnings.**
+- Honey trees and legendaries are checked on the test bench only for now. They use the same mechanism as the radar.
+
+## Coming next
+Starters, then eggs and gift Pokemon. These use different code from wild Pokemon.
+:::
+
+:::note 06 / 12 / 2026 - KiraPatch DS 0.5.2 {#n-289727fa95864a7695e159208a1e15b4}
+**Surfing and fishing shinies confirmed: legal in PKHeX, on a second save.** Still a test build; the patch itself is unchanged.
+
+## What's new
+- **A second save, a different trainer.** The 1-in-8 test build was played on an endgame Diamond save. While surfing and fishing, shinies turned up at the expected rate.
+- **Both shinies caught are legal,** with no warnings: a Pelipper found while surfing and an Octillery from the Super Rod. As before, PKHeX traces each to a normal-looking start of the game only a few hundred steps of random numbers earlier.
+- **The checker tells new catches from old ones.** It now also shows when each Pokemon was met and whether it belongs to the save's trainer. This save holds hundreds of older Pokemon (some imported or edited over the years), and only the two new shinies were met during the test.
+
+Grass, surfing and fishing are now all confirmed on a real emulator and in PKHeX.
+
+## Coming next
+The encounter types the hook doesn't cover yet: the Poke Radar, swarms and honey trees, then starters, eggs, gifts and legendaries.
+:::
+
 :::note 06 / 12 / 2026 - KiraPatch DS 0.5.1 {#n-c2486cb50c7a4257b7cfb35061118ea9}
 The first shinies from the new hook pass PKHeX's legality check. Still a test build; nothing changes in the patch itself.
 
