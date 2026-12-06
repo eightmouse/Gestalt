@@ -208,7 +208,7 @@ window.__GESTALT_RECORDS = [
     "updated": "2026-03-05",
     "writtenAt": "",
     "writtenOrder": 0,
-    "notedAt": "2026-12-06T08:17:51.131Z",
+    "notedAt": "2026-12-06T10:37:10.062Z",
     "summary": "A global, hotkey-driven shiny counter for Pokemon 3rd Gen. KiraTally is a lightweight background counter designed to track shiny hunting resets.",
     "banner": "",
     "dashboardImage": "",
@@ -217,8 +217,8 @@ window.__GESTALT_RECORDS = [
     "externalUrl": "",
     "setupGroup": "",
     "samples": [
-      "public/media/records/kira-tally/1796545055635-screenshot-2026-12-06-161641.png",
-      "public/media/records/kira-tally/1796545065556-screenshot-2026-12-06-150020.png"
+      "public/media/records/kira-tally/1796553201471-screenshot-2026-12-06-183250.png",
+      "public/media/records/kira-tally/1796553211245-screenshot-2026-12-06-150020.png"
     ],
     "attachments": [],
     "progress": 85,
@@ -227,7 +227,7 @@ window.__GESTALT_RECORDS = [
     "gamePlacement": "",
     "gameActivity": "",
     "hardware": "",
-    "technicalStack": "Python",
+    "technicalStack": "Python\nHTML",
     "recommendation": "",
     "milestones": [
       {
@@ -246,7 +246,7 @@ window.__GESTALT_RECORDS = [
         "status": "Done"
       }
     ],
-    "body": ":::note 06 / 12 / 2026 - KiraTally 2.0.0 {#n-696454bb5242451c981f4b74ba58bcdc}\nA new, wide window and a much easier hotkey. KiraTally is rebuilt on the same base as KiraPatch: a native window with a modern interface, light and dark themes, and a single KiraTally.exe.\n\n# New\n- Horizontal layout: your shiny target on the left, the count front and centre, Pokémon and hotkey on the right. Fits beside an emulator.\n- Press to set the hotkey: click Set hotkey and press what you want: a key, a combo like Ctrl + R, or controller buttons like LB + RB. No more typing key names.\n- Controller triggers: LT / RT (L2 / R2) can now be part of a hotkey.\n- More keys: arrows, numpad, Home/End, Page Up/Down, punctuation and F1–F24.\n- Search as you type: by name or Dex number, with arrow keys and Enter. Typing in the search box never counts as a hotkey press.\n- Undo a reset: Reset no longer asks \"are you sure?\". It shows Undo for ten seconds instead.\n- This session: how many you've added since opening the app, and when the hunt started.\n- Keep on top (pin icon) and light / dark theme, both remembered.\n- Report a bug opens a pre-filled GitHub issue. Nothing is sent without you.\n\n# Changed\n- Your count is now saved in %APPDATA%\\KiraTally\\data.json, written safely so a crash can't wipe it.\n- One file to download: KiraTally.exe, no folder.\n\n# Updating from 1.x\nYour count, Pokémon and hotkey carry over automatically: keep kira_data.json next to the new exe the first time you open it. The old file is only read, never changed.\n:::\n\n:::note Current note {#main}\n## Description\nOverview sums it up pretty well. It is a simple counter app that runs in the background and can be incremented or decremented with hotkeys.\n\nIt was built using Python and Tkinter for the GUI, and it was designed to be as lightweight as possible so it can run on low-end machines without causing performance issues.\n\nI built this around the release of Fire Red / Leaf Green to help people shiny hunting.\n\nIt is nothing crazy, just a simple counter but... it works!\n:::"
+    "body": ":::note 06 / 12 / 2026 - KiraTally 3.0.0 {#n-1879b6ac32854ed28b7fc0403edb30c5}\nKiraTally now counts for you, spots your shiny, covers Gen 1–5, and has a whole new look. Point it at your game window once, and it counts every encounter or reset by itself while you play. It works with any emulator, and with consoles shown on your PC through a capture card. Your hotkey still works alongside it, and +1/− fix the count by hand.\n\n## Auto-count\nSet it up in about 30 seconds: Auto-count → Set up.\n1. Pick your game window: the emulator, or the app showing your capture card (OBS, the capture card's own app, ...).\n2. In the game, go to a screen you see once per encounter (a wild battle) or once per reset, and take a snapshot.\n3. Drag a box over something on that screen that looks the same every time, such as your own Pokémon's HP box. Don't pick the wild Pokémon: it's different every encounter.\n\n## From then on, each encounter counts once.\n- Once per battle, however long it takes: after counting, it waits until you've actually left the battle (the whole screen has changed) before it can count again. Picking moves, a bouncing HP box (Gen 4), attack animations and \"Got away safely!\" don't count twice.\n- Never by surprise: if you turn it on (or open KiraTally) mid-battle, that battle isn't counted.\n- Your game window can be behind other windows, just not minimized.\n- Live status: Ready (waiting for the next encounter), Seen, Waiting for the battle to end, and how closely it matches right now. Match needed (default 80%) sets how close the match must be.\n- If the game window is closed, it says so and picks the game up again when you reopen it.\n\n## Spots your shiny\nWhile auto-count watches, KiraTally also looks for the Pokémon you're hunting, by its own colours, anywhere in the battle:\n\n- On your side or theirs: a starter you just picked (back sprite) and a wild one (front sprite) are recognised the same way. There's nothing to set: it simply looks for that Pokémon.\n- Shiny spotted! When its shiny colours show up, auto-count stops and KiraTally asks you to check your game. Yes, it's shiny! saves the find and celebrates. No, keep counting carries on, so a false alarm never lands in your finds.\n- Fast resets count too: spotting the Pokémon itself counts the encounter, so resetting a starter before your HP box even slides in still counts.\n- The status shows what it sees, for example Piplup spotted · not shiny.\n\n## Gen 4 and 5\n- 649 Pokémon: everything from Bulbasaur to Genesect, with shiny sprites for all of them.\n- Sprite style to match your game: in the Pokémon picker, choose Auto (each Pokémon in its own era's style), Gen 3 (Emerald), Gen 4 (Platinum) or Gen 5 (Black/White). A Pokémon newer than the chosen style shows in its own era's style.\n\n## A new look\n- Redesigned window with everything in one glance: your target and the count in a big card, your odds and pace beside it, and how you're counting below.\n- 16:9 and resizable: drag any edge and the window keeps its shape, with everything scaling smoothly. It looks the same at any size, so screenshots look good too.\n- Smooth everywhere: the count rolls up, the sprite hops on every encounter, and menus and screens fade and slide in.\n\n## Focus mode\n- Click the focus icon (top right) for a small window with just your shiny target, the count and how far into the odds you are. It's handy beside a game, or as a widget for streams (capture the window in OBS). Hover to see +1/−, Found it! and the way back. Double-click also returns to the full window. Each mode remembers its own size.\n\n## Found it!\nWhen the shiny shows up, press Found it!: a celebration with your shiny, how many encounters it took and how long. Auto-count stops so the number stays put. Then start a new hunt from 0, or keep counting. The shinies you find are tallied at the bottom of the window.\n\n## Odds, luck and pace\n- Luck: the share of hunters who would have found it by this many encounters, with a bar. Every encounter is still its own roll at the same odds, so this tells you how lucky your hunt has been, not that the next one is more likely.\n- Odds: 1/8192 (Gen 2–5), 1/4096 (Gen 6+), Shiny Charm, Masuda (with or without the charm), or any custom odds (for example a patched game). It also shows how far past the odds you are.\n- This session and pace: encounters since you opened KiraTally, encounters per hour, and total time spent hunting. Breaks don't count.\n\n## Pokémon search\n- Click the Pokémon's name to change it. The list opens on the Pokémon you're hunting, with sprites, and fits in the window.\n- One clear highlight for mouse and arrow keys. Page Up/Down jump through the list.\n\n## Also\n- Big counts (six digits and more) shrink to fit.\n- The title bar is dark from the first launch.\n:::\n\n:::note 06 / 12 / 2026 - KiraTally 2.0.0 {#n-696454bb5242451c981f4b74ba58bcdc}\nA new, wide window and a much easier hotkey. KiraTally is rebuilt on the same base as KiraPatch: a native window with a modern interface, light and dark themes, and a single KiraTally.exe.\n\n# New\n- Horizontal layout: your shiny target on the left, the count front and centre, Pokémon and hotkey on the right. Fits beside an emulator.\n- Press to set the hotkey: click Set hotkey and press what you want: a key, a combo like Ctrl + R, or controller buttons like LB + RB. No more typing key names.\n- Controller triggers: LT / RT (L2 / R2) can now be part of a hotkey.\n- More keys: arrows, numpad, Home/End, Page Up/Down, punctuation and F1–F24.\n- Search as you type: by name or Dex number, with arrow keys and Enter. Typing in the search box never counts as a hotkey press.\n- Undo a reset: Reset no longer asks \"are you sure?\". It shows Undo for ten seconds instead.\n- This session: how many you've added since opening the app, and when the hunt started.\n- Keep on top (pin icon) and light / dark theme, both remembered.\n- Report a bug opens a pre-filled GitHub issue. Nothing is sent without you.\n\n# Changed\n- Your count is now saved in %APPDATA%\\KiraTally\\data.json, written safely so a crash can't wipe it.\n- One file to download: KiraTally.exe, no folder.\n\n# Updating from 1.x\nYour count, Pokémon and hotkey carry over automatically: keep kira_data.json next to the new exe the first time you open it. The old file is only read, never changed.\n:::\n\n:::note Current note {#main}\n## Description\nOverview sums it up pretty well. It is a simple counter app that runs in the background and can be incremented or decremented with hotkeys.\n\nIt was built using Python and Tkinter for the GUI, and it was designed to be as lightweight as possible so it can run on low-end machines without causing performance issues.\n\nI built this around the release of Fire Red / Leaf Green to help people shiny hunting.\n\nIt is nothing crazy, just a simple counter but... it works!\n:::"
   },
   {
     "id": "innkeeper",
@@ -470,8 +470,8 @@ window.__GESTALT_RECORDS = [
     "updated": "2026-12-05",
     "writtenAt": "",
     "writtenOrder": 0,
-    "notedAt": "2026-12-06T08:58:10.943Z",
-    "summary": "KiraPatch DS is my Gen 4-5 follow-up to KiraPatch.",
+    "notedAt": "2026-12-06T09:01:19.510Z",
+    "summary": "KiraPatch DS is my Gen 4 follow-up to KiraPatch.",
     "banner": "",
     "dashboardImage": "",
     "headerImage": "",
@@ -480,7 +480,7 @@ window.__GESTALT_RECORDS = [
     "setupGroup": "",
     "samples": [],
     "attachments": [],
-    "progress": 10,
+    "progress": 30,
     "priority": 50,
     "dashboardActive": false,
     "gamePlacement": "",
@@ -491,8 +491,8 @@ window.__GESTALT_RECORDS = [
     "milestones": [
       {
         "label": "Method 1 Research",
-        "progress": 50,
-        "status": "In Progress"
+        "progress": 100,
+        "status": "Completed"
       },
       {
         "label": "Method J Research",
@@ -500,7 +500,7 @@ window.__GESTALT_RECORDS = [
         "status": "Completed"
       },
       {
-        "label": "Verification",
+        "label": "Eggs",
         "progress": 30,
         "status": "In Progress"
       }
