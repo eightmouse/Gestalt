@@ -19,10 +19,12 @@
   }
 
   // Every project screen is 16:9. A picture near that shape fills it (a sliver may crop); a much
-  // taller one (a phone app, a narrow window) stands whole in the middle with dark glass either side.
+  // taller one (a phone app, a narrow window) stands whole in the middle with dark glass either side,
+  // and a much wider one (a strip of a window) stands whole with dark glass above and below.
   function screenShape(ratio) {
     if (!(ratio > 0)) return null;
-    return ratio >= 1.3 ? "wide" : "tall";
+    if (ratio < 1.3) return "tall";
+    return ratio > 2 ? "panorama" : "wide";
   }
 
   // Marks each project screen with its picture's shape once the picture has loaded.

@@ -217,6 +217,8 @@ assert.ok(ambientSource.includes('{ mode: "cors", credentials: "omit" }'), "Cros
 assert.equal(ambient.screenShape(1865 / 1039), "wide");
 assert.equal(ambient.screenShape(16 / 10), "wide");
 assert.equal(ambient.screenShape(0.62), "tall", "A phone-shaped sample is shown whole, not zoomed");
+assert.equal(ambient.screenShape(882 / 412), "panorama", "A strip-shaped sample is shown whole, not zoomed");
+assert.equal(ambient.screenShape(2), "wide");
 for (const bad of [0, NaN, -1]) assert.equal(ambient.screenShape(bad), null);
 console.log("Screen light passed: weighted, lifted cover colour with empty/transparent guards and an isolated CORS fallback.");
 console.log("Ambient lifecycle passed: bounded five-layer reader parity, per-layer sizing, retired loops removed, coalesced input, pause guards, cleanup/remount and packaging.");

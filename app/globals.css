@@ -2605,7 +2605,7 @@ html:has(body > :is(.web-search-dialog, .connections-dialog)[open]), body:has(> 
 /* The screen fills its half of the bench; the sample covers the glass from the top down. */
 .project-screen-glass img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: center; opacity: .9; }
 /* A much taller picture stands whole in the middle of the glass, dark either side (ambient-motion.js marks it). */
-.project-screen-glass[data-shape="tall"] img { object-fit: contain; }
+.project-screen-glass:is([data-shape="tall"], [data-shape="panorama"]) img { object-fit: contain; }
 .project-screen-glass::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--screen-glare), var(--lcd-mask), var(--screen-vignette); box-shadow: var(--screen-recess); }
 .project-screen figcaption { display: grid; gap: 5px; color: var(--text); overflow-wrap: anywhere; font: calc(12px * var(--selector-scale)) / 1.35 var(--mono); }
 :root[data-appearance="day"] .project-screen-glass { background: rgb(var(--day-tint-14)); }
@@ -2699,7 +2699,7 @@ html:has(body > :is(.web-search-dialog, .connections-dialog)[open]), body:has(> 
   }
   :root:not([data-appearance="day"]) .game-cover { --bloom-reach: 14px; --bloom-blur: 12px; --bloom-strength: .55; }
   :root:not([data-appearance="day"]) .project-screen-glass { --bloom-reach: 20px; --bloom-strength: .42; }
-  :root:not([data-appearance="day"]) .project-screen-glass[data-shape="tall"] > img.screen-bloom { object-fit: contain; }
+  :root:not([data-appearance="day"]) .project-screen-glass:is([data-shape="tall"], [data-shape="panorama"]) > img.screen-bloom { object-fit: contain; }
 }
 
 /* Games drive: the current game sits loaded beside the shelves. */
