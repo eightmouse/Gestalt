@@ -5,13 +5,30 @@ type: "Project Log"
 status: "In Progress"
 started: "2026-12-05"
 updated: "2026-12-05"
-notedAt: "2026-12-06T04:14:06.024Z"
+notedAt: "2026-12-06T05:26:58.272Z"
 summary: "KiraPatch DS is my Gen 4 follow-up to KiraPatch."
 progress: 10
 priority: 50
 technicalStack: "Python"
 milestones: "Method 1 Research|0|Pending; Method J Research|0|Pending; Verification|0|Pending"
 ---
+:::note 06 / 12 / 2026 - KiraPatch DS 0.4.0 {#n-20365bb98781485c846eca9b262b6153}
+# Room for the patch
+Free memory found in Diamond and proven on a real emulator. Still a developer build. It doesn't make legal shinies yet, and the experimental patch from 0.2.0 is unchanged.
+
+## Why this matters
+The proper patch needs a fair amount of new code: it tries ahead on a private copy of the game's random numbers, then checks the result. That code has to live somewhere in the game's memory that the game itself never touches, and stay there for the whole play session. The small gap the old 0.2.0 patch used turned out to be suspect (it sits inside data the game probably reads), so the rebuild needed a better home.
+
+## What's new
+- 96 KB of free memory. The top of the DS main memory, above everything the game sets aside for itself. Diamond never hands any of it out.
+- Loaded by the game itself. DS games carry a short list of pieces that their startup routine copies into memory before the game begins. The patch adds one entry to that list, so the new code is put in place on every boot and every soft reset, with no loader of our own. To make room, a few files inside the ROM are moved to its end; nothing in them changes.
+- Proven with a harmless test build. A test ROM fills the whole 96 KB with a known pattern and checks it every time a wild Pokemon appears. Intact means a level 1 Pokemon, damaged means level 100. In melonDS, the starter battle and every wild Pokemon after it came out at level 1, so the space stayed untouched through real play.
+- Checked on the test bench too. Apart from the level marker, the test build makes exactly the same Pokemon as the clean game, from the same random numbers, on 200 tries out of 200.
+
+## Coming next
+The real wild-encounter hook, written into this space: it tries ahead on a private copy of the random numbers, picks a point where the game itself would make a shiny, and lets the game run untouched from there. Every result will be checked on the test bench against the unpatched game.
+:::
+
 :::note 06 / 12 / 2026 - KiraPatch DS 0.3.0 {#n-d03bf0717cd1433eaa5df004468787db}
 # Rebuild
 The rebuild starts: a test bench that runs Diamond's own Pokemon-making code, checked against an independent model. Still a developer build. It doesn't make legal shinies yet, and the experimental patch from 0.2.0 is unchanged.
@@ -42,8 +59,4 @@ A research step: better maps of where Diamond creates its Pokemon, and test buil
 
 # Still to do
 The current Diamond hook retries the game's creation code until it gets a shiny. That makes extra random rolls inside the game's own sequence, which an expert could spot. The Gen 3 KiraPatch moved away from exactly that. The next big step is the KiraPatch approach: pick a random-number state that the unpatched game would turn into a shiny by itself, then let the game run untouched. Until then, Pokemon from these test builds shouldn't be treated as legal.
-:::
-
-:::note 05 / 12 / 2026 - New Note {#n-ea8fa889e87f4fc3a6d010665670f334}
-
 :::
