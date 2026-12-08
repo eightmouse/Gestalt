@@ -5,13 +5,65 @@ type: "Project Log"
 status: "In Progress"
 started: "2026-12-05"
 updated: "2026-12-05"
-notedAt: "2026-12-07T05:46:23.764Z"
+notedAt: "2026-12-08T03:43:31.893Z"
 summary: "KiraPatch DS is my Gen 4 follow-up to KiraPatch."
+samples: ["/media/records/kirapatchds/1796701061920-app-done-dark.png"]
 progress: 30
 priority: 50
 technicalStack: "Python\nC#\nPowerShell"
 milestones: "Method 1 Research|100|Completed; Method J Research|100|Completed; Eggs|100|Completed; Supported Games|30|In Progress"
 ---
+:::note 08 / 12 / 2026 - KiraPatch DS 0.11.2 {#n-b3eda92daa534e648ac401d0ad4e2812}
+**The game tile shows the game's real icon.** Nothing about the patch itself changed.
+
+## What's new
+- **The game's own icon.** When you load a ROM, the tile now shows that game's real icon: the one your DS menu shows for the cartridge. It's read straight from your own ROM, so KiraPatch DS doesn't ship any game art. This replaces the drawn emblems from 0.11.1.
+- Works for every game the app recognises, HeartGold and SoulSilver included, even though those can't be patched yet.
+
+## Coming next
+Before 1.0: the full legality pass across Diamond, Pearl and Platinum, then a standalone .exe. HeartGold and SoulSilver come after 1.0, and in the long run every region and revision
+:::
+
+:::note 08 / 12 / 2026 - KiraPatch DS 0.11.0: the patcher app (preview) {#n-54aed92094864986851dff178be0c5ed}
+**The patcher app.** A window where you drop in your ROM, pick the odds and what they apply to, and get a patched copy. It's a preview: 1.0 comes after a full legality check.
+
+## What's new
+- **A patcher app.** Run `python kirapatch_ds_gui.py` (it needs pywebview: `pip install -r requirements-gui.txt`). Drop a ROM on the window or click to choose one. It shows which game and revision it is, and only patches the exact dumps KiraPatch DS has been checked against.
+- **Odds from 1 in 4096 to Always.** The slider goes up in powers of two. The game's own 1 in 8192 is shown at the end for comparison.
+- **Choose what gets the odds.** Six switches: wild Pokemon, the Poke Radar, honey trees, legendaries and story battles, starters and gifts, and eggs. Anything switched off stays exactly as the game makes it.
+- **Your original ROM is never changed.** The patched copy is saved next to it with the odds in its name, or wherever you choose.
+- **Same look as KiraPatch and KiraTally:** same palette, light and dark themes, and a pink KiraPatch logo with a "DS" tag.
+
+## How it was checked
+- Patched Diamond, Pearl and Platinum through the app at 1 in 64 and Always shiny, with all switches and with only some. Every file matches, byte for byte, what the tested patch code makes on its own.
+- A switched-off category leaves that part of the game untouched.
+- New tests for the app: unsupported dumps, HeartGold and SoulSilver, files that aren't ROMs, and refusing to overwrite the original.
+
+## Coming next
+Before 1.0: a thorough legality pass, with many shinies across Diamond, Pearl and Platinum and every kind of encounter, all checked in PKHeX. Then a standalone .exe. HeartGold and SoulSilver come after 1.0
+:::
+
+:::note 08 / 12 / 2026 - KiraPatch DS 0.10.0 {#n-027f8696c89546009704909fd04cd009}
+**Pearl and Platinum work too.** Still a test build, built with a developer tool; the patcher app is next.
+
+## What's new
+- **Pearl (EU).** Pearl is Diamond's twin, and its code is almost identical; some of it just sits a few bytes further along. KiraPatch DS now finds each piece of code it needs in Pearl and checks that it really is the same code before using it.
+- **Platinum (EU).** Platinum's code was reorganized, so it needed more work. A new tool finds every part the patch needs in Platinum by its instructions, the same way, and confirms the few parts that changed using pret's Platinum decompilation. If anything were missing or ambiguous, the tool would refuse to finish.
+- **Same coverage everywhere.** In all three games: wild Pokemon, the Poke Radar, honey trees, legendaries and story battles, starters, gift Pokemon and eggs.
+- **No more pause before scripted battles.** The first battle and legendary battles could pause for a second or two at very high odds. Each try was re-reading your lead Pokemon, decrypting it every time. It now reads it once per search, which makes those battles about 20 times cheaper. This applies to Diamond too.
+
+## How it was checked
+- **Test bench, all three games:** every Pokemon matches, byte for byte, what that game's unpatched code makes from the chosen point. The radar's own shiny patches and the Manaphy egg are left alone, as before.
+- **Real emulator, at 1-in-2 test odds:**
+  - Pearl gave a shiny starter and a shiny Starly in 3 tries, with no more pause before the first battle.
+  - Platinum gave shiny starters, and 7 shiny wild Pokemon in 10.
+
+Good to know: in Platinum, the first battle after picking your starter is against your rival, a trainer battle. Trainer Pokemon are never shiny, in the normal game either.
+
+## Coming next
+The patcher app for 1.0, then HeartGold and SoulSilver.
+:::
+
 :::note 07 / 12 / 2026 - KiraPatch DS 0.9.0 {#n-4ff1963b47324ea08682df4960ae9667}
 **Pause-free at every odds, even 1 in 1.** Still a test build, built with a developer tool; the next step is the patcher app.
 
