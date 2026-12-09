@@ -502,7 +502,7 @@ window.__GESTALT_RECORDS = [
     "updated": "2026-12-05",
     "writtenAt": "",
     "writtenOrder": 0,
-    "notedAt": "2026-12-09T09:09:39.684Z",
+    "notedAt": "2026-12-09T09:11:42.887Z",
     "summary": "KiraPatch DS is my Gen 4 follow-up to KiraPatch.",
     "banner": "",
     "dashboardImage": "",
