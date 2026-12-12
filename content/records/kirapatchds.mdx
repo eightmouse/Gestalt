@@ -5,14 +5,30 @@ type: "Project Log"
 status: "In Progress"
 started: "2026-12-05"
 updated: "2026-12-05"
-notedAt: "2026-12-12T06:05:30.577Z"
+notedAt: "2026-12-12T07:07:48.177Z"
 summary: "KiraPatch DS is my Gen 4 follow-up to KiraPatch."
 samples: ["/media/records/kirapatchds/1797048276255-image-1797048256294.png"]
-progress: 80
+progress: 90
 priority: 50
 technicalStack: "Python\nC#\nPowerShell"
-milestones: "Method K Research|100|Completed; Method J Research|100|Completed; Eggs|100|Completed; Supported Games|100|Completed"
+milestones: "Method K Research|100|Completed; Method J Research|100|Completed; Eggs, Roamers, Gifts, Surf, Fishing|100|Completed; Supported Games|100|Completed"
 ---
+:::note 12 / 12 / 2026 - KiraPatch DS 1.1.1 {#n-124fc54ec1474659bc88482e151aa5c1}
+**Small fixes and a second emulator.**
+
+## What's new
+- **Already-patched ROMs are recognised.** Load a ROM KiraPatch DS made and the app says so, with its odds and switches ("Already patched by KiraPatch DS 1.1.1: 1 in 64, for wild Pokemon, eggs"), and won't patch it twice. To change the odds, load your original dump. Patches from earlier versions are recognised too, just without the details. The command line refuses them the same way.
+- **How to add it.** Dumps are added by whoever has them, in a fork or a pull request, so the "Ask for support" button is now a **How to add it** link to [CONTRIBUTING.md](https://github.com/eightmouse/KiraPatch-DS/blob/main/CONTRIBUTING.md). The app still shows the dump's language, version and game code.
+- **The README's GIF no longer flickers.** The recording was replaying the page's own animations from slightly wrong starting points (a button flashed pale as the cursor reached it, and cards blinked as it passed), and the colour mapping was a shade off. Both are fixed.
+- **Ko-fi link** in the README, and notes on running the app on Linux and macOS (from source; only Windows is tested).
+- **Bug reports** name the system they come from, not always Windows.
+
+## How it was checked
+- **DeSmuME:** patched Platinum and HeartGold boot and run in DeSmuME 0.9.13, a second emulator independent of melonDS.
+- **Test bench:** unchanged patch code; the only addition is a 32-byte signature at the end of the hook's block, which is copied to memory but never run. Spot-checked on the bench for both game families.
+- **Tests:** the signature records the odds, switches and game, and other ROMs are never mistaken for patched ones
+:::
+
 :::note 12 / 12 / 2026 - KiraPatch DS 1.1.0 {#n-6c2ea6ace42d40ca882e0127c73d8b03}
 **Shorter pauses, more dumps, a smoother app.**
 
