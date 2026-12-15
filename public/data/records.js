@@ -437,7 +437,7 @@ window.__GESTALT_RECORDS = [
     "updated": "2026-12-14",
     "writtenAt": "",
     "writtenOrder": 0,
-    "notedAt": "2026-12-14T09:15:03.833Z",
+    "notedAt": "2026-12-15T07:00:39.677Z",
     "summary": "SIERO is a free desktop app for Granblue Fantasy that helps you figure out what to bring to a fight. It is the answer to the questions everyone ends up asking: \"I don't have that character, what works instead?\", \"Is this weapon worth using here?\", \"Why isn't my team clearing?\" Tell it what you own and which fight you are preparing for. SIERO works out a team that fits your collection (class and skills, party, weapon grid and summons) and shows its reasoning, so you can understand it, change it and make it yours.",
     "banner": "",
     "dashboardImage": "",
@@ -445,9 +445,11 @@ window.__GESTALT_RECORDS = [
     "iconImage": "",
     "externalUrl": "",
     "setupGroup": "",
-    "samples": [],
+    "samples": [
+      "public/media/records/siero/1797318038594-screenshot-2026-12-15-145943.png"
+    ],
     "attachments": [],
-    "progress": 10,
+    "progress": 35,
     "priority": 50,
     "dashboardActive": false,
     "gamePlacement": "",
@@ -455,7 +457,13 @@ window.__GESTALT_RECORDS = [
     "hardware": "",
     "technicalStack": "Rust\nPython\nSvelte\nHTML\nCSS\nTypeScript\nJavaScript",
     "recommendation": "",
-    "milestones": [],
+    "milestones": [
+      {
+        "label": "Engine",
+        "progress": 40,
+        "status": "In Progress"
+      }
+    ],
     "body": ":::note 14 / 12 / 2026 - Siero/SIERO {#n-1ff547514dd04dd8acfdabeec9b9925a}\n*A little project to make sense of the chaos that is Granblue Fantasy's team building & more.*\n\nThis is a project that's been sitting around for a while. I originally created a folder for it and gradually filled it with notes, ideas and things I'd like to see in the app. Now, I'm finally starting to bring those ideas to life!\n\nI'm a seasonal player. Sometimes I'll play for months, other times I'll take long breaks, and occasionally I'll just log in for seasonal rewards and play a little. I'm not exactly new to the game, but keeping up with everything can be quite the task. Between the ever-growing roster of characters, their alternative and seasonal versions, new characters being introduced over time, and all the weapons that come with them, it's easy to lose track of what's good, what works together and what options are available.\n\nMore than once, I've found myself wondering: *\"What am I supposed to use here?\"*\n\nMy usual destination would be the wiki. It's a fantastic source of information, but it isn't always enough. Some resources, like tier lists, can be heavily biased or lack the context needed to make informed decisions. There are plenty of team suggestions and recommended replacements, but what happens when you don't own any of them? Is there another option? Maybe! But sometimes nobody has tested it, or the information is buried somewhere in a random Japanese video on X or YouTube that you might stumble upon if you're lucky.\n\nAnd that's where SIERO comes in.\n\nGranblue Fantasy has a lot of maths behind its damage calculations and team building. Having a tool that can handle the heavy lifting, evaluate different combinations and suggest alternatives could be incredibly useful. Rather than simply pointing everyone towards the same predefined teams, SIERO aims to give YOU the best options based on what YOU actually own, from characters and weapons to summons.\n\nThis isn't an attempt to build the definitive or *best* team builder out there. The goal is much simpler: help you figure out what you can do with the resources you have, explore different possibilities and hopefully find combinations you might not have considered otherwise.\n\nThere are plenty of other little ideas and features I'd like to introduce along the way, but those can come later as the app takes shape. For now, let's see where this project goes~\n:::"
   },
   {
