@@ -30,7 +30,7 @@ function compile(source, globals = {}) {
 const policy = compile(read("lib/game-state.ts")).exports;
 const names = ["gameLogPlacement", "gameActivityValue", "gameActivityLabel"];
 const staticContext = compile(functions("static-app.js", [...names, "splitSectionRecords", "renderSelectorTiles", "gameDiskWindow", "recordStateKey", "recordTraceId", "escapeHtml"]), { window: { GestaltRecordLinks: recordLinks }, pocket: { diskWear: () => "--wear-x: 50%" } });
-const react = compile(`${functions("components/archive/section-page.tsx", ["splitSectionRecords", "RecordSelectorTile", "GameDiskWindow", "recordStateKey"])}\nexports.split = splitSectionRecords; exports.Card = RecordSelectorTile;`, { ...policy, recordLinks, pocket: { gameDiskArt: () => "", diskWear: () => "--wear-x: 50%" } });
+const react = compile(`${functions("components/archive/section-page.tsx", ["splitSectionRecords", "RecordSelectorTile", "GameDiskWindow", "recordStateKey"])}\nexports.split = splitSectionRecords; exports.Card = RecordSelectorTile;`, { ...policy, recordLinks, pocket: { gameDiskArt: () => "", gameDiskFallback: () => "", diskWear: () => "--wear-x: 50%" } });
 const studio = compile(`${functions("components/studio-client.tsx", ["toRecordPreview", "readStudioDrafts"])}\nexports.preview = toRecordPreview; exports.drafts = readStudioDrafts;`, {
   ...policy, imageFraming, studioDraftStorageKey: "fixture-drafts", mediaListFromText: () => [], parseMilestones: milestoneParser.parseMilestones
 });
@@ -114,3 +114,12 @@ for (const match of steamSync.matchAll(/nextFields\.(\w+)\s*=/g)) {
   assert.ok(["playtime", "lastPlayed", "achievementCount", "progress"].includes(match[1]), "Steam record sync cannot rewrite placement, activity or authored status");
 }
 console.log("Game state tests passed: independent placement/activity, legacy compatibility, reader/Studio parity, DLC returns, retirement and old drafts.");
+
+// The floppy label uses Steam's 16:9 capsule first and falls back once to the wider header.
+{
+  const shelfPocket = require("../public/pocket-index.js");
+  assert.equal(shelfPocket.gameDiskArt({ steamAppId: 39210 }), "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/39210/capsule_616x353.jpg");
+  assert.equal(shelfPocket.gameDiskFallback({ steamAppId: 39210 }), "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/39210/header.jpg");
+  assert.equal(shelfPocket.gameDiskArt({ headerImage: "/media/a.jpg" }), "/media/a.jpg");
+  assert.equal(shelfPocket.gameDiskFallback({ headerImage: "/media/a.jpg" }), "");
+}

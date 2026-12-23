@@ -479,9 +479,14 @@ function ProjectWorkprint({ workbench, bench, other, compact = false, onOpenReco
 
 // The glass window on a disk: the game's art behind smoked glass, or etched glass when there is none.
 function GameDiskWindow({ record }: { record: RecordEntry }) {
-  const art = pocket.gameDiskArt({ ...record.meta, banner: record.banner });
+  const fields = { ...record.meta, banner: record.banner };
+  const art = pocket.gameDiskArt(fields);
+  const fallback = pocket.gameDiskFallback(fields);
   return art
-    ? <span className="game-disk-window"><img src={art} alt="" decoding="async" loading="lazy" referrerPolicy="no-referrer" /></span>
+    ? <span className="game-disk-window"><img src={art} alt="" decoding="async" loading="lazy" referrerPolicy="no-referrer" onError={(event) => {
+      const image = event.currentTarget;
+      if (fallback && !image.dataset.diskFallback) { image.dataset.diskFallback = "used"; image.src = fallback; }
+    }} /></span>
     : <span className="game-disk-window" data-empty="" data-title={record.title} />;
 }
 

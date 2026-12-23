@@ -136,13 +136,18 @@
   // The insert behind a game disk's clear case: a wide picture, turned on its side to run up the
   // case. Steam's store header (always the same wide layout, with the game's logo) when the game has
   // a Steam ID, then the record's own header image, its banner, then its dashboard art. No art, no picture.
-  function gameDiskArt(fields = {}) {
+  // The floppy label is a 16:9 window. For a Steam game it uses Steam's 616 x 353 capsule, which is
+  // already that shape (the wider header.jpg lost its sides, often the logo). Not every game has a
+  // capsule, so the label falls back once to the next picture in line.
+  function gameDiskArtList(fields = {}) {
     const text = (value) => typeof value === "string" ? value.trim() : "";
     const appId = Number(fields.steamAppId);
     const steam = Number.isInteger(appId) && appId > 0 && appId <= 0xffffffff
-      ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg` : "";
-    return steam || text(fields.headerImage) || text(fields.banner) || text(fields.dashboardImage);
+      ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/` : "";
+    return [steam && steam + "capsule_616x353.jpg", steam && steam + "header.jpg", text(fields.headerImage), text(fields.banner), text(fields.dashboardImage)].filter(Boolean);
   }
+  function gameDiskArt(fields = {}) { return gameDiskArtList(fields)[0] || ""; }
+  function gameDiskFallback(fields = {}) { return gameDiskArtList(fields)[1] || ""; }
   // A thermograph line for the Weather plate: the next hours' forecast, drawn in a 100 x 30 box.
   // Fewer than two readings draws nothing rather than a flat or guessed line.
   function weatherTrace(values) {
@@ -376,5 +381,5 @@
     return stop;
   }
 
-  return { directory, stamp, bootMarkup, isHandheld, readingView, readingContents, recordPage, shelfSearchMin, filterShelfGames, gameShelfIndex, fieldPaperStack, projectWorkbench, projectBench, gameDrive, gamePlate, readingMinutes, projectLine, noteIndex, gameDiskArt, diskWear, machineReadout, weatherTrace, condenseActivity, recentDispatches, normalizeBootMode, readBootMode, saveBootMode, markBootSeen, shouldPlayBoot, meterFrames, runBoot };
+  return { directory, stamp, bootMarkup, isHandheld, readingView, readingContents, recordPage, shelfSearchMin, filterShelfGames, gameShelfIndex, fieldPaperStack, projectWorkbench, projectBench, gameDrive, gamePlate, readingMinutes, projectLine, noteIndex, gameDiskArt, gameDiskFallback, diskWear, machineReadout, weatherTrace, condenseActivity, recentDispatches, normalizeBootMode, readBootMode, saveBootMode, markBootSeen, shouldPlayBoot, meterFrames, runBoot };
 });

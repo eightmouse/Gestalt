@@ -1787,7 +1787,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v2.3.11</span>
+        <span>v2.3.12</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1801,7 +1801,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v2.3.11</span>
+        <span class="version-label">v2.3.12</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1821,7 +1821,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.11</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.12</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -2491,8 +2491,9 @@ function renderProjectStage({ record, brief, progress, stops, more, nextStop }, 
 // The glass window on a disk: the game's art behind smoked glass, or etched glass when there is none.
 function gameDiskWindow(record) {
   const art = window.GestaltPocketIndex?.gameDiskArt?.(record) || "";
+  const fallback = window.GestaltPocketIndex?.gameDiskFallback?.(record) || "";
   return art
-    ? `<span class="game-disk-window"><img src="${escapeHtml(art)}" alt="" decoding="async" loading="lazy" referrerpolicy="no-referrer"></span>`
+    ? `<span class="game-disk-window"><img src="${escapeHtml(art)}"${fallback ? ` data-disk-fallback="${escapeHtml(fallback)}"` : ""} alt="" decoding="async" loading="lazy" referrerpolicy="no-referrer"></span>`
     : `<span class="game-disk-window" data-empty data-title="${escapeHtml(record.title)}"></span>`;
 }
 
@@ -4291,7 +4292,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.11</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.12</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
@@ -5390,6 +5391,12 @@ document.addEventListener("error", (event) => {
   if (image instanceof HTMLImageElement && image.matches(".banner-frame--steam img[data-steam-cover], .heading-banner-image[data-steam-cover]") && !image.dataset.coverFallback) {
     image.dataset.coverFallback = "true";
     image.src = image.dataset.steamCover;
+    return;
+  }
+  if (image instanceof HTMLImageElement && image.dataset.diskFallback) {
+    const next = image.dataset.diskFallback;
+    delete image.dataset.diskFallback;
+    image.src = next;
     return;
   }
   if (image instanceof HTMLImageElement && image.matches(".current-game img") && !image.dataset.coverFallback) {
