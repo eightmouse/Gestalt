@@ -49,7 +49,7 @@
 
   function createTour(host = globalThis.window, options = {}) {
     const doc = host.document;
-    let overlay = null, index = 0, frame = null, shownThisPage = false, returnFocus = null, passing = false;
+    let overlay = null, index = 0, frame = null, shownThisPage = false, returnFocus = null, passing = false, pending = null;
     const desktop = () => host.matchMedia?.(desktopQuery).matches ?? false;
     const shell = () => doc.querySelector(".archive-shell");
     const wideNav = () => shell()?.hasAttribute("data-nav-wide");
@@ -196,6 +196,7 @@
     }
     function start() {
       if (overlay || !doc.body || doc.querySelector(".gestalt-tour:not([data-tour-leaving])")) return false;
+      cancelPending();
       shownThisPage = true;
       index = 0;
       // The tour is about the desk, so taken from a section (or over an open entry) it goes home first.
@@ -217,11 +218,18 @@
       render();
       return true;
     }
-    // Called whenever the desk settles: starts the tour on a first desktop visit, at most once a page.
+    // Called whenever the desk settles or gets busy: starts the tour on a first desktop visit, at most
+    // once a page. An open or minimized entry (someone arriving by a shared link) is read first; the tour
+    // waits until it is closed.
+    const reading = () => Boolean(doc.querySelector(".record-window"));
+    function cancelPending() {
+      if (pending !== null) host.clearTimeout(pending);
+      pending = null;
+    }
     function maybeStart(ready) {
-      if (!ready || shownThisPage || overlay || !desktop() || readDone()) return false;
-      shownThisPage = true;
-      host.setTimeout(() => { if (!overlay && desktop()) start(); }, reduced() ? 0 : 900);
+      if (!ready || reading()) { cancelPending(); return false; }
+      if (pending !== null || shownThisPage || overlay || !desktop() || readDone()) return false;
+      pending = host.setTimeout(() => { pending = null; if (!overlay && desktop() && !reading()) start(); }, reduced() ? 0 : 900);
       return true;
     }
     // Settings asks for the tour with a "gestalt:tour" event. The first visit (the page load the tour
@@ -231,7 +239,7 @@
     if (!readDone()) doc.documentElement?.setAttribute("data-first-visit", "");
     return {
       start, maybeStart, finish: () => finish(),
-      destroy() { host.removeEventListener?.("gestalt:tour", replay); finish(); },
+      destroy() { host.removeEventListener?.("gestalt:tour", replay); cancelPending(); finish(); },
       get open() { return Boolean(overlay); },
       get step() { return overlay ? steps[index].id : null; }
     };

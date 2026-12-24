@@ -29,7 +29,7 @@ import imageFraming from "@/public/image-framing.js";
 import pocket from "@/public/pocket-index.js";
 import recordLinks from "@/public/record-links.js";
 import recordMotion from "@/public/record-motion.js";
-import { NoteLinkControl, RecordLinkButton, RecordLinkFeedback } from "@/components/archive/record-link-control";
+import { NoteLinkControl, RecordLinkButton, RecordLinkFeedback, SideWindowButton } from "@/components/archive/record-link-control";
 import type { ArchiveNote } from "@/public/note-inline.js";
 import memoryState from "@/public/memory-state.js";
 import { steamBannerImage } from "@/public/steam-display.mjs";
@@ -52,14 +52,17 @@ type RecordWindowProps = {
   onMinimize: () => void;
   onMaximize: () => void;
   onOpenFullEntry?: () => void;
+  sideOpen?: boolean;
+  onToggleSide?: () => void;
+  onNoteChange?: (index: number) => void;
 };
 
-export function RecordWindow({ handheld, minimized = false, accessPending = false, accessComplete = false, initialContent, initialNoteIndex, linkedNoteId, maximized, record, shareable, onEdit, editor, editorBusy, escapeBlocked, onClose, onMinimize, onMaximize, onOpenFullEntry }: RecordWindowProps) {
+export function RecordWindow({ handheld, minimized = false, accessPending = false, accessComplete = false, initialContent, initialNoteIndex, linkedNoteId, maximized, record, shareable, onEdit, editor, editorBusy, escapeBlocked, onClose, onMinimize, onMaximize, onOpenFullEntry, sideOpen, onToggleSide, onNoteChange }: RecordWindowProps) {
   if (record.section === "setup") {
-    return <SetupRecordWindow handheld={handheld} minimized={minimized} accessPending={accessPending} accessComplete={accessComplete} maximized={maximized} record={record} shareable={shareable} initialNoteIndex={initialNoteIndex} linkedNoteId={linkedNoteId} onEdit={onEdit} editor={editor} editorBusy={editorBusy} escapeBlocked={escapeBlocked} onClose={onClose} onMinimize={onMinimize} onMaximize={onMaximize} />;
+    return <SetupRecordWindow handheld={handheld} minimized={minimized} accessPending={accessPending} accessComplete={accessComplete} maximized={maximized} record={record} shareable={shareable} initialNoteIndex={initialNoteIndex} linkedNoteId={linkedNoteId} onEdit={onEdit} editor={editor} editorBusy={editorBusy} escapeBlocked={escapeBlocked} onClose={onClose} onMinimize={onMinimize} onMaximize={onMaximize} sideOpen={sideOpen} onToggleSide={onToggleSide} />;
   }
 
-  return <ArchiveRecordWindow handheld={handheld} minimized={minimized} accessPending={accessPending} accessComplete={accessComplete} initialContent={initialContent} initialNoteIndex={initialNoteIndex} linkedNoteId={linkedNoteId} maximized={maximized} record={record} shareable={shareable} onEdit={onEdit} editor={editor} editorBusy={editorBusy} escapeBlocked={escapeBlocked} onClose={onClose} onMinimize={onMinimize} onMaximize={onMaximize} onOpenFullEntry={onOpenFullEntry} />;
+  return <ArchiveRecordWindow handheld={handheld} minimized={minimized} accessPending={accessPending} accessComplete={accessComplete} initialContent={initialContent} initialNoteIndex={initialNoteIndex} linkedNoteId={linkedNoteId} maximized={maximized} record={record} shareable={shareable} onEdit={onEdit} editor={editor} editorBusy={editorBusy} escapeBlocked={escapeBlocked} onClose={onClose} onMinimize={onMinimize} onMaximize={onMaximize} onOpenFullEntry={onOpenFullEntry} sideOpen={sideOpen} onToggleSide={onToggleSide} onNoteChange={onNoteChange} />;
 }
 
 function useRecordFocus(minimized: boolean | undefined, id: string) {
@@ -77,7 +80,14 @@ function handleRecordEscape(event: KeyboardEvent<HTMLElement>, dismiss: () => vo
   dismiss();
 }
 
-function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplete, initialContent, initialNoteIndex, linkedNoteId, maximized, record, shareable, onEdit, editor, editorBusy, escapeBlocked, onClose, onMinimize, onMaximize, onOpenFullEntry }: RecordWindowProps) {
+// While editing, Escape closes an open side window and goes no further, so it cannot also leave the
+// editor. An expanded search inside the editor keeps its own Escape.
+function handleEditorEscape(event: KeyboardEvent<HTMLElement>, sideOpen?: boolean, onToggleSide?: () => void) {
+  if (!sideOpen || !onToggleSide || (event.target as Element).closest?.(".record-note-search[data-expanded]")) return;
+  handleRecordEscape(event, onToggleSide);
+}
+
+function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplete, initialContent, initialNoteIndex, linkedNoteId, maximized, record, shareable, onEdit, editor, editorBusy, escapeBlocked, onClose, onMinimize, onMaximize, onOpenFullEntry, sideOpen, onToggleSide, onNoteChange }: RecordWindowProps) {
   const windowRef = useRecordFocus(minimized, record.id);
   const logs = record.section === "logs";
   const paper = logs && !editor;
@@ -129,6 +139,8 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
   const dashboardNote = onOpenFullEntry && initialNoteIndex !== undefined ? noteEntries(record.body)[initialNoteIndex] : undefined;
   const directoryNote = noteDirectory && readingNotes && noteFileOpen && focusedNoteIndex !== undefined ? noteEntries(record.body)[focusedNoteIndex] : undefined;
   const focusedNote = editor ? undefined : dashboardNote ?? directoryNote;
+  const shownNote = focusedNote ? (dashboardNote ? initialNoteIndex : focusedNoteIndex) ?? -1 : -1;
+  useEffect(() => { onNoteChange?.(shownNote); }, [shownNote]); // eslint-disable-line react-hooks/exhaustive-deps
   const editIndex = dashboardNote ? initialNoteIndex : directoryNote || (logs && readingNotes) ? focusedNoteIndex : undefined;
   const editableNote = editIndex === undefined ? undefined : (dashboardNote ?? directoryNote ?? noteEntries(record.body)[editIndex]);
   const editFile = editableNote && editIndex !== undefined
@@ -256,6 +268,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
       data-state={recordStateKey(record.status)}
       aria-label={`${record.title} ${paper || focusedNote ? "note reader" : "archive entry"}`}
       onKeyDown={(event) => {
+        if (editor && !minimized) handleEditorEscape(event, sideOpen, onToggleSide);
         if (minimized || escapeBlocked || editor || editorBusy) return;
         handleRecordEscape(event, () => {
           if (recommendationOpen) closeRecommendation();
@@ -264,6 +277,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
             updateHistoryRef.current?.querySelector("button")?.focus({ preventScroll: true });
           } else if (!focusedNote && canSearchNoteFiles && noteFileSearchOpen) toggleNoteFileSearch(false);
           else if (noteSearchQuery && !focusedNote) setNoteSearchQuery("");
+          else if (sideOpen) onToggleSide?.();
           else onClose();
         });
       }}
@@ -275,6 +289,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
           <span className="record-window-caption">{caption}</span>
         </div>
         <div className="window-control-group">
+          {onToggleSide ? <SideWindowButton open={Boolean(sideOpen)} onToggle={onToggleSide} /> : null}
           {shareable ? <RecordLinkButton id={record.id} noteId={focusedNote?.id} /> : null}
           {onEdit && (!dashboardNote || noteDirectory) ? <button className="window-edit-action" type="button" disabled={editorBusy} onClick={() => editFile ? onEdit(activeContent, editFile) : onEdit(activeContent)} aria-pressed={Boolean(editor)} aria-label={editor ? "Read saved record" : editFile ? "Edit this note locally" : "Edit this record locally"} title={editor ? "Read saved record" : editFile ? "Edit note locally" : "Edit locally"}><Settings size={15} aria-hidden="true" /></button> : null}
           <div className="window-actions">
@@ -410,7 +425,7 @@ function ArchiveRecordWindow({ handheld, minimized, accessPending, accessComplet
   );
 }
 
-function SetupRecordWindow({ handheld, minimized, accessPending, accessComplete, initialNoteIndex, linkedNoteId, maximized, record, shareable, onEdit, editor, editorBusy, escapeBlocked, onClose, onMinimize, onMaximize }: Omit<RecordWindowProps, "initialContent">) {
+function SetupRecordWindow({ handheld, minimized, accessPending, accessComplete, initialNoteIndex, linkedNoteId, maximized, record, shareable, onEdit, editor, editorBusy, escapeBlocked, onClose, onMinimize, onMaximize, sideOpen, onToggleSide }: Omit<RecordWindowProps, "initialContent">) {
   const windowRef = useRecordFocus(minimized, record.id);
   const editing = Boolean(editor);
   const wasEditing = useRef(editing);
@@ -450,7 +465,8 @@ function SetupRecordWindow({ handheld, minimized, accessPending, accessComplete,
       data-state={recordStateKey(record.status)}
       aria-label={`${record.title} setup terminal`}
       onKeyDown={(event) => {
-        if (!minimized && !escapeBlocked && !expandedImage && !editor && !editorBusy) handleRecordEscape(event, onClose);
+        if (editor && !minimized) handleEditorEscape(event, sideOpen, onToggleSide);
+        if (!minimized && !escapeBlocked && !expandedImage && !editor && !editorBusy) handleRecordEscape(event, () => sideOpen ? onToggleSide?.() : onClose());
       }}
     >
       <RecordAccessSurface />
@@ -468,6 +484,8 @@ function SetupRecordWindow({ handheld, minimized, accessPending, accessComplete,
             onEdit={onEdit}
             onMaximize={onMaximize}
             onMinimize={onMinimize}
+            sideOpen={sideOpen}
+            onToggleSide={onToggleSide}
           />
 
           {editor ?? (group === "tools" ? (
@@ -528,8 +546,10 @@ function SetupPrompt({
   onEdit,
   onMaximize,
   onMinimize,
+  onToggleSide,
   record,
-  shareable
+  shareable,
+  sideOpen
 }: {
   busy?: boolean;
   command: string;
@@ -541,6 +561,8 @@ function SetupPrompt({
   onEdit?: () => void;
   onMaximize: () => void;
   onMinimize: () => void;
+  sideOpen?: boolean;
+  onToggleSide?: () => void;
 }) {
   return (
     <div className="setup-console-prompt">
@@ -553,6 +575,7 @@ function SetupPrompt({
         <strong>{command}</strong>
       </div>
       <div className="setup-prompt-actions">
+        {onToggleSide ? <SideWindowButton open={Boolean(sideOpen)} onToggle={onToggleSide} /> : null}
         {shareable ? <RecordLinkButton id={record.id} /> : null}
         {onEdit ? <button className="window-edit-action" type="button" disabled={busy} onClick={onEdit} aria-pressed={editing} aria-label={editing ? "Read saved record" : "Edit this record locally"} title={editing ? "Read saved record" : "Edit locally"}><Settings size={15} aria-hidden="true" /></button> : null}
         <div className="window-actions setup-window-actions">

@@ -332,6 +332,7 @@ const state = {
   noteSearchPage: 0,
   updateHistoryOpen: false,
   recommendationOpen: false,
+  side: null,
   localMemory: initialLocalMemory,
   bootDismissed: false,
   windowSteady: false,
@@ -400,6 +401,8 @@ function openRecord(recordId, contentKey = "overview", noteIndex = null, noteId 
   }
   state.accessComplete = false;
   state.headlineAnimating = false;
+  // The side window belongs to the entry it was opened from, and never covers what was just opened.
+  if (state.selectedId !== record.id || sideNode?.hasAttribute("data-over")) state.side = null;
   state.selectedId = record.id;
   state.dashboardNoteReader = dashboardNote;
   state.activeContent = pocket?.readingView?.(record.section, contentKey) ?? contentKey;
@@ -1354,7 +1357,7 @@ function recordMilestones(record) {
     .join("");
 }
 
-function renderOverviewPage(record) {
+function renderOverviewPage(record, full = false) {
   const hasHeaderArtwork = window.GestaltImageFraming?.recordHeadingArtwork?.(record) || recordHeaderImage(record);
   const showOverviewBanner = !hasHeaderArtwork && (record.section !== "projects" || Boolean(record.banner));
   const milestones = recordMilestones(record);
@@ -1368,7 +1371,7 @@ function renderOverviewPage(record) {
       ${milestones ? `<div class="milestone-list">${milestones}</div>` : ""}
     </section>`}
     ${record.section === "projects" ? renderBuiltWith(record) : ""}
-    ${record.section === "games" ? renderOverviewRecommendation(record) : ""}
+    ${record.section === "games" ? renderOverviewRecommendation(record, full) : ""}
   </div>`;
 }
 
@@ -1385,10 +1388,10 @@ const recommendationFoldLength = 300;
 function recommendationParagraphs(text) {
   return text.split(/\n\s*\n/).map((part) => `<p>${escapeHtml(part.trim())}</p>`).join("");
 }
-function renderOverviewRecommendation(record) {
+function renderOverviewRecommendation(record, full = false) {
   const text = textBlock(record.recommendation);
   if (!text) return "";
-  const long = text.length > recommendationFoldLength;
+  const long = !full && text.length > recommendationFoldLength;
   const heading = long
     ? `<div class="section-row"><h3>// RECOMMENDATION</h3><button type="button" class="recommendation-toggle" data-recommendation-open aria-haspopup="dialog" aria-expanded="${Boolean(state.recommendationOpen)}">Read more</button></div>`
     : "<h3>// RECOMMENDATION</h3>";
@@ -1787,7 +1790,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v2.3.12</span>
+        <span>v2.4.0</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1801,7 +1804,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v2.3.12</span>
+        <span class="version-label">v2.4.0</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1821,7 +1824,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.3.12</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.4.0</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -3203,6 +3206,7 @@ function setupPrompt(record, command) {
       <span>eightmouse@gestalt</span><i>:</i><span>${escapeHtml(setupPathFor(record))}</span><i>$</i><strong>${escapeHtml(command)}</strong>
     </div>
     <div class="setup-prompt-actions">
+      ${sideWindowButton()}
       ${recordLinkButton()}
       <div class="window-actions setup-window-actions">
         <button type="button" data-window-action="minimize" aria-label="Minimize setup terminal">minimize</button>
@@ -3341,7 +3345,7 @@ function recordWindow(record) {
       ${pocketBack()}
       <span class="record-window-caption">${escapeHtml(caption)}</span>
       <div class="window-control-group">
-        ${record.section !== "system" ? recordLinkButton(focusedNote?.id) : ""}
+        ${record.section !== "system" ? sideWindowButton() + recordLinkButton(focusedNote?.id) : ""}
         <div class="window-actions">
           <button type="button" data-window-action="minimize" aria-label="Minimize record">minimize</button>
           <button type="button" data-window-action="maximize" aria-label="${state.panelMaximized ? "Restore record" : "Maximize record"}">${state.panelMaximized ? "restore" : "maximize"}</button>
@@ -3917,6 +3921,12 @@ function recordLinkButton(noteId) {
   return `<button class="record-link-button" type="button" ${noteId ? `data-copy-note-link="${escapeHtml(noteId)}"` : "data-copy-record-link"} aria-label="${label}" title="${label}">${pocketIcon('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>')}${caption}</button>`;
 }
 
+// Opens the side window beside this entry, and closes it again.
+function sideWindowButton() {
+  const label = state.side ? "Close side window" : "Open beside";
+  return `<button class="record-link-button side-window-button" type="button" data-side-toggle aria-pressed="${Boolean(state.side)}" aria-label="${label}" title="${label}">${pocketIcon('<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M14 4v16"/>')}</button>`;
+}
+
 function recordLinkFeedback(note = false, unavailable = false) {
   return `<div class="record-link-feedback"><span data-record-copy-status role="status">${unavailable ? "This note is not available in the record." : ""}</span><input aria-label="${note ? "Note" : "Record"} link" type="url" readonly hidden></div>`;
 }
@@ -4021,6 +4031,7 @@ function syncRecordWindowChrome() {
   if (restore) restore.hidden = state.panelOpen || !state.panelMinimized;
   syncDesktopNavigation();
   syncRecordFocus();
+  syncSideWindow();
 }
 
 function removeReadingWindows(workspace) {
@@ -4080,12 +4091,14 @@ function dismissArchiveMenu() {
 function syncRecordWindow() {
   const workspace = root.querySelector(".workspace");
   if (!workspace || !state.bootDismissed || recordMotionController?.busy || root.querySelector(".archive-nav-panel")) return false;
+  const restoreSide = holdSideWindow();
   removeReadingWindows(workspace);
   syncSearchPanel();
   syncRoadmapDialog();
   workspace.insertAdjacentHTML("beforeend", recordBackdrop() + recordWindow(selectedRecord()));
   state.windowSteady = false;
   syncRecordWindowChrome();
+  restoreSide();
   return true;
 }
 
@@ -4102,6 +4115,7 @@ function replaceRecordReadingView(record, focusFile) {
   const file = focusFile ? current.querySelector(`[data-note-file-index="${state.focusedNoteIndex}"]`) : null;
   if (file) file.focus();
   else current.focus({ preventScroll: true });
+  if (state.side?.view === "picker") syncSidePicker();
 }
 
 function openFullEntry() {
@@ -4276,7 +4290,7 @@ function restoreRecord() {
   retained.hidden = false;
   retained.insertAdjacentHTML("beforebegin", recordBackdrop());
   syncRecordWindowChrome();
-  retained.querySelector("[data-window-action='minimize']")?.focus({ preventScroll: true });
+  (sideNode?.hasAttribute("data-over") ? sideNode : retained.querySelector("[data-window-action='minimize']"))?.focus({ preventScroll: true });
 }
 
 function workspaceWindowTray() {
@@ -4292,7 +4306,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.3.12</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.4.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
@@ -4385,6 +4399,7 @@ function syncSection() {
   syncWorkspaceFocus();
   syncSearchPanel();
   syncRecordFocus();
+  syncSideWindow();
   syncMemoryMotion();
   syncMemoryTrace();
   workspace.scrollTop = 0;
@@ -4477,6 +4492,7 @@ function render() {
     </section>
   </main>`;
 
+  const restoreSide = holdSideWindow();
   root.innerHTML = markup;
   syncInstrumentShelf(state.previousActiveSection !== state.activeSection);
   syncMasthead();
@@ -4515,6 +4531,7 @@ function render() {
   syncMemoryMotion();
   syncMemoryTrace();
   syncRecordFocus();
+  restoreSide();
   void initializeSteamDisplay();
 
   if (state.searchOpen) {
@@ -4837,11 +4854,202 @@ async function requestWeather() {
   }
 }
 
+// The side window: an older note, or another entry, read beside the one that is open. It is read-only,
+// belongs to that entry, and never changes the address. The node is kept through every redraw.
+let sideNode = null, sideMain = null, releaseSide = null;
+const sideNotesFor = (record) => record.section === "setup" ? setupNarrativeNotes(record) : noteEntries(record.body);
+
+function openSideWindow() {
+  if (!state.panelOpen || state.side || !selectedRecord()) return;
+  state.side = { view: "picker", query: "", scroll: 0 };
+  syncSideWindow();
+  if (!pocket?.isHandheld()) sideNode?.querySelector("[data-side-find]")?.focus({ preventScroll: true });
+  else sideNode?.focus({ preventScroll: true });
+}
+
+function closeSideWindow() {
+  if (!state.side) return;
+  window.GestaltRecordMotion?.leaveSideWindow(sideNode);
+  state.side = null;
+  syncSideWindow();
+}
+
+function syncSideWindow(still = false) {
+  if (!state.panelOpen && !state.panelMinimized) state.side = null;
+  const main = root.querySelector(".record-window");
+  const shown = Boolean(state.side && main && !main.hidden);
+  if (releaseSide && (!shown || sideMain !== main || !sideNode.isConnected)) {
+    releaseSide();
+    releaseSide = null;
+  }
+  if (!state.side || !main) {
+    sideNode?.remove();
+    sideNode = sideMain = null;
+  } else {
+    const resumed = Boolean(sideNode);
+    if (!sideNode) {
+      const template = document.createElement("template");
+      template.innerHTML = renderSideWindow();
+      sideNode = template.content.firstElementChild;
+      syncSideView();
+    }
+    if (sideNode.previousElementSibling !== main) main.after(sideNode);
+    sideNode.hidden = !shown;
+    if (shown && !releaseSide) {
+      sideMain = main;
+      releaseSide = window.GestaltRecordMotion?.bindSideWindow(sideNode, main, { onClose: closeSideWindow, still: still || resumed });
+    }
+  }
+  const button = main?.querySelector("[data-side-toggle]");
+  if (!button) return;
+  const label = state.side ? "Close side window" : "Open beside";
+  button.setAttribute("aria-pressed", String(Boolean(state.side)));
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
+
+// A redraw replaces everything around the side window: put it back with its scroll, text and focus.
+function holdSideWindow() {
+  if (!sideNode?.isConnected) return () => {};
+  const node = sideNode, body = node.querySelector(".side-window-body"), top = body.scrollTop;
+  const focused = node.contains(document.activeElement) ? document.activeElement : null;
+  return () => {
+    syncSideWindow(true);
+    if (sideNode !== node) return;
+    body.scrollTop = top;
+    focused?.focus({ preventScroll: true });
+  };
+}
+
+function renderSideWindow() {
+  return `<aside class="side-window" role="dialog" tabindex="-1" aria-label="Side window">
+    <header class="window-bar">
+      <button class="side-window-back" type="button" data-side-back hidden>${pocketIcon('<path d="m12 19-7-7 7-7m-7 7h14"/>')}Back</button>
+      <span class="side-window-caption"></span>
+      <div class="window-actions"><button type="button" data-window-action="close" data-side-close aria-label="Close side window">close</button></div>
+    </header>
+    <div class="side-window-find">
+      <input type="search" data-side-find aria-label="Find another entry or note" placeholder="Find another entry or note" autocomplete="off">
+    </div>
+    <div class="side-window-body"></div>
+  </aside>`;
+}
+
+// What the side window is on. An entry or note that is no longer filed falls back to the picker.
+function sideTarget() {
+  const { view, id, noteId, index } = state.side;
+  const record = view === "picker" ? null : records.find((entry) => entry.id === id);
+  if (!record) return { view: "picker" };
+  if (view === "entry") return { view, record };
+  const notes = sideNotesFor(record);
+  const note = noteId ? notes.find((entry) => entry.id === noteId) : notes[index];
+  return note ? { view, record, note } : { view: "entry", record };
+}
+
+function syncSideView() {
+  const { view, record, note } = sideTarget();
+  const picker = view === "picker";
+  sideNode.dataset.view = view;
+  sideNode.setAttribute("aria-label", picker ? "Side window: choose what to read" : `Side window: ${note ? splitNoteTitle(note.title).title : record.title}`);
+  sideNode.querySelector("[data-side-back]").hidden = picker;
+  sideNode.querySelector(".side-window-find").hidden = !picker;
+  sideNode.querySelector(".side-window-caption").textContent = picker ? "// OPEN BESIDE" : `// ${record.title}`;
+  const body = sideNode.querySelector(".side-window-body");
+  body.innerHTML = picker ? renderSidePicker() : note ? renderSideNote(record, note) : renderSideEntry(record);
+  body.scrollTop = picker ? state.side.scroll : 0;
+}
+
+function syncSidePicker() {
+  const body = sideNode?.querySelector(".side-window-body");
+  if (body) body.innerHTML = renderSidePicker();
+}
+
+function showInSide(next) {
+  if (!state.side || !sideNode) return;
+  const body = sideNode.querySelector(".side-window-body");
+  const scroll = state.side.view === "picker" ? body.scrollTop : state.side.scroll;
+  state.side = { view: next.view, id: next.id, noteId: next.noteId, index: next.index, query: state.side.query, scroll };
+  const record = next.view === "entry" ? records.find((entry) => entry.id === next.id) : null;
+  // A field note is its one note: go straight to it, unless its overview was asked for.
+  if (record?.section === "logs" && !next.overview) {
+    const notes = window.GestaltArchiveSearch.listNotes(sideNotesFor(record));
+    if (notes.length === 1) Object.assign(state.side, { view: "note", noteId: notes[0].id, index: notes[0].index });
+  }
+  syncSideView();
+  if (next.view === "picker" && !pocket?.isHandheld()) sideNode.querySelector("[data-side-find]").focus({ preventScroll: true });
+  else sideNode.focus({ preventScroll: true });
+}
+
+// The note already on screen in the entry, so the picker can leave it out.
+function mainNoteIndex(record) {
+  if (record.section === "logs") return noteEntries(record.body).length === 1 ? 0 : -1;
+  return (state.noteFileOpen || state.dashboardNoteReader) && state.focusedNoteIndex !== null ? state.focusedNoteIndex : -1;
+}
+
+function sideNoteRows(record, open = -1) {
+  return window.GestaltArchiveSearch.listNotes(sideNotesFor(record), { title: record.title, open })
+    .map((note) => `<button class="side-row" type="button" data-side-open="note" data-side-id="${escapeHtml(record.id)}"${note.id ? ` data-side-note="${escapeHtml(note.id)}"` : ""} data-side-index="${note.index}"><strong>${escapeHtml(note.title)}</strong>${note.date ? `<small>${note.date}</small>` : ""}</button>`).join("");
+}
+
+function renderSidePicker() {
+  const search = window.GestaltArchiveSearch;
+  const query = state.side.query;
+  if (!query.trim()) {
+    const record = selectedRecord();
+    return `<section class="side-list" aria-label="Notes in this entry"><h3 class="terminal-title">// NOTES IN THIS ENTRY</h3>${sideNoteRows(record, mainNoteIndex(record)) || '<p class="search-empty">No other notes in this entry.</p>'}</section>`;
+  }
+  const lit = (text) => search.highlight(text, query).map((part) => part.hit ? `<mark>${escapeHtml(part.text)}</mark>` : escapeHtml(part.text)).join("");
+  const rows = search.find(records, query, sideNotesFor).map((result) => {
+    const isNote = result.kind === "note";
+    return `<button class="side-row" type="button" data-side-open="${isNote ? "note" : "entry"}" data-side-id="${escapeHtml(result.record.id)}"${isNote ? ` data-side-note="${escapeHtml(result.noteId)}"` : ""}><strong>${lit(isNote ? result.title : result.record.title)}</strong><small>${escapeHtml(result.detail)}</small></button>`;
+  }).join("");
+  return `<section class="side-list" aria-label="Matches"><h3 class="terminal-title">// MATCHES</h3>${rows || '<p class="search-empty">No matching entries or notes.</p>'}</section>`;
+}
+
+function renderSideEntry(record) {
+  const notes = sideNoteRows(record);
+  const setup = record.section === "setup";
+  const specs = setup ? setupProfile(record).specs : [];
+  return `<article class="side-entry">
+    <header class="side-heading"><h2>${escapeHtml(record.title)}</h2><p>${escapeHtml(record.type)} / ${escapeHtml(record.status)} · Updated ${readableDate(recordLastUpdated(record))}</p></header>
+    ${setup || record.section === "logs" ? `${cleanDisplaySummary(record.summary) ? `<section class="record-section"><h3>// OVERVIEW</h3><p>${escapeHtml(record.summary)}</p></section>` : ""}${specs.length ? `<dl class="side-specs">${specs.map((spec) => `<div><dt>${escapeHtml(spec.label)}</dt><dd>${escapeHtml(spec.value)}</dd></div>`).join("")}</dl>` : ""}` : renderOverviewPage(record, true)}
+    ${notes ? `<section class="side-list" aria-label="${escapeHtml(record.title)} notes"><h3 class="terminal-title">// NOTES</h3>${notes}</section>` : ""}
+  </article>`;
+}
+
+function renderSideNote(record, note) {
+  const parts = splitNoteTitle(note.title);
+  const title = parts.title === "Current note" ? record.title : parts.title;
+  return `<article class="side-note">
+    <header class="side-heading">${parts.date ? `<time datetime="${parts.dateTime}">${escapeHtml(parts.date)}</time>` : ""}<h2>${escapeHtml(title)}</h2>${title === record.title ? "" : `<button class="side-entry-link" type="button" data-side-open="entry" data-side-id="${escapeHtml(record.id)}">${escapeHtml(record.title)}</button>`}</header>
+    <div class="record-body">${markdownBody(note.body)}</div>
+  </article>`;
+}
+
+function handleSideClick(target) {
+  if (target.closest("[data-side-close]")) { closeSideWindow(); return; }
+  if (target.closest("[data-side-back]")) { showInSide({ view: "picker" }); return; }
+  const image = target.closest("[data-expand-image]");
+  if (image) {
+    state.expandedImage = { src: image.dataset.expandImage, alt: image.dataset.expandAlt || "" };
+    syncImageLightbox();
+    return;
+  }
+  const row = target.closest("[data-side-open]");
+  if (row) showInSide({ view: row.dataset.sideOpen, id: row.dataset.sideId, noteId: row.dataset.sideNote, index: Number(row.dataset.sideIndex), overview: row.matches(".side-entry-link") });
+}
+
+// Pressing the button must not take the focus first: closing hands it back to where it was.
+document.addEventListener("mousedown", (event) => {
+  if (event.target instanceof Element && event.target.closest("[data-side-toggle]")) event.preventDefault();
+});
+
 let memoryNode = null;
 let recordFocusNode = null;
 let recordFocusCleanup = null;
 function syncRecordFocus() {
-  const node = document.querySelector(".record-window:not([hidden]):not([inert]), .timeline-window, .archive-folder-window");
+  // An entry under the side window is inert for now, but still the open window.
+  const node = document.querySelector(".record-window:not([hidden]):is(:not([inert]), :has(~ .side-window[data-over]:not([hidden]))), .timeline-window, .archive-folder-window");
   if (node === recordFocusNode) return;
   recordFocusCleanup?.();
   recordFocusNode = node;
@@ -4962,6 +5170,9 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  // The side window answers for itself: nothing in it reaches the entry's own controls.
+  if (clickTarget.closest(".side-window")) { if (state.updateHistoryOpen) setUpdateHistory(false); handleSideClick(clickTarget); return; }
+
   if (state.recommendationOpen && !clickTarget.closest(".recommendation-window") && !clickTarget.closest("[data-recommendation-open], [data-recommendation-close]")) {
     setRecommendation(false);
     return;
@@ -4992,6 +5203,12 @@ document.addEventListener("click", (event) => {
   const sectionId = target.dataset.openSection;
   const contentKey = target.dataset.contentKey;
   const windowAction = target.dataset.windowAction;
+
+  if (target.dataset.sideToggle !== undefined) {
+    if (state.side) closeSideWindow();
+    else openSideWindow();
+    return;
+  }
 
   if (target.dataset.notePage !== undefined) {
     stepNotePage(target);
@@ -5212,6 +5429,14 @@ document.addEventListener("input", (event) => {
     return;
   }
 
+  if (target.dataset.sideFind !== undefined) {
+    if (!state.side) return;
+    state.side.query = target.value;
+    syncSidePicker();
+    sideNode.querySelector(".side-window-body").scrollTop = 0;
+    return;
+  }
+
   if (target.dataset.searchInput !== undefined) {
     state.searchQuery = target.value;
     syncSearchPanel();
@@ -5257,6 +5482,14 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     event.stopPropagation();
     syncGameShelf({ search: false });
+    return;
+  }
+
+  if (target instanceof HTMLInputElement && target.dataset?.sideFind !== undefined && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.altKey && ["ArrowDown", "ArrowUp", "Enter"].includes(event.key)) {
+    const list = sideNode?.querySelector(".side-window-body"), search = window.GestaltArchiveSearch;
+    event.preventDefault();
+    if (event.key === "Enter") search?.cursorRow(list)?.click();
+    else search?.moveCursor(list, event.key === "ArrowDown" ? 1 : -1);
     return;
   }
 
@@ -5372,7 +5605,8 @@ document.addEventListener("keydown", (event) => {
   if (state.panelOpen && !event.shiftKey) {
     event.preventDefault();
     event.stopPropagation();
-    closeRecord();
+    if (state.side) closeSideWindow();
+    else closeRecord();
   }
 });
 

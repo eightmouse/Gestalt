@@ -108,6 +108,7 @@ Object.assign(staticLifecycle.context, {
   records: [{ id: "fixture", section: "logs" }],
   syncRecordLinkNotice() {}, syncRecordWindow: () => true
 });
+staticLifecycle.context.sideNode = null;
 vm.runInContext(["openRecord", "usesNoteDirectory"].map(staticFunction).join("\n"), staticLifecycle.context);
 for (const handheld of [true, false]) {
   const { context, timers } = staticLifecycle;

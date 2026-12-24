@@ -2,6 +2,8 @@ declare const recordMotion: {
   readonly paperRevealMs: number;
   readonly accessRevealMs: number;
   focusWithin(node: HTMLElement | null, host?: Window): () => void;
+  bindSideWindow(node: HTMLElement, main: HTMLElement, options: { onClose: () => void; still?: boolean }, host?: Window): () => void;
+  leaveSideWindow(node: HTMLElement | null | undefined, host?: Window): void;
   placeTabIndicator(links: HTMLElement | null, host?: Window): boolean;
   enterTabContent(panel: HTMLElement | null, direction: number, host?: Window): boolean;
   watchImageArrivals(doc?: Document): boolean;

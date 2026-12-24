@@ -25,26 +25,34 @@
     return () => { observer.disconnect(); release(); };
   }
 
+  const tabbableIn = (node) => [...node.querySelectorAll("button, a[href], input, select, textarea, summary, [tabindex]")]
+    .filter((control) => control.tabIndex >= 0 && !control.disabled && control.getClientRects().length && !control.closest("[inert], [hidden]"));
+  // Tab stays inside the open windows and goes round from the last control to the first. With a side
+  // window open that is both of them, the entry first; a window that holds the focus itself starts at its
+  // own first control.
+  function cycleTab(event, node, windows, doc) {
+    const controls = windows.flatMap(tabbableIn);
+    const current = controls.indexOf(doc.activeElement);
+    if (controls.length && current !== -1 && !(event.shiftKey && current === 0) && !(!event.shiftKey && current === controls.length - 1)) return;
+    event.preventDefault();
+    const range = current === -1 && windows.length > 1 ? tabbableIn(node) : controls;
+    (event.shiftKey ? range.at(-1) || node : range[0] || node).focus({ preventScroll: true });
+  }
+
   function focusWithin(node, host = globalThis.window) {
     if (!node) return () => {};
     const doc = host.document;
     const previous = doc.activeElement;
     const releaseReveal = guardEntryReveal(node, host);
-    const tabbable = () => [...node.querySelectorAll("button, a[href], input, select, textarea, summary, [tabindex]")]
-      .filter((control) => control.tabIndex >= 0 && !control.disabled && control.getClientRects().length && !control.closest("[inert], [hidden]"));
     const onKey = (event) => {
       if (event.key !== "Tab" || event.defaultPrevented) return;
-      const controls = tabbable();
       if (node.classList?.contains("is-access-pending")) {
         event.preventDefault();
-        (controls.find((control) => control.matches(".pocket-record-back")) || node).focus({ preventScroll: true });
+        (tabbableIn(node).find((control) => control.matches(".pocket-record-back")) || node).focus({ preventScroll: true });
         return;
       }
-      const current = controls.indexOf(doc.activeElement);
-      if (!controls.length || current === -1 || event.shiftKey && current === 0 || !event.shiftKey && current === controls.length - 1) {
-        event.preventDefault();
-        (event.shiftKey ? controls.at(-1) || node : controls[0] || node).focus({ preventScroll: true });
-      }
+      const side = node.matches?.(".record-window") ? node.parentNode?.querySelector?.(":scope > .side-window:not([hidden]):not([data-closing])") : null;
+      cycleTab(event, node, side ? [node, side] : [node], doc);
     };
     node.addEventListener("keydown", onKey);
     node.focus({ preventScroll: true });
@@ -194,6 +202,117 @@
     }
     return { minimize: (options) => run(options), close: (options) => run(options, true), cancel, destroy: cancel, get busy() { return Boolean(active); } };
   }
+  // The side window: one read-only window beside the entry. This places the pair, slides the entry over,
+  // and looks after focus and Escape; it never touches what is inside the entry, so an editor there keeps
+  // its draft and its caret. Without room for two (the entry would fall under sideMinimum) it opens over
+  // the entry, which waits underneath, still mounted. Returns a cleanup.
+  const sideMinimum = 680;
+  const sideMotion = { duration: 300, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" };
+  const centre = (rect) => rect.left + rect.width / 2;
+  // One press of Escape closes one window: while the key is still down, its repeats do nothing more.
+  function spendEscape(doc) {
+    const onKey = (event) => {
+      if (event.type === "keydown" && event.key === "Escape" && event.repeat) { event.preventDefault(); return; }
+      if (event.key !== "Escape") return;
+      doc.removeEventListener("keydown", onKey, true);
+      doc.removeEventListener("keyup", onKey, true);
+    };
+    doc.addEventListener("keydown", onKey, true);
+    doc.addEventListener("keyup", onKey, true);
+  }
+  function bindSideWindow(node, main, { onClose, still = false } = {}, host = globalThis.window) {
+    const doc = host.document, desk = node.parentNode;
+    let previous = doc.activeElement, escapeHeld = false;
+    const before = main.getBoundingClientRect();
+    function place() {
+      if (!main.isConnected) return;
+      // A field paper is narrower than the minimum to begin with: it only has to keep its own width.
+      desk.removeAttribute("data-side-window");
+      const natural = main.offsetWidth;
+      desk.setAttribute("data-side-window", "beside");
+      const size = Number.parseFloat(host.getComputedStyle(main).getPropertyValue("--desktop-size")) || 1;
+      const beside = host.matchMedia("(min-width: 761px)").matches && main.offsetWidth >= Math.min(sideMinimum * size, natural);
+      if (!beside) desk.setAttribute("data-side-window", "over");
+      // Kept on the window itself, so it still says so while the pair is minimized.
+      if (beside) node.removeAttribute("data-over");
+      else node.setAttribute("data-over", "");
+      const held = !beside && main.contains(doc.activeElement);
+      main.inert = !beside;
+      // Two open windows: neither is modal. On top of the entry, the side window is.
+      main.setAttribute("aria-modal", "false");
+      node.setAttribute("aria-modal", String(!beside));
+      if (held) node.focus({ preventScroll: true });
+      return beside;
+    }
+    function slide(from) {
+      const shift = centre(from) - centre(main.getBoundingClientRect());
+      if (Math.abs(shift) >= 1 && !prefersReducedMotion(host)) main.animate?.([{ translate: `${shift}px 0` }, { translate: "0 0" }], sideMotion);
+    }
+    const escape = (event) => event.key === "Escape" && !event.defaultPrevented && !event.repeat && !event.isComposing && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
+    const close = (event) => { event.preventDefault(); event.stopPropagation(); onClose(); };
+    const onKey = (event) => {
+      if (escape(event)) close(event);
+      else if (event.key === "Tab" && !event.defaultPrevented) cycleTab(event, node, [main, node], doc);
+    };
+    // With the focus nowhere in particular, Escape still means the side window before the entry.
+    const onLooseKey = (event) => {
+      if (event.key === "Escape") escapeHeld = true;
+      if (event.target === doc.body && escape(event) && !main.hasAttribute("data-record-retracting")) close(event);
+    };
+    const onKeyUp = (event) => { if (event.key === "Escape") escapeHeld = false; };
+    // The field last used in the entry, for when the focus comes back to it.
+    const onFocusIn = (event) => { previous = event.target; };
+    const beside = place();
+    if (!still && !prefersReducedMotion(host)) {
+      slide(before);
+      node.animate?.([{ opacity: 0, translate: beside ? "72px 0" : "0 10px" }, { opacity: 1, translate: "0 0" }], sideMotion);
+    }
+    node.addEventListener("keydown", onKey);
+    main.addEventListener("focusin", onFocusIn);
+    doc.addEventListener("keydown", onLooseKey, true);
+    doc.addEventListener("keyup", onKeyUp, true);
+    host.addEventListener("resize", place);
+    const observer = host.ResizeObserver ? new host.ResizeObserver(place) : null;
+    observer?.observe(main);
+    return () => {
+      node.removeEventListener("keydown", onKey);
+      main.removeEventListener("focusin", onFocusIn);
+      doc.removeEventListener("keydown", onLooseKey, true);
+      doc.removeEventListener("keyup", onKeyUp, true);
+      if (escapeHeld) spendEscape(doc);
+      host.removeEventListener("resize", place);
+      observer?.disconnect();
+      const from = main.getBoundingClientRect();
+      desk.removeAttribute("data-side-window");
+      main.setAttribute("aria-modal", "true");
+      // Also when both are being minimized, or the entry would come back unusable.
+      main.inert = false;
+      if (!main.isConnected || main.hidden) return;
+      if (node.hasAttribute("data-leaving")) slide(from);
+      // Back to where the writing was, unless the focus has already moved on.
+      if (doc.activeElement !== doc.body && !node.contains(doc.activeElement)) return;
+      (main.contains(previous) && previous.isConnected ? previous : main).focus({ preventScroll: true });
+    };
+  }
+  // Closing only the side window: a still copy (inert, without ids) slips away while the entry returns to
+  // the centre. Called just before the window itself is removed.
+  function leaveSideWindow(node, host = globalThis.window) {
+    if (!node || node.hidden || prefersReducedMotion(host) || typeof node.animate !== "function") return;
+    node.setAttribute("data-leaving", "");
+    const box = node.getBoundingClientRect();
+    const ghost = node.cloneNode(true);
+    for (const part of [ghost, ...ghost.querySelectorAll("[id]")]) part.removeAttribute("id");
+    ghost.setAttribute("data-closing", "");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.inert = true;
+    Object.assign(ghost.style, { inset: "auto", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, maxBlockSize: "none" });
+    for (const media of ghost.querySelectorAll("video, audio")) { media.autoplay = false; media.pause?.(); }
+    node.parentNode.appendChild(ghost);
+    const body = ghost.querySelector(".side-window-body");
+    if (body) body.scrollTop = node.querySelector(".side-window-body").scrollTop;
+    const remove = () => ghost.remove();
+    ghost.animate([{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "48px 0" }], { duration: 180, easing: "ease-in", fill: "forwards" }).finished.then(remove, remove);
+  }
   // Tabs inside an entry. The underline glides to the tab you chose (placed without motion the first
   // time), and the new content arrives with a short fade and a few pixels of slide in the direction
   // you moved. Reduced Motion: the underline jumps and the content simply appears.
@@ -242,5 +361,5 @@
     return true;
   }
   // accessRevealMs is the whole record access timeline in globals.css: the last panel settles by 1420ms.
-  return Object.freeze({ createController, focusWithin, placeTabIndicator, enterTabContent, markEntrance, watchImageArrivals, paperRevealMs: 740, accessRevealMs: 1500 });
+  return Object.freeze({ createController, focusWithin, bindSideWindow, leaveSideWindow, placeTabIndicator, enterTabContent, markEntrance, watchImageArrivals, paperRevealMs: 740, accessRevealMs: 1500 });
 });

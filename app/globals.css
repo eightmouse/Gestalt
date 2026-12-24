@@ -12556,3 +12556,150 @@ body:has(> .os-behaviour-dialog[open]) { overflow: hidden; }
   .archive-shell > .workspace > .record-window:not(.is-setup-record) .record-heading:not(.is-notes-heading) > p { font-size: calc(14px * var(--desktop-size, 1)); }
   .archive-shell > .workspace > .record-window:not(.is-setup-record):not(.has-reading-layout) .record-layout { padding-block: calc(22px * var(--desktop-size, 1)) calc(20px * var(--desktop-size, 1)); }
 }
+
+/* The side window: one read-only window beside the open entry. The pair is centred as one, the entry
+   narrowing only as far as it must; the numbers live on the workspace so both windows use the same ones.
+   record-motion.js decides between "beside" and "over" (no room for two). */
+.archive-shell > .workspace {
+  --side-gap: calc(16px * var(--desktop-size, 1));
+  --side-room: calc(100vw - var(--sidebar-width) - var(--record-window-margin));
+  --side-inline: clamp(calc(400px * var(--desktop-size, 1)), calc(var(--side-room) * 0.34), calc(480px * var(--desktop-size, 1)));
+  --side-main-max: var(--record-window-inline);
+  --side-main: min(var(--side-main-max), calc(var(--side-room) - var(--side-gap) - var(--side-inline)));
+  --side-start: calc(var(--sidebar-width) + (100vw - var(--sidebar-width) - var(--side-main) - var(--side-gap) - var(--side-inline)) / 2);
+}
+.archive-shell > .workspace:has(> .is-setup-record) { --side-main-max: calc(860px * var(--desktop-size, 1)); }
+.archive-shell > .workspace:has(> .is-setup-record--peripherals) { --side-main-max: calc(1040px * var(--desktop-size, 1)); }
+/* A field paper keeps the size of its sheet. */
+.archive-shell > .workspace:has(> .is-field-paper-reader) { --side-main-max: min(calc(620px * var(--desktop-size, 1)), calc((100dvh - 44px) * 210 / 297)); }
+/* Maximized, the pair fills the desk instead of the entry alone. */
+.archive-shell > .workspace:has(> .record-window.is-maximized) {
+  --side-room: calc(100vw - var(--sidebar-width) - 68px * var(--desktop-size, 1));
+  --side-main-max: 100vw;
+}
+.archive-shell > .workspace:has(> .is-field-paper-reader.is-maximized) { --side-main-max: calc(850px * var(--desktop-size, 1)); }
+
+.side-window {
+  position: fixed;
+  z-index: 61;
+  inset-block: clamp(30px, 6vh, 62px);
+  inset-inline-start: var(--sidebar-width);
+  inset-inline-end: 0;
+  inline-size: min(var(--record-window-inline), calc(100vw - var(--sidebar-width) - var(--record-window-margin)));
+  margin-inline: auto;
+  display: grid;
+  grid-template-rows: calc(42px * var(--desktop-size, 1)) auto minmax(0, 1fr);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 1px solid var(--window-outline);
+  background: rgb(var(--tone-surface, var(--palette-black-8)));
+  box-shadow: 0 28px 78px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(var(--tone-highlight, 255, 255, 255), 0.08);
+  color: var(--text);
+  font-size: calc(16px * var(--desktop-size, 1));
+  contain: layout paint style;
+}
+.side-window[hidden], .side-window [hidden] { display: none !important; }
+.side-window:focus { outline: none; }
+.workspace[data-side-window="beside"] > .side-window { z-index: 60; margin-inline: 0; inset-inline-start: calc(var(--side-start) + var(--side-main) + var(--side-gap)); inset-inline-end: auto; inline-size: var(--side-inline); }
+.archive-shell > .workspace[data-side-window="beside"] > .record-window { inset-inline: var(--side-start) auto; inline-size: var(--side-main); margin-inline: 0; }
+.workspace > .record-window.is-maximized ~ .side-window { inset-block: calc(34px * var(--desktop-size, 1)); }
+.workspace[data-side-window="over"] > .record-window.is-maximized ~ .side-window { inset-inline: calc(var(--sidebar-width) + 34px * var(--desktop-size, 1)) calc(34px * var(--desktop-size, 1)); inline-size: auto; }
+/* Same edges as the entry wherever its own size changes. */
+@media (min-width: 761px) and (max-width: 1180px) {
+  .workspace[data-side-window="over"] > .record-window:not(.is-maximized) ~ .side-window { inline-size: min(820px, calc(100vw - var(--sidebar-width) - 36px)); }
+}
+@media (min-width: 2200px) and (min-height: 1100px) {
+  .workspace > .record-window:not(.is-setup-record, .is-maximized) ~ .side-window { inset-block: calc(82px * var(--desktop-size)) calc(44px * var(--desktop-size)); }
+}
+.side-window[data-closing] { margin: 0; pointer-events: none; }
+/* The entry folds or tucks away and takes the side window with it. */
+.workspace > .record-window[data-record-retracting] ~ .side-window { opacity: 0; translate: 0 14px; pointer-events: none; transition: opacity 180ms ease-in, translate 180ms ease-in; }
+
+.side-window .window-bar { gap: calc(12px * var(--desktop-size, 1)); block-size: 100%; padding: 0 calc(14px * var(--desktop-size, 1)) 0 calc(18px * var(--desktop-size, 1)); }
+.side-window-caption { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--desktop-size, 1)); }
+.side-window .window-actions button { inline-size: calc(26px * var(--desktop-size, 1)); block-size: calc(26px * var(--desktop-size, 1)); }
+.side-window-back, .side-entry-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: calc(13px * var(--desktop-size, 1)) / 1.3 var(--mono);
+  letter-spacing: 0;
+  text-align: start;
+  cursor: var(--cursor-link, pointer);
+}
+.side-window-back svg { inline-size: 1.1em; block-size: 1.1em; }
+:is(.side-window-back, .side-entry-link):is(:hover, :focus-visible) { color: var(--text-strong); text-decoration: underline; text-underline-offset: 4px; }
+
+.side-window-find { padding: calc(14px * var(--desktop-size, 1)) calc(18px * var(--desktop-size, 1)); border-block-end: 1px solid var(--line); }
+.side-window-find input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: calc(8px * var(--desktop-size, 1)) calc(10px * var(--desktop-size, 1));
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-strong);
+  font: calc(14px * var(--desktop-size, 1)) / 1.3 var(--mono);
+}
+.side-window-find input::placeholder { color: var(--muted); opacity: 1; }
+.side-window-find input::-webkit-search-cancel-button { display: none; }
+
+.side-window-body {
+  grid-row: 3;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-dim) transparent;
+  padding: calc(18px * var(--desktop-size, 1)) calc(12px * var(--desktop-size, 1)) calc(28px * var(--desktop-size, 1)) calc(18px * var(--desktop-size, 1));
+}
+.side-window :is(.terminal-title, .record-section h3) { font-size: calc(13px * var(--desktop-size, 1)); font-weight: 400; }
+.side-window .terminal-title { margin: 0 0 calc(8px * var(--desktop-size, 1)); color: var(--muted); }
+.side-list { display: grid; align-content: start; }
+.side-entry > .side-list { margin-block-start: calc(28px * var(--desktop-size, 1)); }
+.side-row {
+  display: grid;
+  gap: 3px;
+  padding: calc(9px * var(--desktop-size, 1)) calc(10px * var(--desktop-size, 1));
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: var(--cursor-link, pointer);
+}
+.side-row strong { color: inherit; font-weight: 400; font-size: calc(15px * var(--desktop-size, 1)); line-height: 1.4; overflow-wrap: anywhere; }
+.side-row small { color: var(--muted); font: calc(12px * var(--desktop-size, 1)) / 1.3 var(--mono); font-variant-numeric: tabular-nums; }
+.side-row mark { background: none; color: var(--text-strong); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.side-row:is(:hover, :focus-visible, [data-cursor]) { background: rgba(var(--tone-ink, var(--palette-ink)), 0.07); color: var(--text-strong); }
+
+.side-heading { margin-block-end: calc(18px * var(--desktop-size, 1)); overflow-wrap: anywhere; }
+.side-heading h2 { margin: calc(4px * var(--desktop-size, 1)) 0; color: var(--text-strong); font: 400 calc(24px * var(--desktop-size, 1)) / 1.2 var(--sans); }
+.side-heading :is(p, time) { margin: 0; color: var(--muted); font-size: calc(13px * var(--desktop-size, 1)); }
+.side-window .record-body { padding: 0; border: 0; background: none; font-size: calc(15px * var(--desktop-size, 1)); }
+.side-window .empty-banner { display: none; }
+.side-specs { display: grid; gap: 6px; margin: calc(18px * var(--desktop-size, 1)) 0 0; font-size: calc(14px * var(--desktop-size, 1)); }
+.side-specs div { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 12px; }
+.side-specs dt { color: var(--muted); }
+.side-specs dd { margin: 0; overflow-wrap: anywhere; }
+.side-window-button[aria-pressed="true"] { border-color: var(--line-strong); color: var(--text-strong); }
+
+@media (max-width: 760px) {
+  .archive-shell > .workspace > .side-window:not([data-closing]) { inset: 0; inline-size: auto; padding: var(--pocket-safe-top) var(--pocket-safe-right) var(--pocket-safe-bottom) var(--pocket-safe-left); border: 0; grid-template-rows: 44px auto minmax(0, 1fr); }
+  .side-window .window-bar { padding-inline: 10px 0; font-family: var(--pocket-mono); }
+  .side-window-caption { font-size: 12px; letter-spacing: 0.08em; }
+  .side-window .window-actions button { inline-size: 44px; block-size: 44px; border-color: transparent; background: none; box-shadow: none; }
+  .side-window-back { min-block-size: 44px; font: 12px / 1.3 var(--pocket-mono); }
+  .side-window-find input { min-block-size: 44px; font-size: 16px; }
+  .side-row, .side-entry-link { min-block-size: 44px; align-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace > .record-window[data-record-retracting] ~ .side-window { transition: none; }
+}

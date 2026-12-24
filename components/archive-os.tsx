@@ -14,6 +14,7 @@ import { renderCipherLetters } from "@/components/archive/headline-text";
 import { PocketBoot, PocketHeader, PocketIndex } from "@/components/archive/pocket-index";
 import pocket, { type PocketBootMode } from "@/public/pocket-index.js";
 import { RecordWindow } from "@/components/archive/record-window";
+import { SideWindow } from "@/components/archive/side-window";
 import {
   getArchiveMetrics,
   noteEntries,
@@ -151,6 +152,14 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   const [inlineNoteFile, setInlineNoteFile] = useState<InlineNoteFile | null>(null);
   const [inlineBusy, setInlineBusy] = useState(false);
   const [inlineDraftWindow, setInlineDraftWindow] = useState<RecordEntry | null>(null);
+  // The side window beside the open entry. It belongs to that entry: it goes when the entry does.
+  const [sideOpen, setSideOpen] = useState(false);
+  const [readingNote, setReadingNote] = useState(-1);
+  useEffect(() => { if (!panelOpen && !panelMinimized) setSideOpen(false); }, [panelOpen, panelMinimized]);
+  const toggleSide = () => {
+    if (sideOpen) recordMotion.leaveSideWindow(shellRef.current?.querySelector<HTMLElement>(".side-window:not([data-closing])"));
+    setSideOpen(!sideOpen);
+  };
   const webSearchState = useRef({ ready: false, busy: true });
   const webSearchAvailable = !panelOpen && !timelineOpen && !roadmapOpen && !osBehaviourOpen && !webSearchOpen && !connectionsOpen && !(inlineRecordId && panelOpen);
   webSearchState.current = { ready: bootComplete && (localMemory === "granted" || localMemory === "session"), busy: !webSearchAvailable || searchOpen || navOpen };
@@ -322,6 +331,10 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
   }, [panelMinimized, panelOpen]);
   const editingInline = Boolean(inlineRecordId && inlineRecordId === recordWindowKey);
   const unsavedInline = Boolean(inlineDraftWindow && selectedId === inlineDraftWindow.id);
+  // The note already on screen in the entry, so the side window's picker can leave it out.
+  const sideOpenNote = !sideOpen || !selectedRecord ? -1
+    : selectedRecord.section === "logs" ? noteEntries(selectedRecord.body).length === 1 ? 0 : -1
+    : editingInline ? initialContent === "notes" ? inlineNoteIndex(noteEntries(selectedRecord.body), inlineNoteFile) : -1 : readingNote;
   const projectDashboardRecords = useMemo(() => [...recordsBySection.projects]
     .sort((a, b) => projectStatusRank(a.status) - projectStatusRank(b.status) || b.updated.localeCompare(a.updated) || a.priority - b.priority), [recordsBySection.projects]);
   const currentGameDisplay = useMemo(() => steamReady ? resolveCurrentGame(steamSnapshot, recordsBySection.games) : null, [steamReady, steamSnapshot, recordsBySection.games]);
@@ -531,6 +544,8 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
     if (!(panelOpen && selectedId === record.id)) sound.play("clack");
     if (publicReader && record.section !== "system") recordLinks.open(window, record.id, noteId);
     if (record.section !== "system") archiveSearch.rememberRecent(record.id);
+    // The side window belongs to its entry, and never covers what was just opened.
+    if (selectedId !== record.id || shellRef.current?.querySelector(".side-window[data-over]:not([data-closing])")) setSideOpen(false);
     setLinkedNoteId(noteId);
     setRecordLinkMissing(false);
     recordSearchReturn.current = searchOpen && (searchKey || handheld) ? { query: searchQuery, key: searchKey } : null;
@@ -624,6 +639,7 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
     setStudioSteamGame(steamGame);
     {
       const draft = newInlineRecord(section, steamGame, undefined, setupGroup);
+      setSideOpen(false);
       stopRecordAccess();
       setRecordAccessComplete(true);
       setInlineDraftWindow(draft);
@@ -1111,7 +1127,13 @@ export function ArchiveOS({ records }: ArchiveOSProps) {
               setPanelMaximized(next);
               memoryState.record("record.resize", { state: next ? "maximized" : "normal" });
             }}
+            sideOpen={sideOpen}
+            onToggleSide={selectedRecord.section !== "system" ? toggleSide : undefined}
+            onNoteChange={setReadingNote}
           />
+        ) : null}
+        {sideOpen && (panelOpen || panelMinimized) && selectedRecord ? (
+          <SideWindow records={archiveRecords} main={selectedRecord} openNote={sideOpenNote} handheld={handheld} minimized={!panelOpen} onClose={toggleSide} />
         ) : null}
 
         <div className="workspace-window-tray">

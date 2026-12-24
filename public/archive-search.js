@@ -17,6 +17,16 @@
     { kind: "command", id: "cmd-logs", title: "Open logs", detail: "Browse field notes", section: "logs" }
   ];
 
+  const readable = (date) => date.split("-").reverse().join(" / ");
+  function noteParts(value) {
+    const raw = value.trim();
+    const prefix = /^(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})\s*[-:\u2013\u2014]?\s*/.exec(raw);
+    return {
+      title: (prefix ? raw.slice(prefix[0].length) : raw).trim() || "Untitled note",
+      date: prefix ? `${prefix[3]}-${prefix[2].padStart(2, "0")}-${prefix[1].padStart(2, "0")}` : ""
+    };
+  }
+
   function buildIndex(records, notesFor) {
     const entries = [];
     for (const record of records) {
@@ -32,10 +42,8 @@
       for (const note of notes) if (note.id) ids.set(note.id, (ids.get(note.id) ?? 0) + 1);
       for (const note of notes) {
         if (!note.id || ids.get(note.id) !== 1 || (note.id === "main" && note.title === "Current note")) continue;
-        const datePrefix = /^(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})\s*[-:\u2013\u2014]?\s*/.exec(note.title.trim());
-        const title = (datePrefix ? note.title.trim().slice(datePrefix[0].length) : note.title).trim() || "Untitled note";
-        const date = datePrefix ? `${datePrefix[3]}-${datePrefix[2].padStart(2, "0")}-${datePrefix[1].padStart(2, "0")}` : "";
-        const detail = date ? `${record.title} \u00b7 ${date.split("-").reverse().join(" / ")}` : record.title;
+        const { title, date } = noteParts(note.title);
+        const detail = date ? `${record.title} \u00b7 ${readable(date)}` : record.title;
         entries.push({
           title: normalize(title), terms: normalize(note.title), date: date || record.updated,
           result: { kind: "note", id: `${record.id}:${note.id}`, noteId: note.id, title, detail, record }
@@ -73,6 +81,12 @@
       ...(latestLog ? [{ kind: "command", id: "cmd-latest-log", title: "Open latest log", detail: latestLog.title, record: latestLog }] : [])
     ].filter((command) => normalize(`${command.title} ${command.detail}`).includes(term));
 
+    return [...matchedCommands, ...rankMatches(records, term, notesFor).slice(0, 6)].slice(0, 8);
+  }
+
+  // Entries and notes that match, best first. A single letter only matches the start of a title.
+  function rankMatches(records, term, notesFor) {
+    const shortQuery = term.length === 1;
     // Both readers replace the record collection when saved content changes.
     let index = indexes.get(records);
     if (!index) {
@@ -91,7 +105,26 @@
     matches.sort((a, b) => a.rank - b.rank
       || (a.result.kind === "note") - (b.result.kind === "note")
       || b.date.localeCompare(a.date) || a.result.record.priority - b.result.record.priority);
-    return [...matchedCommands, ...matches.slice(0, 6).map(({ result }) => result)].slice(0, 8);
+    return matches.map(({ result }) => result);
+  }
+
+  // The side window's find field: entries and notes only, never commands.
+  function find(records, query, notesFor, limit = 14) {
+    const term = normalize(String(query ?? ""));
+    return term ? rankMatches(records, term, notesFor).slice(0, limit) : [];
+  }
+
+  // An entry's notes as a plain list, newest first; undated ones keep their order at the end. `open` is
+  // the note already on screen, left out. A note is remembered by its id, so saving a newer one above it
+  // cannot swap it for another; without a usable id only its place is known.
+  function listNotes(notes, { title = "", open = -1 } = {}) {
+    return notes.map((note, index) => {
+      const parts = noteParts(note.title);
+      const unique = note.id && notes.filter((other) => other.id === note.id).length === 1;
+      return { index, id: unique ? note.id : undefined, title: parts.title === "Current note" ? title || parts.title : parts.title, key: parts.date, date: parts.date ? readable(parts.date) : "", blank: !note.body.trim() };
+    }).filter((note) => !note.blank && note.index !== open)
+      .sort((a, b) => b.key.localeCompare(a.key) || a.index - b.index)
+      .map(({ index, id, title, date }) => ({ index, id, title, date }));
   }
 
   // The palette's empty view: what you opened last, every section, and the system commands.
@@ -190,5 +223,5 @@
     return `${result.kind}:${result.kind === "record" ? result.record.id : result.id}`;
   }
 
-  return Object.freeze({ search, resultKey, parseQuery, home, group, highlight, readRecent, rememberRecent, moveCursor, cursorRow, leavePalette, clearPaletteGhosts });
+  return Object.freeze({ search, find, listNotes, resultKey, parseQuery, home, group, highlight, readRecent, rememberRecent, moveCursor, cursorRow, leavePalette, clearPaletteGhosts });
 });

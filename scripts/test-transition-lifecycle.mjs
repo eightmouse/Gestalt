@@ -29,12 +29,14 @@ workspace.querySelectorAll = (selector) => {
   return [".record-window", ".timeline-window", "[data-record-backdrop]", "[data-timeline-close]"].map((key) => nodes.get(key)).filter(Boolean);
 };
 dashboard.scrollTop = 146;
+let sideSyncs = 0, sideRestores = 0;
 let renders = 0, focusSyncs = 0, navigationSyncs = 0, stopped = 0, completion;
 const context = vm.createContext({
   window: {}, pocket: undefined, syncMemoryTrace() {},
   state: { bootDismissed: true, panelOpen: true, localMemory: "prompt", entryAccessMode: "first", windowSteady: true },
   minimizedRecordWindow: { id: "old" }, recordRenderPending: false,
   root: { querySelector: (selector) => nodes.get(selector) || null },
+  holdSideWindow: () => () => { sideRestores++; }, syncSideWindow: () => { sideSyncs++; },
   syncSearchPanel() {}, syncRoadmapDialog() {}, selectedRecord: () => ({ id: "new" }),
   recordBackdrop: () => "backdrop", recordWindow: (record) => record.id,
   timelineWindow: () => "timeline", syncDesktopNavigation: () => navigationSyncs++, syncRecordFocus: () => focusSyncs++,
@@ -58,6 +60,7 @@ assert.ok(dashboard.classList.values.has("is-muted"));
 assert.equal(renders, 0);
 
 const nested = node(".archive-nav-panel");
+assert.ok(sideRestores >= 1 && sideSyncs >= 1, "Swapping the entry puts the side window back");
 assert.equal(vm.runInContext("syncRecordWindow()", context), false, "The open mobile menu keeps its existing record-opening fallback");
 nested.remove();
 node(".record-window"); node("[data-record-backdrop]");
@@ -260,7 +263,7 @@ const route = vm.createContext({
   recordMotionController: { busy: false },
   stopRecordAccessSequence() {}, render: () => fallback++, workspaceContent: () => `content:${route.state.activeSection}`,
   greeting: () => "Good morning.", dashboardSubtext: () => "Daily note", escapeHtml: String, renderCipherLetters: String,
-  syncRoadmapDialog() { assert.equal(route.state.roadmapOpen, false); }, syncWorkspaceFocus() {}, syncSearchPanel() { assert.equal(route.state.searchOpen, false); }, syncRecordFocus() {},
+  syncRoadmapDialog() { assert.equal(route.state.roadmapOpen, false); }, syncWorkspaceFocus() {}, syncSideWindow() {}, syncSearchPanel() { assert.equal(route.state.searchOpen, false); }, syncRecordFocus() {},
   syncMemoryMotion: () => events.push("legacy sync"), syncMemoryTrace: () => events.push("trace sync"), syncInstrumentShelf() {}, syncMasthead() {},
   sectionRegistryLabels: { projects: "Process Reader", games: "Media Cabinet", logs: "Field Desk", setup: "Setup Manifest", archive: "Field Archive" }
 });

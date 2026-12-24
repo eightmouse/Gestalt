@@ -173,7 +173,7 @@ export function RecordContentPanel({ activeContent, focusedNoteIndex, noteSearch
   return null;
 }
 
-function RecordOverviewPage({ record }: { record: RecordEntry }) {
+export function RecordOverviewPage({ record }: { record: RecordEntry }) {
   const hasHeaderArtwork = Boolean(imageFraming.recordHeadingArtwork(record));
   const showOverviewBanner = !hasHeaderArtwork && (record.section !== "projects" || Boolean(record.banner));
 

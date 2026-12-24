@@ -233,7 +233,7 @@ Object.assign(staticContext, {
   recordLastUpdated: (record) => record.updated,
   gameLogPlacement: () => "session", gameActivityValue: () => "", noteEntries: () => []
 });
-vm.runInContext(["recordWindow", "recordArtwork", "renderHeadingImage", "recordAsideContent", "recordTraceId", "recordLinkButton", "recordLinkFeedback", "pocketIcon", "renderNoteFileSearch", "noteFileSearchIcon", "usesNoteDirectory", "recordReadingDetails"].map((name) => declaration("../static-app.js", name)).join("\n"), staticContext);
+vm.runInContext(["recordWindow", "recordArtwork", "renderHeadingImage", "recordAsideContent", "recordTraceId", "sideWindowButton", "recordLinkButton", "recordLinkFeedback", "pocketIcon", "renderNoteFileSearch", "noteFileSearchIcon", "usesNoteDirectory", "recordReadingDetails"].map((name) => declaration("../static-app.js", name)).join("\n"), staticContext);
 react.noteEntries = () => [];
 function findHeaderElement(node, className) {
   if (!node || typeof node !== "object") return null;

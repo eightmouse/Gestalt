@@ -156,9 +156,10 @@ for (const name of ["ArchiveRecordWindow", "SetupRecordWindow"]) {
   const calls = [];
   const route = vm.createContext({ minimized: false, escapeBlocked: false, editor: null, editorBusy: false, expandedImage: null,
     updateHistoryOpen: false, recommendationOpen: false, closeRecommendation: () => calls.push("recommendation"), noteSearchQuery: "", focusedNote: null, canSearchNoteFiles: false, noteFileSearchOpen: false, updateHistoryRef: { current: null },
+    sideOpen: false, onToggleSide: () => calls.push("side"),
     toggleNoteFileSearch: () => calls.push("game filter"),
     setUpdateHistoryOpen: () => calls.push("history"), setNoteSearchQuery: () => calls.push("filter"), onClose: () => calls.push("record") });
-  const script = `${findFunction("handleRecordEscape").getText(reactAst)}\nconst handler = ${attribute.initializer.expression.getText(reactAst)}; handler;`;
+  const script = `${findFunction("handleRecordEscape").getText(reactAst)}\n${findFunction("handleEditorEscape").getText(reactAst)}\nconst handler = ${attribute.initializer.expression.getText(reactAst)}; handler;`;
   const handler = vm.runInContext(ts.transpileModule(script, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, route);
   for (const { isComposing, ...overrides } of [...ignoredEscapes, { shiftKey: true }]) assert.equal(press(handler, { ...overrides, nativeEvent: { isComposing } }).prevented, false);
   for (const guard of ["minimized", "escapeBlocked", "editor", "editorBusy", ...(name === "SetupRecordWindow" ? ["expandedImage"] : [])]) {
@@ -179,6 +180,16 @@ for (const name of ["ArchiveRecordWindow", "SetupRecordWindow"]) {
     route.noteFileSearchOpen = false;
     route.focusedNoteIndex = 1;
   }
+  route.sideOpen = true;
+  assert.deepEqual(press(handler), { prevented: true, stopped: true });
+  assert.equal(calls.at(-1), "side", `${name} closes the side window before the entry`);
+  route.editor = {};
+  const closed = calls.length;
+  assert.deepEqual(press(handler, { target: { closest: () => null } }), { prevented: true, stopped: true });
+  assert.equal(calls.at(-1), "side", `${name} closes only the side window while editing`);
+  assert.equal(calls.length, closed + 1);
+  assert.equal(press(handler, { target: { closest: (selector) => selector.includes(".record-note-search") } }).prevented, false, "An open search in the editor keeps its own Escape");
+  route.editor = null; route.sideOpen = false;
   assert.deepEqual(press(handler), { prevented: true, stopped: true });
   assert.equal(calls.at(-1), "record");
 }

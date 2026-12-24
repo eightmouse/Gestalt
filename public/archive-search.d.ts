@@ -2,10 +2,13 @@ import type { SearchResult } from "@/components/archive/types";
 import type { RecordEntry } from "@/lib/types";
 import type { ArchiveNote } from "@/public/note-inline.js";
 
+export type ListedNote = { index: number; id?: string; title: string; date: string };
 export type PaletteGroup = { id: string; label: string; items: SearchResult[] };
 
 declare const archiveSearch: {
   search(records: RecordEntry[], query: string, notesFor: (record: RecordEntry) => ArchiveNote[], currentGame?: RecordEntry, latestLog?: RecordEntry): SearchResult[];
+  find(records: RecordEntry[], query: string, notesFor: (record: RecordEntry) => ArchiveNote[], limit?: number): Exclude<SearchResult, { kind: "command" }>[];
+  listNotes(notes: readonly ArchiveNote[], options?: { title?: string; open?: number }): ListedNote[];
   resultKey(result: SearchResult): string;
   parseQuery(query: string): { mode: "all" | "commands" | "notes"; term: string };
   home(records: RecordEntry[], recentIds?: string[]): PaletteGroup[];

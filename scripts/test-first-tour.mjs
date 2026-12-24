@@ -40,6 +40,45 @@ assert.ok(below.left >= 16 && below.left + card.width <= viewport.width - 16);
 const corner = tour.placeCard(rect(1464, 68, 48, 48), card, viewport);
 assert.ok(corner.top >= 16 && corner.left + card.width <= viewport.width - 16, "A corner button keeps the card on screen");
 
+// Someone arriving by a shared link reads the entry first: the tour waits until it is closed, and
+// starts once. (`starts` counts start() reaching its already-open check, where this host stops it.)
+{
+  let entry = null, starts = 0, nextTimer = 0;
+  const timers = new Map();
+  const host = {
+    matchMedia: (query) => ({ matches: !query.includes("reduced-motion") }),
+    setTimeout: (run) => { timers.set(++nextTimer, run); return nextTimer; },
+    clearTimeout: (id) => timers.delete(id),
+    addEventListener() {}, removeEventListener() {},
+    localStorage: store(new Map()),
+    document: {
+      body: {}, documentElement: { setAttribute() {} },
+      querySelector: (selector) => selector === ".record-window" ? entry : selector.startsWith(".gestalt-tour") ? (starts++, {}) : null
+    }
+  };
+  const settle = () => { const due = [...timers.values()]; timers.clear(); due.forEach((run) => run()); };
+  const linked = tour.createTour(host);
+  assert.equal(linked.maybeStart(true), true, "The desk settles first");
+  entry = {};
+  linked.maybeStart(false);
+  assert.equal(timers.size, 0, "The linked entry opening calls the tour off");
+  assert.equal(linked.maybeStart(true), false, "A minimized entry still counts as open");
+  entry = null;
+  linked.maybeStart(true);
+  linked.maybeStart(true);
+  assert.equal(timers.size, 1, "Closing it lets the tour come, once");
+  entry = {};
+  settle();
+  assert.equal(starts, 0, "An entry opened without a word is still never closed by the tour");
+  entry = null;
+  linked.maybeStart(true);
+  settle();
+  assert.equal(starts, 1);
+  linked.maybeStart(true);
+  linked.destroy();
+  assert.equal(timers.size, 0, "Nothing is left waiting after the shell unmounts");
+}
+
 // Both readers start it when the desk settles; Settings replays it; System Tips is for the first
 // visit only; the old landing pop-up and tray Settings button are gone.
 const staticApp = read("static-app.js"), react = read("components/archive-os.tsx"), chrome = read("components/archive/desktop-navigation.tsx");
