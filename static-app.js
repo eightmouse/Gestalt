@@ -331,7 +331,6 @@ const state = {
   noteBrowsePage: undefined,
   noteSearchPage: 0,
   updateHistoryOpen: false,
-  recommendationOpen: false,
   side: null,
   localMemory: initialLocalMemory,
   bootDismissed: false,
@@ -424,7 +423,6 @@ function openRecord(recordId, contentKey = "overview", noteIndex = null, noteId 
   state.noteBrowsePage = undefined;
   state.noteSearchPage = 0;
   state.updateHistoryOpen = false;
-  state.recommendationOpen = false;
   if (!syncRecordWindow()) render();
   startRecordAccessSequence(record.section === "logs");
   if (record.section === "setup" && noteId && !state.noteLinkMissing) {
@@ -471,7 +469,6 @@ function openSection(sectionId) {
   state.noteSearchQuery = "";
   state.focusedNoteIndex = null;
   state.updateHistoryOpen = false;
-  state.recommendationOpen = false;
   if (!syncSection()) render();
 }
 
@@ -485,7 +482,6 @@ function openTimeline() {
   state.searchQuery = "";
   state.noteSearchQuery = "";
   state.updateHistoryOpen = false;
-  state.recommendationOpen = false;
   state.timelineOpen = true;
   state.timelineReturn = null;
   state.roadmapOpen = false;
@@ -530,7 +526,6 @@ function openHome() {
   state.navOpen = false;
   state.noteSearchQuery = "";
   state.updateHistoryOpen = false;
-  state.recommendationOpen = false;
   if (!syncSection()) render();
 }
 
@@ -1383,31 +1378,23 @@ function renderBuiltWith(record) {
 }
 
 // A game's recommendation under Current Progress. A long one shows two lines here; Read more opens
-// the whole of it in its own window over the entry (beside it, once windows tile).
+// the whole of it in the side window.
 const recommendationFoldLength = 300;
 function recommendationParagraphs(text) {
   return text.split(/\n\s*\n/).map((part) => `<p>${escapeHtml(part.trim())}</p>`).join("");
+}
+function recommendationShown(record) {
+  return state.side?.view === "recommendation" && state.side.id === record.id;
 }
 function renderOverviewRecommendation(record, full = false) {
   const text = textBlock(record.recommendation);
   if (!text) return "";
   const long = !full && text.length > recommendationFoldLength;
   const heading = long
-    ? `<div class="section-row"><h3>// RECOMMENDATION</h3><button type="button" class="recommendation-toggle" data-recommendation-open aria-haspopup="dialog" aria-expanded="${Boolean(state.recommendationOpen)}">Read more</button></div>`
+    ? `<div class="section-row"><h3>// RECOMMENDATION</h3><button type="button" class="recommendation-toggle" data-recommendation-open aria-haspopup="dialog" aria-expanded="${recommendationShown(record)}">Read more</button></div>`
     : "<h3>// RECOMMENDATION</h3>";
   return `<section class="record-section record-recommendation">${heading}<div class="recommendation-text"${long ? " data-folded" : ""}>${recommendationParagraphs(text)}</div></section>`;
 }
-function renderRecommendationModal(record) {
-  const text = textBlock(record.recommendation);
-  if (!text || text.length <= recommendationFoldLength) return "";
-  const hidden = state.recommendationOpen ? "" : "hidden";
-  return `<button class="update-history-backdrop" type="button" aria-label="Close recommendation" data-recommendation-close ${hidden}></button>
-  <div class="update-history-window recommendation-window" role="dialog" aria-label="${escapeHtml(record.title)} recommendation" ${hidden}>
-    <header><span>// RECOMMENDATION</span><button type="button" class="recommendation-close" data-recommendation-close aria-label="Close recommendation"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></header>
-    <div class="recommendation-window-body">${recommendationParagraphs(text)}</div>
-  </div>`;
-}
-
 function renderMediaPage(record, title = "MEDIA", prefix = "MEDIA") {
   const mediaSources = recordMediaSources(record, "attachments");
 
@@ -1790,7 +1777,7 @@ function sidebar() {
   return `<aside class="sidebar" id="desktop-archive-sidebar" aria-label="Archive sidebar">
     <div class="brand-block">
       <div class="mobile-brand-meta">
-        <span>v2.4.0</span>
+        <span>v2.5.0</span>
         <span>HANDHELD FIELD MODE</span>
       </div>
       <div class="mobile-clock" aria-label="Archive date">
@@ -1804,7 +1791,7 @@ function sidebar() {
         </button>
       </div>
       <div class="desktop-brand-meta">
-        <span class="version-label">v2.4.0</span>
+        <span class="version-label">v2.5.0</span>
         <span class="desktop-mode-label">OPERATOR DESK MODE</span>
       </div>
       <i aria-hidden="true">-</i>
@@ -1824,7 +1811,7 @@ function sidebar() {
         <div><dt>ACTIVE PRJ</dt><dd>${metrics.activeProjects}</dd></div>
         <div><dt>ACTIVE GAME</dt><dd data-current-game-label>${escapeHtml(currentGameDisplay()?.title || "None")}</dd></div>
         <div><dt>LAST FILED</dt><dd>${escapeHtml(readableDate(metrics.latestActivityDate))}</dd></div>
-        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.4.0</dd></div>
+        <div><dt>OS VERSION</dt><dd>GESTALT OS v2.5.0</dd></div>
       </dl>
     </div>
   </aside>`;
@@ -3339,7 +3326,7 @@ function recordWindow(record) {
   const caption = logs ? "FIELD NOTE" : focusedNote ? `// ${noteTitle === "Current note" ? record.title : noteTitle}` : readingLayout || readingNotes ? `// ${record.title}` : "// ARCHIVE ENTRY";
   const artwork = recordArtwork(record);
 
-  return `<article role="dialog" aria-modal="true" tabindex="-1" class="record-window ${state.panelMaximized ? "is-maximized" : ""} ${state.windowSteady ? "is-steady" : ""} ${state.accessPending ? "is-access-pending" : state.accessComplete ? "is-access-complete" : ""} ${state.updateHistoryOpen || state.recommendationOpen ? "has-index-modal" : ""} ${readingLayout ? "has-reading-layout" : ""} ${logs ? "is-log-record is-field-paper-reader" : ""} ${focusedNote ? "is-note-reader" : readingNotes ? "is-notes-view" : ""}" data-state="${recordStateKey(record.status)}" aria-label="${escapeHtml(record.title)} ${logs || focusedNote ? "note reader" : "archive entry"}">
+  return `<article role="dialog" aria-modal="true" tabindex="-1" class="record-window ${state.panelMaximized ? "is-maximized" : ""} ${state.windowSteady ? "is-steady" : ""} ${state.accessPending ? "is-access-pending" : state.accessComplete ? "is-access-complete" : ""} ${state.updateHistoryOpen ? "has-index-modal" : ""} ${readingLayout ? "has-reading-layout" : ""} ${logs ? "is-log-record is-field-paper-reader" : ""} ${focusedNote ? "is-note-reader" : readingNotes ? "is-notes-view" : ""}" data-state="${recordStateKey(record.status)}" aria-label="${escapeHtml(record.title)} ${logs || focusedNote ? "note reader" : "archive entry"}">
     ${logs ? "" : recordAccessSurfaceMarkup()}
     <header class="window-bar">
       ${pocketBack()}
@@ -3392,7 +3379,7 @@ function recordWindow(record) {
       ${readingLayout ? "" : `<aside class="record-aside">${recordAsideContent(record, contents, activeContent, handheld)}</aside>`}
       `}
     </div>
-    ${focusedNote ? "" : record.section === "games" ? renderRecommendationModal(record) : renderUpdateHistoryModal(record)}
+    ${focusedNote || record.section === "games" ? "" : renderUpdateHistoryModal(record)}
   </article>`;
 }
 
@@ -4306,7 +4293,7 @@ function desktopDirectory() {
   const login = terminalApi?.loginLine?.(state.localMemory === "granted" ? window.GestaltOsBehaviour?.lastSessionLabel?.(bootPreviousSession) : null, records.length) || "";
   const current = rows.find((row) => row.id === state.activeSection) || rows[0];
   return `<section class="desktop-nav-terminal" id="desktop-directory" role="dialog" aria-modal="true" aria-labelledby="desktop-directory-title" aria-hidden="true" inert>
-    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.4.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
+    <header class="desktop-terminal-bar"><span id="desktop-directory-title">Eightmouse@Gestalt: ~ <small>v2.5.0</small></span><div class="window-actions"><button type="button" data-window-action="minimize" data-desktop-terminal-minimize aria-label="Minimize terminal">minimize</button><button type="button" data-window-action="maximize" data-desktop-terminal-maximize aria-label="Maximize terminal">maximize</button><button type="button" data-window-action="close" data-desktop-nav-dismiss aria-label="Close terminal">close</button></div></header>
     <div class="desktop-terminal-body">
       <p class="desktop-terminal-login">${escapeHtml(login)}</p>
       <p class="desktop-terminal-prompt"><span class="desktop-terminal-user">eightmouse@gestalt</span>:~$ <span class="desktop-terminal-command">ls -l</span></p>
@@ -4712,19 +4699,6 @@ function toggleNoteFileSearch(button, open) {
   }
 }
 
-function setRecommendation(open) {
-  state.recommendationOpen = open;
-  const recordWindow = document.querySelector(".record-window");
-  const button = recordWindow?.querySelector("[data-recommendation-open]");
-  recordWindow?.classList.toggle("has-index-modal", open);
-  button?.setAttribute("aria-expanded", String(open));
-  recordWindow?.querySelectorAll(".recommendation-window, .update-history-backdrop[data-recommendation-close]").forEach((node) => { node.hidden = !open; });
-  if (open) {
-    recordWindow?.querySelector(".recommendation-window-body")?.scrollTo(0, 0);
-    recordWindow?.querySelector(".recommendation-close")?.focus({ preventScroll: true });
-  } else button?.focus({ preventScroll: true });
-}
-
 function setUpdateHistory(open) {
   state.updateHistoryOpen = open;
   const recordWindow = document.querySelector(".record-window");
@@ -4859,12 +4833,26 @@ async function requestWeather() {
 let sideNode = null, sideMain = null, releaseSide = null;
 const sideNotesFor = (record) => record.section === "setup" ? setupNarrativeNotes(record) : noteEntries(record.body);
 
-function openSideWindow() {
+function openSideWindow(target = { view: "picker" }) {
   if (!state.panelOpen || state.side || !selectedRecord()) return;
-  state.side = { view: "picker", query: "", scroll: 0 };
+  state.side = { ...target, query: "", scroll: 0 };
   syncSideWindow();
-  if (!pocket?.isHandheld()) sideNode?.querySelector("[data-side-find]")?.focus({ preventScroll: true });
+  if (target.view === "picker" && !pocket?.isHandheld()) sideNode?.querySelector("[data-side-find]")?.focus({ preventScroll: true });
   else sideNode?.focus({ preventScroll: true });
+}
+
+// Read more on a game: the whole recommendation, in place of whatever the side window was on.
+function toggleRecommendation() {
+  const record = selectedRecord();
+  if (!record) return;
+  if (recommendationShown(record)) closeSideWindow();
+  else if (state.side) showInSide({ view: "recommendation", id: record.id });
+  else openSideWindow({ view: "recommendation", id: record.id });
+}
+
+function syncRecommendationToggle() {
+  const record = selectedRecord();
+  if (record) root.querySelector(".record-window [data-recommendation-open]")?.setAttribute("aria-expanded", String(recommendationShown(record)));
 }
 
 function closeSideWindow() {
@@ -4900,6 +4888,7 @@ function syncSideWindow(still = false) {
       releaseSide = window.GestaltRecordMotion?.bindSideWindow(sideNode, main, { onClose: closeSideWindow, still: still || resumed });
     }
   }
+  syncRecommendationToggle();
   const button = main?.querySelector("[data-side-toggle]");
   if (!button) return;
   const label = state.side ? "Close side window" : "Open beside";
@@ -4941,6 +4930,7 @@ function sideTarget() {
   const record = view === "picker" ? null : records.find((entry) => entry.id === id);
   if (!record) return { view: "picker" };
   if (view === "entry") return { view, record };
+  if (view === "recommendation") return { view: textBlock(record.recommendation) ? view : "entry", record };
   const notes = sideNotesFor(record);
   const note = noteId ? notes.find((entry) => entry.id === noteId) : notes[index];
   return note ? { view, record, note } : { view: "entry", record };
@@ -4950,12 +4940,12 @@ function syncSideView() {
   const { view, record, note } = sideTarget();
   const picker = view === "picker";
   sideNode.dataset.view = view;
-  sideNode.setAttribute("aria-label", picker ? "Side window: choose what to read" : `Side window: ${note ? splitNoteTitle(note.title).title : record.title}`);
+  sideNode.setAttribute("aria-label", picker ? "Side window: choose what to read" : `Side window: ${note ? splitNoteTitle(note.title).title : record.title}${view === "recommendation" ? " recommendation" : ""}`);
   sideNode.querySelector("[data-side-back]").hidden = picker;
   sideNode.querySelector(".side-window-find").hidden = !picker;
   sideNode.querySelector(".side-window-caption").textContent = picker ? "// OPEN BESIDE" : `// ${record.title}`;
   const body = sideNode.querySelector(".side-window-body");
-  body.innerHTML = picker ? renderSidePicker() : note ? renderSideNote(record, note) : renderSideEntry(record);
+  body.innerHTML = picker ? renderSidePicker() : note ? renderSideNote(record, note) : view === "recommendation" ? renderSideRecommendation(record) : renderSideEntry(record);
   body.scrollTop = picker ? state.side.scroll : 0;
 }
 
@@ -4968,14 +4958,18 @@ function showInSide(next) {
   if (!state.side || !sideNode) return;
   const body = sideNode.querySelector(".side-window-body");
   const scroll = state.side.view === "picker" ? body.scrollTop : state.side.scroll;
-  state.side = { view: next.view, id: next.id, noteId: next.noteId, index: next.index, query: state.side.query, scroll };
+  state.side = { view: next.view, id: next.id, noteId: next.noteId, index: next.index, query: state.side.query, all: state.side.all, scroll };
   const record = next.view === "entry" ? records.find((entry) => entry.id === next.id) : null;
+  // Read here counts as opened: it is one of the recent entries now.
+  const read = next.view === "entry" || next.view === "note" ? records.find((entry) => entry.id === next.id) : null;
+  if (read && read.section !== "system") window.GestaltArchiveSearch.rememberRecent(read.id);
   // A field note is its one note: go straight to it, unless its overview was asked for.
   if (record?.section === "logs" && !next.overview) {
     const notes = window.GestaltArchiveSearch.listNotes(sideNotesFor(record));
     if (notes.length === 1) Object.assign(state.side, { view: "note", noteId: notes[0].id, index: notes[0].index });
   }
   syncSideView();
+  syncRecommendationToggle();
   if (next.view === "picker" && !pocket?.isHandheld()) sideNode.querySelector("[data-side-find]").focus({ preventScroll: true });
   else sideNode.focus({ preventScroll: true });
 }
@@ -4986,9 +4980,8 @@ function mainNoteIndex(record) {
   return (state.noteFileOpen || state.dashboardNoteReader) && state.focusedNoteIndex !== null ? state.focusedNoteIndex : -1;
 }
 
-function sideNoteRows(record, open = -1) {
-  return window.GestaltArchiveSearch.listNotes(sideNotesFor(record), { title: record.title, open })
-    .map((note) => `<button class="side-row" type="button" data-side-open="note" data-side-id="${escapeHtml(record.id)}"${note.id ? ` data-side-note="${escapeHtml(note.id)}"` : ""} data-side-index="${note.index}"><strong>${escapeHtml(note.title)}</strong>${note.date ? `<small>${note.date}</small>` : ""}</button>`).join("");
+function sideNoteRows(record, notes = window.GestaltArchiveSearch.listNotes(sideNotesFor(record), { title: record.title })) {
+  return notes.map((note) => `<button class="side-row" type="button" data-side-open="note" data-side-id="${escapeHtml(record.id)}"${note.id ? ` data-side-note="${escapeHtml(note.id)}"` : ""} data-side-index="${note.index}"><strong>${escapeHtml(note.title)}</strong>${note.date ? `<small>${note.date}</small>` : ""}</button>`).join("");
 }
 
 function renderSidePicker() {
@@ -4996,7 +4989,12 @@ function renderSidePicker() {
   const query = state.side.query;
   if (!query.trim()) {
     const record = selectedRecord();
-    return `<section class="side-list" aria-label="Notes in this entry"><h3 class="terminal-title">// NOTES IN THIS ENTRY</h3>${sideNoteRows(record, mainNoteIndex(record)) || '<p class="search-empty">No other notes in this entry.</p>'}</section>`;
+    const recent = search.recentEntries(records, record.id);
+    const notes = search.listNotes(sideNotesFor(record), { title: record.title, open: mainNoteIndex(record) });
+    const shown = search.foldNotes(notes, { all: state.side.all, followed: recent.length > 0 });
+    const more = shown.length < notes.length ? `<button class="side-row side-more" type="button" data-side-all>Show all ${notes.length} notes</button>` : "";
+    return `<section class="side-list" aria-label="Notes in this entry"><h3 class="terminal-title">// NOTES IN THIS ENTRY</h3>${sideNoteRows(record, shown) || '<p class="search-empty">No other notes in this entry.</p>'}${more}</section>${recent.length ? `
+    <section class="side-list" aria-label="Recent entries"><h3 class="terminal-title">// RECENT ENTRIES</h3>${recent.map((entry) => `<button class="side-row" type="button" data-side-open="entry" data-side-id="${escapeHtml(entry.id)}"><strong>${escapeHtml(entry.title)}</strong><small>${escapeHtml(`${entry.type} / ${entry.status}`)}</small></button>`).join("")}</section>` : ""}`;
   }
   const lit = (text) => search.highlight(text, query).map((part) => part.hit ? `<mark>${escapeHtml(part.text)}</mark>` : escapeHtml(part.text)).join("");
   const rows = search.find(records, query, sideNotesFor).map((result) => {
@@ -5026,9 +5024,25 @@ function renderSideNote(record, note) {
   </article>`;
 }
 
+function renderSideRecommendation(record) {
+  return `<article class="side-recommendation">
+    <header class="side-heading"><h2>${escapeHtml(record.title)}</h2></header>
+    <section class="record-section"><h3>// RECOMMENDATION</h3><div class="recommendation-text">${recommendationParagraphs(textBlock(record.recommendation))}</div></section>
+  </article>`;
+}
+
 function handleSideClick(target) {
   if (target.closest("[data-side-close]")) { closeSideWindow(); return; }
   if (target.closest("[data-side-back]")) { showInSide({ view: "picker" }); return; }
+  const all = target.closest("[data-side-all]");
+  if (all) {
+    const held = document.activeElement === all, place = [...all.parentNode.children].indexOf(all);
+    state.side.all = true;
+    syncSidePicker();
+    // The row that took this one's place keeps the focus.
+    if (held) sideNode.querySelector(".side-list").children[place]?.focus({ preventScroll: true });
+    return;
+  }
   const image = target.closest("[data-expand-image]");
   if (image) {
     state.expandedImage = { src: image.dataset.expandImage, alt: image.dataset.expandAlt || "" };
@@ -5173,11 +5187,6 @@ document.addEventListener("click", (event) => {
   // The side window answers for itself: nothing in it reaches the entry's own controls.
   if (clickTarget.closest(".side-window")) { if (state.updateHistoryOpen) setUpdateHistory(false); handleSideClick(clickTarget); return; }
 
-  if (state.recommendationOpen && !clickTarget.closest(".recommendation-window") && !clickTarget.closest("[data-recommendation-open], [data-recommendation-close]")) {
-    setRecommendation(false);
-    return;
-  }
-
   if (
     state.updateHistoryOpen &&
     !clickTarget.closest(".update-history-window") &&
@@ -5254,12 +5263,7 @@ document.addEventListener("click", (event) => {
   }
 
   if (target.dataset.recommendationOpen !== undefined) {
-    setRecommendation(true);
-    return;
-  }
-
-  if (target.dataset.recommendationClose !== undefined) {
-    setRecommendation(false);
+    toggleRecommendation();
     return;
   }
 
@@ -5561,12 +5565,6 @@ document.addEventListener("keydown", (event) => {
   if (state.navOpen) {
     state.navOpen = false;
     render();
-    return;
-  }
-
-  if (state.recommendationOpen) {
-    event.preventDefault();
-    setRecommendation(false);
     return;
   }
 

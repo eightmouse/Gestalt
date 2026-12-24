@@ -25,8 +25,8 @@ function compile(source, globals = {}) {
   return context;
 }
 const common = ["getRecordContents", "recordMediaSources", "hasRecordAttachments", "contentOrdinal"];
-const react = compile(`${functions("components/archive/record-utils.ts", ["metaText", "decodeTextBlock"])}\n${functions("components/archive/record-content.tsx", [...common, "getTextList", "SampleGrid", "AttachmentGrid", "RecordContentPanel", "RecordOverviewPage", "InlineVideo", "BuiltWith", "OverviewRecommendation", "recommendationParagraphs", "RecommendationModal"])}\nexports.samples = SampleGrid; exports.attachments = AttachmentGrid; exports.overview = RecordOverviewPage; exports.recommendationModal = RecommendationModal;`, { noteInline: require("../public/note-inline.js"), recommendationFoldLength: 300, useContext, useEffect, useRef, X: () => null, RecommendationWindow: createContext({ open: false, onOpen() {} }) });
-const staticContext = compile(functions("static-app.js", [...common, "textList", "textBlock", "escapeHtml", "normalizeContentKey", "renderSamplePage", "renderMediaPage", "renderTechnicalPage", "renderOverviewPage", "renderBuiltWith", "renderOverviewRecommendation", "recommendationParagraphs", "renderRecommendationModal"]), { state: { activeContent: "overview" }, recommendationFoldLength: 300 });
+const react = compile(`${functions("components/archive/record-utils.ts", ["metaText", "decodeTextBlock"])}\n${functions("components/archive/record-content.tsx", [...common, "getTextList", "SampleGrid", "AttachmentGrid", "RecordContentPanel", "RecordOverviewPage", "InlineVideo", "BuiltWith", "OverviewRecommendation", "recommendationText", "recommendationParagraphs"])}\n${functions("components/archive/side-window.tsx", ["SideRecommendation"])}\nexports.samples = SampleGrid; exports.attachments = AttachmentGrid; exports.overview = RecordOverviewPage; exports.sideRecommendation = SideRecommendation; exports.recommendationText = recommendationText; exports.Opener = RecommendationOpener;`, { noteInline: require("../public/note-inline.js"), recommendationFoldLength: 300, useContext, useEffect, useRef, RecommendationOpener: createContext({ open: false, onToggle() {} }) });
+const staticContext = compile(functions("static-app.js", [...common, "textList", "textBlock", "escapeHtml", "normalizeContentKey", "renderSamplePage", "renderMediaPage", "renderTechnicalPage", "renderOverviewPage", "renderBuiltWith", "renderOverviewRecommendation", "recommendationShown", "recommendationParagraphs", "renderSideRecommendation"]), { state: { activeContent: "overview" }, recommendationFoldLength: 300 });
 const base = { id: "fixture", title: "Fixture", section: "projects", banner: "/media/header.png", body: "", meta: {} };
 const staticRecord = (record) => ({ ...record, ...record.meta });
 const keys = (items) => Array.from(items, (item) => item.key);
@@ -123,19 +123,26 @@ for (const [section, banner, marker] of [["projects", "", null], ["projects", "/
   for (const html of render({ ...game, meta: { recommendation: long }, recommendation: long })) {
     assert.ok(html.includes("data-folded") && html.includes("Read more") && html.includes('aria-expanded="false"') && html.includes("data-recommendation-open"), "A long recommendation folds, with Read more");
   }
-  // Read more opens the whole of it in its own window over the entry.
+  // Read more opens the whole of it in the side window, and says whether it is showing there.
   const longGame = { ...game, meta: { recommendation: long }, recommendation: long };
   staticContext.record = longGame;
-  for (const html of [renderToStaticMarkup(createElement(react.exports.recommendationModal, { record: longGame, onClose() {} })), vm.runInContext("renderRecommendationModal(record)", staticContext)]) {
-    assert.ok(html.includes("recommendation-window") && html.includes("// RECOMMENDATION") && html.includes("Close recommendation") && html.includes(long.trim().slice(0, 60)), "The reading window holds the whole recommendation");
+  for (const html of [renderToStaticMarkup(createElement(react.exports.sideRecommendation, { record: longGame, text: react.exports.recommendationText(longGame) })), vm.runInContext("renderSideRecommendation(record)", staticContext)]) {
+    assert.ok(html.includes("<h2>Fixture</h2>") && html.includes("// RECOMMENDATION") && html.includes(long.trim()) && !html.includes("data-folded") && !html.includes("Read more"), "The side window holds the whole recommendation, under the game's name");
   }
-  staticContext.record = { ...game, meta: {}, recommendation: "Short and sweet." };
-  assert.equal(vm.runInContext("renderRecommendationModal(record)", staticContext), "", "A short one needs no window");
+  staticContext.state.side = { view: "recommendation", id: longGame.id };
+  assert.ok(vm.runInContext("renderOverviewPage(record)", staticContext).includes('aria-expanded="true"'));
+  staticContext.state.side = { view: "recommendation", id: "another-game" };
+  assert.ok(vm.runInContext("renderOverviewPage(record)", staticContext).includes('aria-expanded="false"'));
+  staticContext.state.side = null;
+  assert.ok(renderToStaticMarkup(createElement(react.exports.Opener.Provider, { value: { open: true, onToggle() {} } }, createElement(react.exports.overview, { record: longGame }))).includes('aria-expanded="true"'));
+  const besideText = [renderToStaticMarkup(createElement(react.exports.Opener.Provider, { value: null }, createElement(react.exports.overview, { record: longGame }))), vm.runInContext("renderOverviewPage(record, true)", staticContext)];
+  for (const html of besideText) assert.ok(html.includes(long.trim()) && !html.includes("Read more"), "Another game read in the side window shows its recommendation in full");
   for (const html of render({ ...game, meta: {} })) assert.ok(!html.includes("RECOMMENDATION") && !html.includes("stays pending"), "No recommendation, no section (no placeholder)");
   assert.deepEqual(keys(vm.runInContext("getRecordContents(record)", react).length ? (react.record = game, vm.runInContext("getRecordContents(record)", react)) : []), ["overview", "notes"], "Games: Overview and Notes only");
-  const app = read("static-app.js");
-  assert.ok(app.includes("if (target.dataset.recommendationOpen !== undefined) {") && /if \(state\.recommendationOpen\) \{\s+event\.preventDefault\(\);\s+setRecommendation\(false\);/.test(app), "Pages opens it, and Esc closes it before the entry");
-  assert.ok(read("components/archive/record-window.tsx").includes("if (recommendationOpen) closeRecommendation();"), "So does the Studio");
+  const app = read("static-app.js"), styles = read("app/globals.css");
+  assert.match(app, /if \(target\.dataset\.recommendationOpen !== undefined\) \{\s+toggleRecommendation\(\);/);
+  for (const source of [app, styles, read("components/archive/record-window.tsx"), read("components/archive/record-content.tsx")]) assert.doesNotMatch(source, /recommendation-window|recommendation-close|RecommendationModal/, "The old window is gone");
+  for (const name of [".update-history-window {", ".update-history-backdrop {", ".record-window.has-index-modal .record-layout {"]) assert.ok(styles.includes(name), "Update history keeps its styles");
 }
 const windowSource = read("components/archive/record-window.tsx");
 assert.match(windowSource, /contents\.some\(\(item\) => item\.key === requestedContent\) \? requestedContent : logs \? "notes" : "overview"/, "Logs open Notes; other records settle a removed tab to Overview");

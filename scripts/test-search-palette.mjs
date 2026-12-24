@@ -94,6 +94,17 @@ assert.ok(archiveSearch.search(records, ">set", noteEntries).some((item) => item
 assert.ok(archiveSearch.search(records, "#distant", noteEntries).every((item) => item.kind === "note"), "# searches notes only");
 assert.ok(archiveSearch.search(records, "#distant", noteEntries).length > 0);
 assert.deepEqual(archiveSearch.highlight("Monster Hunter", "hunt"), [{ text: "Monster ", hit: false }, { text: "Hunt", hit: true }, { text: "er", hit: false }]);
+// Nobody types ™ or a colon: titles match without them, and the highlight still covers the real title.
+{
+  const titled = (id, title) => ({ id, title, type: "Play Log", status: "Draft", section: "games", summary: "", updated: "2026-12-01", priority: 1, body: "" });
+  const shelf = [titled("three", "DARK SOULS™ III"), titled("one", "DARK SOULS™: REMASTERED")];
+  const ids = (query) => archiveSearch.find(shelf, query, () => []).map((result) => result.record.id);
+  assert.deepEqual(ids("dark souls iii"), ["three"]);
+  assert.deepEqual(ids("DARK SOULS™ III"), ["three"], "The exact title still works");
+  assert.deepEqual(ids("dark souls remastered"), ["one"]);
+  assert.deepEqual(ids("™"), [], "A lone sign is an empty search");
+  assert.deepEqual(archiveSearch.highlight("DARK SOULS™ III", "souls iii"), [{ text: "DARK ", hit: false }, { text: "SOULS™ III", hit: true }]);
+}
 const recentStore = new Map([["gestalt.local-memory", "granted"]]);
 const recentStorage = { getItem: (key) => recentStore.get(key) ?? null, setItem: (key, value) => recentStore.set(key, value) };
 archiveSearch.rememberRecent("game", recentStorage); archiveSearch.rememberRecent("log", recentStorage); archiveSearch.rememberRecent("game", recentStorage);

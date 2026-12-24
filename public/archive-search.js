@@ -3,7 +3,19 @@
   else root.GestaltArchiveSearch = factory();
 })(globalThis, function () {
   const indexes = new WeakMap();
-  const normalize = (value) => value.trim().toLowerCase();
+  // Text as someone would type it: lower case, without ™ ® © or colons, so "dark souls iii" finds
+  // "DARK SOULS™ III". `at` maps each letter back to its place in the original, for highlighting.
+  function fold(value) {
+    let text = "";
+    const at = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const letter = /[\u2122\u00ae\u00a9:]/.test(value[index]) ? "" : /\s/.test(value[index]) ? " " : value[index].toLowerCase();
+      if (letter === " " && (!text || text.endsWith(" "))) continue;
+      for (const part of letter) { text += part; at.push(index); }
+    }
+    return { text, at };
+  }
+  const normalize = (value) => fold(value).text.trim();
 
   const commands = [
     { kind: "command", id: "cmd-dashboard", title: "Open dashboard", detail: "Jump to system snapshot", section: "system" },
@@ -149,9 +161,19 @@
       if (local.getItem("gestalt.local-memory") === "granted") local.setItem(recentKey, JSON.stringify(next));
     } catch { /* This page still remembers. */ }
   }
-  function home(records, recentIds = readRecent()) {
+  // The entries behind that list, without the one named (the side window leaves out the open entry).
+  function recentEntries(records, without, recentIds = readRecent()) {
     const byId = new Map(records.map((record) => [record.id, record]));
-    const recent = recentIds.map((id) => byId.get(id)).filter((record) => record && record.section !== "system").slice(0, 4)
+    return recentIds.map((id) => byId.get(id)).filter((record) => record && record.section !== "system" && record.id !== without).slice(0, 4);
+  }
+  // The side window's own list of notes: with entries listed under it, a long one shows only the newest,
+  // so they stay in sight. Never folded to hide a single row.
+  const notesShown = 4;
+  function foldNotes(notes, { all = false, followed = false } = {}) {
+    return all || !followed || notes.length <= notesShown + 1 ? notes : notes.slice(0, notesShown);
+  }
+  function home(records, recentIds = readRecent()) {
+    const recent = recentEntries(records, undefined, recentIds)
       .map((record) => ({ kind: "record", record, detail: `${record.type} / ${record.status}` }));
     const command = (id) => commands.find((entry) => entry.id === id);
     // System first, Recent last. No "Go to" list: the sidebar and Terminal already go everywhere,
@@ -173,9 +195,11 @@
   function highlight(text, query) {
     const value = String(text ?? "");
     const { term } = parseQuery(query);
-    const at = term ? value.toLowerCase().indexOf(term) : -1;
-    if (at < 0) return [{ text: value, hit: false }];
-    return [{ text: value.slice(0, at), hit: false }, { text: value.slice(at, at + term.length), hit: true }, { text: value.slice(at + term.length), hit: false }].filter((part) => part.text);
+    const folded = fold(value);
+    const found = term ? folded.text.indexOf(term) : -1;
+    if (found < 0) return [{ text: value, hit: false }];
+    const from = folded.at[found], to = folded.at[found + term.length - 1] + 1;
+    return [{ text: value.slice(0, from), hit: false }, { text: value.slice(from, to), hit: true }, { text: value.slice(to), hit: false }].filter((part) => part.text);
   }
 
   // The palette's cursor: ↑↓ move it over the rows (wrapping), Enter opens the row under it. With
@@ -223,5 +247,5 @@
     return `${result.kind}:${result.kind === "record" ? result.record.id : result.id}`;
   }
 
-  return Object.freeze({ search, find, listNotes, resultKey, parseQuery, home, group, highlight, readRecent, rememberRecent, moveCursor, cursorRow, leavePalette, clearPaletteGhosts });
+  return Object.freeze({ search, find, listNotes, recentEntries, foldNotes, resultKey, parseQuery, home, group, highlight, readRecent, rememberRecent, moveCursor, cursorRow, leavePalette, clearPaletteGhosts });
 });

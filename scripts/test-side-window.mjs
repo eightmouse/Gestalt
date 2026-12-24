@@ -34,6 +34,18 @@ assert.equal(found.length, 1);
 assert.ok(JSON.stringify(found[0]).includes(id("a")), "A match on a note leads to that note");
 assert.equal(archiveSearch.find(records, "game", notesFor, 1).length, 1);
 
+// Under the notes: what was opened last, without the open entry, system records or anything gone.
+const filed = ["game", "a", "b", "c", "d", "sys"].map((name) => ({ id: name, section: name === "sys" ? "system" : "games", title: name }));
+const recentIds = (without, ids) => archiveSearch.recentEntries(filed, without, ids).map((record) => record.id);
+assert.deepEqual(recentIds("game", ["game", "sys", "a", "gone", "b"]), ["a", "b"]);
+assert.deepEqual(recentIds("game", ["a", "b", "game", "c", "d"]), ["a", "b", "c", "d"], "Up to four, newest first");
+assert.deepEqual(recentIds("game", ["game"]), [], "Nothing to list, nothing listed");
+const many = Array.from({ length: 20 }, (_, index) => ({ index }));
+assert.equal(archiveSearch.foldNotes(many, { followed: true }).length, 4, "A long list of notes leaves room for the entries under it");
+assert.equal(archiveSearch.foldNotes(many, { followed: true, all: true }).length, 20);
+assert.equal(archiveSearch.foldNotes(many).length, 20, "With nothing under it, nothing is held back");
+assert.equal(archiveSearch.foldNotes(many.slice(0, 5), { followed: true }).length, 5, "Never folded to hide one row");
+
 // Placement, focus and Escape.
 class Events {
   listeners = new Map();
@@ -189,7 +201,7 @@ assert.ok(pagesRule);
 const drops = (selected, over) => vm.runInNewContext(pagesRule, { state: { selectedId: selected }, record: { id: "game" }, sideNode: { hasAttribute: () => over } });
 assert.deepEqual([drops("game", false), drops("game", true), drops("other", false)], [false, true, true]);
 assert.equal(Boolean(vm.runInNewContext(pagesRule, { state: { selectedId: "game" }, record: { id: "game" }, sideNode: null })), false);
-const studioRule = read("components/archive-os.tsx").match(/if \((selectedId !== record\.id[^\n]*)\) setSideOpen\(false\);/)?.[1];
+const studioRule = read("components/archive-os.tsx").match(/if \((selectedId !== record\.id[^\n]*)\) setSide\(null\);/)?.[1];
 assert.ok(studioRule);
 const studioDrops = (selectedId, over) => Boolean(vm.runInNewContext(studioRule, { selectedId, record: { id: "game" }, shellRef: { current: { querySelector: (selector) => { assert.match(selector, /\[data-over\]/); return over ? {} : null; } } } }));
 assert.deepEqual([studioDrops("game", false), studioDrops("game", true), studioDrops("other", false)], [false, true, true]);
@@ -208,8 +220,9 @@ for (const over of [true, false]) {
 
 // A one-note log opens on its note from the picker, and on its overview from the link under the title.
 const sideWindow = { querySelector: () => ({ scrollTop: 0, focus() {} }), focus() {} };
+const remembered = [];
 const show = vm.createContext({ state: {}, sideNode: sideWindow, pocket: undefined, records: [{ id: "log", section: "logs", body: "One field note." }],
-  window: { GestaltArchiveSearch: archiveSearch }, sideNotesFor: notesFor, syncSideView() {}, closeSideWindow() {}, syncImageLightbox() {} });
+  window: { GestaltArchiveSearch: { ...archiveSearch, rememberRecent: (entry) => remembered.push(entry) } }, sideNotesFor: notesFor, syncSideView() {}, syncRecommendationToggle() {}, closeSideWindow() {}, syncImageLightbox() {} });
 vm.runInContext(["showInSide", "handleSideClick"].map((name) => declaration("static-app.js", name, ts.ScriptKind.JS)).join("\n"), show);
 const clickOn = (link) => {
   show.state.side = { view: "picker", query: "", scroll: 0 };
@@ -219,6 +232,37 @@ const clickOn = (link) => {
 };
 assert.equal(clickOn(false), "note");
 assert.equal(clickOn(true), "entry", "The entry link shows the overview");
+assert.deepEqual(remembered, ["log", "log"], "An entry read here counts as recently opened");
+show.records.push({ id: "sys", section: "system", body: "" });
+vm.runInContext('showInSide({ view: "entry", id: "sys" }); showInSide({ view: "picker" })', show);
+assert.equal(remembered.length, 2, "System records and the picker do not");
+
+// The public reader's picker: notes, then recent entries; only matches once something is typed.
+{
+  const context = vm.createContext({ state: { side: { query: "" } }, records: [], sideNotesFor: () => notes, mainNoteIndex: () => -1, escapeHtml: String,
+    selectedRecord: () => ({ id: "game", title: "Game" }), window: { GestaltArchiveSearch: { ...archiveSearch, recentEntries: () => context.recent, find: () => [] } }, recent: [] });
+  vm.runInContext(["renderSidePicker", "sideNoteRows"].map((name) => declaration("static-app.js", name, ts.ScriptKind.JS)).join("\n"), context);
+  const picker = () => vm.runInContext("renderSidePicker()", context);
+  assert.ok(!picker().includes("RECENT ENTRIES"), "No recent entries, no heading");
+  context.recent = [{ id: "other", title: "Second game", type: "Play Log", status: "Playing" }];
+  assert.ok(picker().indexOf("// RECENT ENTRIES") > picker().indexOf("// NOTES IN THIS ENTRY"));
+  assert.ok(picker().includes('data-side-open="entry" data-side-id="other"') && picker().includes("Play Log / Playing"));
+  context.sideNotesFor = () => Array.from({ length: 9 }, (_, index) => ({ title: `0${index + 1} / 12 / 2026 - Note`, body: "Text" }));
+  assert.ok(picker().includes("Show all 9 notes") && picker().match(/data-side-open="note"/g).length === 4);
+  context.state.side.all = true;
+  assert.ok(!picker().includes("Show all") && picker().match(/data-side-open="note"/g).length === 9);
+  context.state.side.query = "second";
+  assert.ok(!picker().includes("RECENT ENTRIES") && !picker().includes("NOTES IN THIS ENTRY"));
+}
+
+// Read more: opens the recommendation, replaces what is there, and closes it again.
+{
+  const steps = [];
+  const context = vm.createContext({ state: { side: null }, selectedRecord: () => ({ id: "game" }), closeSideWindow: () => steps.push("close"), openSideWindow: (target) => steps.push(`open ${target.view} ${target.id}`), showInSide: (target) => steps.push(`replace ${target.view} ${target.id}`) });
+  vm.runInContext(["recommendationShown", "toggleRecommendation"].map((name) => declaration("static-app.js", name, ts.ScriptKind.JS)).join("\n"), context);
+  for (const side of [null, { view: "note", id: "game" }, { view: "recommendation", id: "game" }]) { context.state.side = side; vm.runInContext("toggleRecommendation()", context); }
+  assert.deepEqual(steps, ["open recommendation game", "replace recommendation game", "close"]);
+}
 
 // Read-only, and the address stays with the entry.
 const studioSide = read("components/archive/side-window.tsx");

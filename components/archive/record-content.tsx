@@ -210,36 +210,24 @@ function BuiltWith({ record }: { record: RecordEntry }) {
 }
 
 // A game's recommendation under Current Progress. A long one shows two lines here; Read more opens
-// the whole of it in its own window over the entry (beside it, once windows tile). The entry window
-// provides the opener; without one (a preview), the text simply shows in full.
+// the whole of it in the side window. The entry window provides the opener; without one (a preview), the text simply shows in full.
 const recommendationFoldLength = 300;
-export const RecommendationWindow = createContext<{ open: boolean; onOpen: () => void } | null>(null);
-function recommendationParagraphs(text: string) {
+export const RecommendationOpener = createContext<{ open: boolean; onToggle: () => void } | null>(null);
+export function recommendationText(record: RecordEntry) {
+  return metaText(record.meta.recommendation).trim();
+}
+export function recommendationParagraphs(text: string) {
   return text.split(/\n\s*\n/).map((part, index) => <p key={index}>{part.trim()}</p>);
 }
 function OverviewRecommendation({ record }: { record: RecordEntry }) {
-  const opener = useContext(RecommendationWindow);
-  const text = metaText(record.meta.recommendation).trim();
+  const opener = useContext(RecommendationOpener);
+  const text = recommendationText(record);
   if (!text) return null;
   const long = Boolean(opener) && text.length > recommendationFoldLength;
   return <section className="record-section record-recommendation">
-    {long ? <div className="section-row"><h3>// RECOMMENDATION</h3><button type="button" className="recommendation-toggle" data-recommendation-open="" aria-haspopup="dialog" aria-expanded={opener?.open ?? false} onClick={opener?.onOpen}>Read more</button></div> : <h3>// RECOMMENDATION</h3>}
+    {long ? <div className="section-row"><h3>// RECOMMENDATION</h3><button type="button" className="recommendation-toggle" data-recommendation-open="" aria-haspopup="dialog" aria-expanded={opener?.open ?? false} onClick={opener?.onToggle}>Read more</button></div> : <h3>// RECOMMENDATION</h3>}
     <div className="recommendation-text" data-folded={long ? "" : undefined}>{recommendationParagraphs(text)}</div>
   </section>;
-}
-
-export function RecommendationModal({ record, onClose }: { record: RecordEntry; onClose: () => void }) {
-  const close = useRef<HTMLButtonElement>(null);
-  const text = metaText(record.meta.recommendation).trim();
-  useEffect(() => { close.current?.focus({ preventScroll: true }); }, []);
-  if (!text) return null;
-  return <>
-    <button className="update-history-backdrop" type="button" aria-label="Close recommendation" onClick={onClose} />
-    <div className="update-history-window recommendation-window" role="dialog" aria-label={`${record.title} recommendation`}>
-      <header><span>// RECOMMENDATION</span><button ref={close} type="button" className="recommendation-close" aria-label="Close recommendation" onClick={onClose}><X size={14} aria-hidden="true" /></button></header>
-      <div className="recommendation-window-body">{recommendationParagraphs(text)}</div>
-    </div>
-  </>;
 }
 
 function RecordBanner({ record }: { record: RecordEntry }) {
