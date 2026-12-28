@@ -5,7 +5,7 @@ type: "Project Log"
 status: "Active"
 started: "2026-12-14"
 updated: "2026-12-14"
-notedAt: "2026-12-15T07:00:39.677Z"
+notedAt: "2026-12-28T13:32:36.645Z"
 summary: "SIERO is a free desktop app for Granblue Fantasy that helps you figure out what to bring to a fight. It is the answer to the questions everyone ends up asking: \"I don't have that character, what works instead?\", \"Is this weapon worth using here?\", \"Why isn't my team clearing?\" Tell it what you own and which fight you are preparing for. SIERO works out a team that fits your collection (class and skills, party, weapon grid and summons) and shows its reasoning, so you can understand it, change it and make it yours."
 samples: ["/media/records/siero/1797318038594-screenshot-2026-12-15-145943.png"]
 progress: 35
@@ -13,6 +13,54 @@ priority: 50
 technicalStack: "Rust\nPython\nSvelte\nHTML\nCSS\nTypeScript\nJavaScript"
 milestones: "Engine|40|In Progress"
 ---
+:::note 22 / 12 / 2026 - Update {#n-1fca601ad32b4186aa7ee2ecb191f9f4}
+I'm at an interesting point with SIERO. The app is substantially more mature than it was a week ago, but I've spent the last few engineering batches improving the foundations rather than introducing major new features.
+
+If I had to separate where the app is today from how far I am from public alpha.
+![](/media/records/siero/1798464367110-screenshot-2026-12-28-212541.png)
+
+## **What SIERO can already do**
+Current standard app is capable of:
+- Managing a persistent, physical-copy-based Inventory.
+- Recognizing characters, weapons and summons from screenshots.
+- Generating teams from owned equipment across all six elements.
+- Automatically selecting characters, MC classes, skills, weapon grids and summons.
+- Reacting to confirmed equipment configurations.
+- Explaining encounter requirements, equipment contributions and alternatives.
+- Displaying recorded community teams separately from generated recommendations.
+
+That's already a substantial, especially considering that the original challenge was whether an independent team-building engine was even feasible.
+
+## **What I'm currently finishing**
+The combined checkpoint `652269a` contains three improvements that haven't reached my standards  yet.
+Once combined verification passes, we can prepare a review executable, let you test it, and subsequently promote it.
+
+## **What still separates it from alpha**
+**Mechanical intelligence**
+Missing summon-role effects, damage-cap ranking, Overskills, character synergy, conditional effects and better encounter-specific evaluation.
+
+**Progression advisor**
+Meaningful equipment upgrades, missing-character alternatives, farming recommendations and explanations of why a replacement would improve a composition.
+
+**Collection system completion**
+Independent-player recognition qualification, import undo, explicit feature gating and remaining recognition coverage.
+
+**Visual and experiential polish**
+Stage-specific artwork, missing assets, theme consistency, Settings refinements, startup animation and resource-efficiency profiling.
+
+**Release infrastructure**
+Catalog maintenance, incremental updates, distribution permissions, documentation, packaging and final integrated qualification.
+
+## **How close am I?**
+Estimated progress toward the intended public alpha is rougly
+# **70–75%**
+
+v0.5.0-alpha.1
+
+
+I'm past the point where I'm concerned about whether SIERO is technically feasible. The remaining concern is whether its recommendations are sufficiently useful, mechanically credible and consistent for other players.
+:::
+
 :::note 14 / 12 / 2026 - Siero/SIERO {#n-1ff547514dd04dd8acfdabeec9b9925a}
 *A little project to make sense of the chaos that is Granblue Fantasy's team building & more.*
 
